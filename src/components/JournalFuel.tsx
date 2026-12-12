@@ -40,9 +40,9 @@ export function DailySummary({ d, date }: { d: Data; date: string }) {
     <section className="card">
       <span className="sec-label">Daily summary</span>
       <b className="num" style={{ fontSize: 20, lineHeight: 1.25 }}>
-        {t.kcal.toLocaleString()}{g.kcal ? ` / ${g.kcal.toLocaleString()}` : ""} kcal · {t.protein}g{g.protein ? ` / ${g.protein}g` : ""} Protein
+        {t.kcal.toLocaleString()}{g.kcal ? ` / ${g.kcal.toLocaleString()}` : ""} cal · {t.protein}g{g.protein ? ` / ${g.protein}g` : ""} protein
       </b>
-      <span className="muted num">Hydration: {waterOz(e)} / {g.water} oz{e?.weight ? ` · Scale: ${e.weight} lb` : ""}</span>
+      <span className="muted num">Water: {waterOz(e)} / {g.water} oz{e?.weight ? ` · Weight: ${e.weight} lb` : ""}</span>
     </section>
   );
 }
@@ -80,7 +80,7 @@ export function VoiceLog({ d, date }: { d: Data; date: string }) {
     <section className="card voice-log">
       <button className={`speak-btn ${listening ? "on" : ""}`} onClick={speak} aria-pressed={listening}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
-        {listening ? "Listening… tap to stop" : "Tap to Speak"}
+        {listening ? "Listening… tap to stop" : "Tap to talk"}
       </button>
       <form className="row" style={{ gap: 8 }} onSubmit={(ev) => { ev.preventDefault(); void submit(); }}>
         <input className="input grow" value={text} onChange={(ev) => setText(ev.target.value)} placeholder="Meals, weigh-in, soreness…" aria-label="What to log" />
@@ -240,7 +240,7 @@ export function Timeline({ d, date }: { d: Data; date: string }) {
                 <button className="tl-ic danger" aria-label={`Delete ${r.title}`} onClick={() => del(r)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg></button>
               </span>
             </div>
-            <b className="tl-text">{r.text}{r.meal?.kcal ? <span className="num"> ({r.meal.kcal} kcal · {r.meal.protein ?? 0}g P)</span> : null}</b>
+            <b className="tl-text">{r.text}{r.meal?.kcal ? <span className="num"> ({r.meal.kcal} cal · {r.meal.protein ?? 0}g protein)</span> : null}</b>
           </div>
         ))}
     </section>
@@ -333,7 +333,7 @@ export function FoodBank({ d, date }: { d: Data; date: string }) {
           <button className="btn small" disabled={!custom.trim()}>Add</button>
         </form>
       )}
-      {sel.length > 0 && <button className="btn primary block" onClick={log}>Log Meal · <span className="num">{t.kcal} kcal · {t.protein}g P</span></button>}
+      {sel.length > 0 && <button className="btn primary block" onClick={log}>Log meal · <span className="num">{t.kcal} cal · {t.protein}g protein</span></button>}
     </section>
   );
 }

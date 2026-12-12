@@ -168,12 +168,12 @@ function AboutCard({ a, title }: { a?: About; title: string }) {
   return (
     <section className="card about-card" aria-label={`About ${title}`}>
       <button className="between about-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <b>What is {title}?</b><OpenClose open={open} />
+        <b>About {title.toLowerCase()}</b><OpenClose open={open} />
       </button>
       {open && <p className="about-what">{a.what}</p>}
       {open && (
         <dl className="about-dl">
-          <dt>A session</dt><dd>{a.session}</dd>
+          <dt>What you&apos;ll do</dt><dd>{a.session}</dd>
           <dt>Good for</dt><dd>{a.good}</dd>
         </dl>
       )}

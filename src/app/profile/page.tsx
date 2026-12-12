@@ -224,7 +224,7 @@ function Profile({ d }: { d: Data }) {
           <span className="small muted">New exercises start with this rest.</span>
         </div>
         <div className="between">
-          <span style={{ fontWeight: 600 }}>Show exercises on a</span>
+          <span style={{ fontWeight: 600 }}>Body shown on exercises</span>
           <div className="seg">
             {(["male", "female"] as const).map((b) => <button key={b} className={(d.mapBody ?? "male") === b ? "on" : ""} onClick={() => update((x) => { x.mapBody = b; })}>{b === "male" ? "Man" : "Woman"}</button>)}
           </div>

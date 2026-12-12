@@ -123,3 +123,16 @@ export function usualFoods(d: Data, today = todayKey(), n = 8): string[] {
   }
   return [...c.values()].sort((a, b) => b.n - a.n).slice(0, n).map((m) => `${m.text}${m.kcal ? ` (${m.kcal} cal, ${m.protein}g protein)` : ""}`);
 }
+
+/** A new best, the moment you check the set off (Dec 12: "at the gym we're looking for encouragement"). True when
+ *  this weight beats every weight you've finished for this move before. Needs at least one earlier session. */
+export function newBest(d: Data, workoutId: string, exerciseId: string, weight: string): boolean {
+  const lb = Number(weight);
+  if (!(lb > 0)) return false;
+  let prev = 0, seen = false;
+  for (const w of Object.values(d.workouts)) {
+    if (w.id === workoutId || w.status !== "completed") continue;
+    for (const b of w.blocks) for (const e of b.exercises) if (e.exerciseId === exerciseId) for (const st of e.sets) if (st.done) { seen = true; prev = Math.max(prev, Number(st.weight) || 0); }
+  }
+  return seen && prev > 0 && lb > prev;
+}

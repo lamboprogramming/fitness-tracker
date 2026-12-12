@@ -80,17 +80,17 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
       {step === 1 && (
         <>
           <h1 className="title">A bit about you</h1>
-          <p className="muted" style={{ margin: 0 }}>Train, track and look back on every workout. Everything stays on this device for now.</p>
+          <p className="muted" style={{ margin: 0 }}>Every workout you do, saved and counted. Let&apos;s get to work.</p>
           <label className="field"><span className="label">First name</span>
             <input className="input" value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" /></label>
           <div className="field" role="group" aria-label="Show exercises on">
-            <span className="label">Show exercises on a</span>
+            <span className="label">Body shown on exercises</span>
             <div className="seg browse-seg">
               {(["male", "female"] as const).map((b) => (
-                <button key={b} className={body === b ? "on" : ""} aria-pressed={body === b} onClick={() => setBody(b)}>{b === "male" ? "Man's body" : "Woman's body"}</button>
+                <button key={b} className={body === b ? "on" : ""} aria-pressed={body === b} onClick={() => setBody(b)}>{b === "male" ? "Man" : "Woman"}</button>
               ))}
             </div>
-            <span className="small muted">The muscle maps match it. Change it any time in Profile.</span>
+            <span className="small muted">Muscle pictures use this body. Change it any time in Settings.</span>
           </div>
           <label className="field"><span className="label">Last name · optional</span>
             <input className="input" value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" /></label>

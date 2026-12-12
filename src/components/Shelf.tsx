@@ -144,7 +144,7 @@ export function PartCard({ part, female, color, to }: { part: string; female: bo
 /** Browse by body part row: the old cards, 4 then Show all. */
 export function PartShelfRow({ d, limit = 4 }: { d: Data; limit?: number }) {
   return (
-    <Shelf title="Body parts & styles" href="/workout/categories" line="Each one has its workouts and the exercises that make them.">
+    <Shelf title="Body parts & styles" href="/workout/categories" line="Pick a body part or a style. Each has workouts and moves.">
       {PARTS.slice(0, limit).map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}
       <ShowAllCard href="/workout/categories" n={PARTS.length} sm />
     </Shelf>

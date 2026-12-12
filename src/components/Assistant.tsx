@@ -366,7 +366,7 @@ function MealsCard({ m }: { m: AiMeals }) {
     <div className="ai-card">
       <b>{m.days}-day meal prep</b>
       {m.meals.map((x, i) => (
-        <div key={i} className="ai-meal"><span className="label">{x.label}</span><span>{x.items}</span><span className="small muted num">~{x.kcal} kcal · {x.protein}g P (estimate)</span></div>
+        <div key={i} className="ai-meal"><span className="label">{x.label}</span><span>{x.items}</span><span className="small muted num">about {x.kcal} cal · {x.protein}g protein (estimate)</span></div>
       ))}
       {m.shopping.length > 0 && (
         <details className="ai-shop">

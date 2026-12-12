@@ -2249,3 +2249,4 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 /* Clash sweep (Dec 12): a page with its own action bar (builder, planned workout) hides the mini player; the Live
    tab still shows the clock and takes you back. */
 .screen:not(.no-tabs):has(.bottombar) ~ .mini-player { display: none; }
+.best-toast { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 150px); width: calc(100% - 40px); max-width: calc(var(--app-w, 480px) - 40px); padding: 12px 18px; border-radius: 16px; background: #111315; color: #f5f7fa; font-weight: 800; box-shadow: 0 12px 30px rgba(0,0,0,.3); border: 1.5px solid var(--accent-fill); animation: sheet-up .25s ease-out; text-align: center; }

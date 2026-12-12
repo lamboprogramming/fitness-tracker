@@ -97,7 +97,7 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
   const mi = plan.findIndex((m, i) => !logged(m.items) && i >= Math.min(slot, plan.length - 1));
   const pick = mi >= 0 ? mi : plan.findIndex((m) => !logged(m.items));
   if (pick >= 0) tips.push({ k: "meal", text: `${plan[pick].label}: ${plan[pick].items}`, sub: `Your plan · ${plan[pick].kcal} cal · ${plan[pick].protein}g protein`, mealIdx: pick });
-  else if (food && !plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: e?.meals.length ? `${eaten.kcal.toLocaleString()} cal logged so far` : "Tell me or scan it. I'll use real numbers.", done: false });
+  else if (food && !plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: eaten.kcal ? `${eaten.kcal.toLocaleString()} cal so far` : e?.meals.length ? "Logged. Add the next one when you eat." : "Tell me or scan it. I'll use real numbers.", done: false });
   const left = Math.max(0, t.kcal - eaten.kcal);
   if (food) tips.push({ k: "kcal", text: w ? `Eat about ${t.kcal.toLocaleString()} cal today` : `About ${t.kcal.toLocaleString()} cal on a rest day`, sub: `${left.toLocaleString()} left · ${Math.max(0, t.protein - eaten.protein)}g protein left`, done: eaten.kcal >= t.kcal });
   if (w && !w.done && !Object.values(d.workouts).some((x) => x.date === today && x.status !== "completed" && x.extras.some((e) => e.where === "warmup"))) tips.push({ k: "stretch", text: "No warm-up yet. Want one?", sub: "5 minutes helps you avoid injury" });

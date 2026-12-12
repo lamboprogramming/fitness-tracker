@@ -106,7 +106,7 @@ export function GoalsCard() {
         <OneOf label="Days a week" opts={["2", "3", "4", "5"]} v={String(days)} set={(x) => setDays(Number(x))} />
         <button className="btn primary block" onClick={build}>Build my plan</button>
       </>}
-      <span className="small faint">No plan can promise results. They come from consistency and discipline, and everyone&apos;s body, genetics and starting point are different.</span>
+      <span className="small faint">Results come from consistency and discipline, and every body is different. Keep showing up and they&apos;ll come.</span>
     </section>
   );
 }
