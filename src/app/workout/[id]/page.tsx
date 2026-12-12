@@ -30,7 +30,7 @@ import { defaultFit, libWorkout, placeOf, switchOptions, toWorkout } from "@/lib
 import { suggestWeight } from "@/lib/swap";
 import { JoinBlock, PartnerSets } from "@/components/workout/Together";
 import { newPartner } from "@/lib/together";
-import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, type Timer } from "@/components/workout/timer";
+import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useSharedTimer } from "@/components/workout/timer";
 import { clock, duration, labelDate, shortDate, todayKey } from "@/lib/dates";
 import { countRoutineUse } from "@/lib/routines";
 import { uid, update } from "@/lib/store";
@@ -61,7 +61,7 @@ function WorkoutView({ d }: { d: Data }) {
   const [confirm, setConfirm] = useState<null | "delete" | "incomplete" | "finish">(null);
   const [shared, setShared] = useState("");
   const [wrapOpen, setWrapOpen] = useState(false);
-  const [timer, setTimer] = useState<Timer | null>(null);
+  const [timer, setTimer] = useSharedTimer(id);
   const [timerPanel, setTimerPanel] = useState(false);
   const [panelMode, setPanelMode] = useState<"down" | "up">("down");
   const [preset, setPreset] = useState(90);

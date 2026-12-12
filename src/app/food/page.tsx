@@ -4,8 +4,9 @@
 // and opens on tap, still editable when closed where it matters (water fills with one tap). Logging is one button:
 // say it or type it and the numbers come from a food database (QuickLog), or scan a barcode.
 import Link from "next/link";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Fold, useSections } from "@/components/FoldSection";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { DateBar } from "@/components/JournalFuel";
@@ -13,7 +14,7 @@ import { CaloriesLeft, DiaryCards, mealNow } from "@/components/food/FoodBits";
 import { QuickLog } from "@/components/food/QuickLog";
 import { MealPlanCard } from "@/components/HomeToday";
 import { openAssistant } from "@/components/Assistant";
-import { BarcodeIcon, ChevronDown, SearchIcon } from "@/components/Icons";
+import { BarcodeIcon, SearchIcon } from "@/components/Icons";
 import { waterOz } from "@/components/DayLog";
 import { blankEntry } from "@/lib/journal";
 import { totals } from "@/lib/food";
@@ -26,34 +27,10 @@ export default function NutritionPage() {
   return <Suspense><Screen>{(d) => <Body d={d} />}</Screen></Suspense>;
 }
 
-const FOLD_KEY = "giddit:nutrition-open";
-function useFolds() {
-  const [open, setOpen] = useState<Record<string, boolean>>({ food: true });
-  useEffect(() => { try { const s = localStorage.getItem(FOLD_KEY); if (s) setOpen(JSON.parse(s)); } catch { /* private mode */ } }, []);
-  const toggle = (k: string) => setOpen((o) => { const n = { ...o, [k]: !o[k] }; try { localStorage.setItem(FOLD_KEY, JSON.stringify(n)); } catch { /* full */ } return n; });
-  return { open, toggle };
-}
-
-function Fold({ id, icon, title, summary, open, onToggle, right, children }: { id: string; icon: string; title: string; summary: ReactNode; open: boolean; onToggle: () => void; right?: ReactNode; children: ReactNode }) {
-  return (
-    <section className={`fold ${open ? "open" : ""}`} aria-labelledby={`fold-${id}`}>
-      <div className="fold-head">
-        <button className="fold-btn" onClick={onToggle} aria-expanded={open} id={`fold-${id}`}>
-          <span className="fold-ic" aria-hidden>{icon}</span>
-          <span className="grow"><b>{title}</b><span className="small muted">{summary}</span></span>
-          <span className="fold-chev"><ChevronDown size={18} /></span>
-        </button>
-        {right}
-      </div>
-      {open && <div className="fold-body">{children}</div>}
-    </section>
-  );
-}
-
 function Body({ d }: { d: Data }) {
   const date = useSearchParams().get("date") || todayKey();
   const q = date !== todayKey() ? `&date=${date}` : "";
-  const { open, toggle } = useFolds();
+  const { open, toggle } = useSections("giddit:nutrition-open", { food: true });
   const [logging, setLogging] = useState<null | "say" | "type">(null);
   const meals = (d.journal[date]?.meals ?? []).filter((m) => m.text.trim());
   const t = totals(meals);

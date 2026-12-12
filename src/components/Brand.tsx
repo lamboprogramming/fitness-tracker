@@ -3,10 +3,8 @@
 // GIDDIT Master UI (Dec 12, owner): the barbell app badge, the inline wordmark, the Light / Gym Dark toggle and the
 // header that pairs them with the activity ring and the avatar (which opens the Profile & Account sheet).
 import Link from "next/link";
-import { useState } from "react";
 import { update } from "@/lib/store";
 import type { Data } from "@/lib/types";
-import { ProfileSheet } from "./ProfileSheet";
 import { Sparkle, openAssistant } from "./Assistant";
 import { usePathname } from "next/navigation";
 
@@ -63,19 +61,18 @@ export function ModeToggle({ d, wide = false }: { d: Data; wide?: boolean }) {
 
 
 /** Home header: badge + wordmark on the left; mode toggle, activity ring and avatar (→ Profile & Account sheet). */
-/** One header on every main screen (owner, Dec 12): your avatar (profile & settings menu) on the left, the GIDDIT
+/** One header on every main screen (owner, Dec 12): your avatar (opens You: progress, settings, more) on the left, the GIDDIT
  *  badge in the middle, then Saved and Git, the GIDDIT Trainer, on the right. Light/Gym Dark lives in the profile
  *  menu; the week's ring is on Home and Progress. */
 export function AppHeader({ d }: { d: Data }) {
-  const [open, setOpen] = useState(false);
   const path = usePathname();
   const initial = (d.profile?.firstName[0] ?? "?").toUpperCase();
   const saved = d.saved.length + d.favourites.length;
   return (
     <div className="app-hdr">
-      <button className="avatar-wrap" aria-label="Profile, settings and account" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Link href="/progress" className="avatar-wrap" aria-label="You: your progress, settings and more">
         <span className="avatar">{initial}</span>
-      </button>
+      </Link>
       <Link href="/" className="hdr-logo" aria-label="GIDDIT home"><BarbellBadge size={34} /></Link>
       <span className="row" style={{ gap: 8 }}>
         <Link href="/saved" className={`hdr-btn lg ${path === "/saved" ? "on" : ""}`} aria-label={`Saved${saved ? `, ${saved} items` : ""}`} aria-current={path === "/saved" ? "page" : undefined}>
@@ -83,7 +80,6 @@ export function AppHeader({ d }: { d: Data }) {
         </Link>
         <button className="hdr-git" aria-label="Ask Git, the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => openAssistant()}><Sparkle size={17} /><b>Git</b></button>
       </span>
-      {open && <ProfileSheet d={d} onClose={() => setOpen(false)} />}
     </div>
   );
 }

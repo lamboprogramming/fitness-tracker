@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
-import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero } from "@/components/HomeToday";
+import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
+import { HomeEditSheet, JournalCard, RunsCard, homeCards } from "@/components/HomeEdit";
+import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
 import { AddToDay } from "@/components/AddToDay";
@@ -38,6 +40,7 @@ function HomeBody({ d }: { d: Data }) {
   const all = sortedWorkouts(d);
 
   const [day, setDay] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   // Swipe the week (owner, Dec 10): left for next week, right for last week, as far as you like. ‹ › do the same.
   const [wk, setWk] = useState(0);
   const [slide, setSlide] = useState<"" | "next" | "prev">("");
@@ -54,6 +57,8 @@ function HomeBody({ d }: { d: Data }) {
     ...occurrences(d, addDays(today, 1), addDays(today, 7)).map((o) => ({ key: `${o.schedule.id}-${o.date}`, date: o.date, name: o.routine.name, look: lookOf(o.routine.blocks, o.routine.kind, o.routine.name), sub: "My routine", href: null, occ: o })),
   ].filter((c) => c.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date));
   const view = !day || day === today ? "today" : day < today ? "past" : "future";
+  const cards = homeCards(d);
+  const show = (k: string) => cards.includes(k);
   return (
     <>
       <AppHeader d={d} />
@@ -67,7 +72,7 @@ function HomeBody({ d }: { d: Data }) {
       </div>
 
       {/* Time-machine week (Master UI, Dec 12): tap a past day for its receipt, a future day for its plan. */}
-      <section className="card week-card" aria-label="Your week">
+      {show("week") && <section className="card week-card" aria-label="Your week">
         <div className="week-nav">
           <button className="week-arrow" aria-label="Last week" onClick={() => go(-1)}>‹</button>
           <span className="week-name" aria-live="polite">{weekName}{wk !== 0 && Math.abs(wk) === 1 ? <span className="muted"> · {range}</span> : null}</span>
@@ -94,18 +99,24 @@ function HomeBody({ d }: { d: Data }) {
             {coming.slice(0, 3).map((c) => <ComingRow key={c.key} c={c} />)}
           </div>
         )}
-      </section>
+      </section>}
       {adding && <AddToDay date={adding} onClose={() => setAdding(null)} />}
 
       {view === "today" && (
         <>
-          <TodayHero d={d} />
-          <FuelCard d={d} />
-          <MealPlanCard d={d} />
+          {show("today") && <TodayHero d={d} />}
+          {show("program") && <ProgramTimeline d={d} />}
+          {show("fuel") && <FuelCard d={d} />}
+          {show("meals") && <MealPlanCard d={d} />}
+          {show("weight") && <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />}
+          {show("runs") && <RunsCard d={d} />}
+          {show("journal") && <JournalCard d={d} today={today} />}
         </>
       )}
       {view === "past" && day && <DayReceipt d={d} date={day} onToday={() => go(0)} />}
       {view === "future" && day && <FutureDay d={d} date={day} onToday={() => go(0)} />}
+      <button className="btn ghost small edit-home" onClick={() => setEditing(true)}>✎ Edit Home</button>
+      {editing && <HomeEditSheet d={d} onClose={() => setEditing(false)} />}
     </>
   );
 }

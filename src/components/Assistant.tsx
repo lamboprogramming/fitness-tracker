@@ -8,7 +8,7 @@ import { QuickLog } from "./food/QuickLog";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  CAPABILITIES, applyEdits, ask, buildChatPlan, changeMove, editLine, daysPerWeek, liveOf, planRoutine, planWorkout, programWeeks, removeMove, saveLog, startProgram, swapSame,
+  CAPABILITIES, PLACES, applyEdits, ask, buildChatPlan, changeMove, editLine, daysPerWeek, liveOf, planRoutine, planWorkout, programWeeks, removeMove, saveLog, startProgram, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
@@ -57,7 +57,14 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
       {intro && !open && (
         <div className="git-intro" role="note">
           <b>Hi, I&apos;m Git, your GIDDIT Trainer.</b>
-          <span>Stuck, or not sure where to start? Tap Git and just say it. I can build your workouts, change them mid-set, plan your meals and log your food.</span>
+          <span>Stuck, or not sure where to start? Tap Git and just say it. I can:</span>
+          <ul className="git-caps">
+            <li>Build a workout, or a plan for months or years</li>
+            <li>Swap a move in the middle of a workout</li>
+            <li>Make a meal plan with real food numbers</li>
+            <li>Log food, water and weight by talking</li>
+            <li>Take you anywhere in the app</li>
+          </ul>
           <button className="link small" onClick={seen}>Got it</button>
         </div>
       )}
@@ -77,6 +84,7 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
 let session: ChatMsg[] = [];
 
 function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean }) {
+  const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>(session);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
@@ -107,6 +115,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
     if (a.meals && a.meals.meals.length) reply.meals = a.meals;
     if (a.log && (a.log.meals.length || a.log.waterOz || a.log.weightLb || a.log.note)) reply.log = a.log;
     if (a.person) reply.person = a.person;
+    if (a.go && PLACES[a.go]) reply.go = a.go;
     if (a.program && a.program.phases.length) reply.program = a.program;
     const live = liveOf(d);
     if (a.edits && a.edits.length && live) reply.edits = { list: a.edits, workoutId: live.id };
@@ -157,6 +166,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
               {m.log && <LogCard msg={m} onSave={() => { saveLog({ ...m.log!, meals: [] }); patch(m.id, (x) => ({ ...x, log: { ...x.log!, saved: true } })); }} />}
               {m.program && <ProgramCard d={d} p={m.program} onStarted={(id) => patch(m.id, (x) => ({ ...x, program: { ...x.program!, startedId: id } }))} onClose={onClose} />}
               {m.edits && <EditsCard d={d} e={m.edits} onDone={(done) => patch(m.id, (x) => ({ ...x, edits: { ...x.edits!, done } }))} />}
+              {m.go && PLACES[m.go] && <button className="btn small primary ai-go" onClick={() => { onClose(); router.push(PLACES[m.go!].href); }}>Open {PLACES[m.go].name} ›</button>}
               {m.person && <PersonCard msg={m} d={d} onSaved={(id) => patch(m.id, (x) => ({ ...x, sharedId: id }))} />}
             </div>
           ))}

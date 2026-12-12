@@ -109,6 +109,9 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
 
   return (
     <div className="cockpit">
+      {/* One dark block on top (owner, Dec 12): the workout clock and the rest timer in one place, kept when you
+          move between exercises or leave the screen (the timer is saved, lib: useSharedTimer). */}
+      <div className="ck-top">
       <div className="ck-bar">
         <button className="ck-min" onClick={onMinimize} aria-label="Minimize workout">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b8f227" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>Minimize
@@ -118,6 +121,16 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         </button>
         <button className={`ck-co ${partner ? "on" : ""}`} onClick={() => (partner ? setSide(side === "me" ? "partner" : "me") : setNaming(true))}>{partner ? "Co-Train" : "+ Co-Train"}</button>
         <button className="ck-end" onClick={onEnd}>End</button>
+      </div>
+      <div className={`ck-rest ${timer ? "on" : ""} ${timeUp ? "up" : ""}`} role="timer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg>
+        <b className="num grow">{timeUp ? "Time's up" : `Rest ${clock(timer ? Math.ceil(tLeft / 1000) : e.rest || 90)}`}</b>
+        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, -15, Date.now()))}>−15s</button>}
+        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, 15, Date.now()))}>+15s</button>}
+        {timer
+          ? <button className="dark" onClick={() => (timeUp ? setTimer(null) : timer.running ? setTimer(null) : setTimer(toggleTimer(timer, Date.now())))}>{timeUp ? "Done" : "Skip"}</button>
+          : <button className="dark" onClick={() => setTimer(countDown(e.rest || 90, `Rest · ${e.name}`))}>Start</button>}
+      </div>
       </div>
 
       {naming && (
@@ -164,15 +177,6 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         </div>
       )}
 
-      <div className={`ck-rest ${timer ? "on" : ""} ${timeUp ? "up" : ""}`} role="timer">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg>
-        <b className="num grow">{timeUp ? "Time's up" : `Rest ${clock(timer ? Math.ceil(tLeft / 1000) : e.rest || 90)}`}</b>
-        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, -15, Date.now()))}>−15s</button>}
-        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, 15, Date.now()))}>+15s</button>}
-        {timer
-          ? <button className="dark" onClick={() => (timeUp ? setTimer(null) : timer.running ? setTimer(null) : setTimer(toggleTimer(timer, Date.now())))}>{timeUp ? "Done" : "Skip"}</button>
-          : <button className="dark" onClick={() => setTimer(countDown(e.rest || 90, `Rest · ${e.name}`))}>Start</button>}
-      </div>
 
       <section className="card ck-ex" aria-label={e.name}>
         <div className="between" style={{ alignItems: "flex-start", gap: 8 }}>

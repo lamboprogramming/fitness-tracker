@@ -28,7 +28,43 @@ export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: Bo
 export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
 export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
 export type AiEdit = { action: "swap" | "remove" | "add" | "sets"; move: string; part: BodyPart; sets: number; reps: number; weight: string };
-export type AiAnswer = { reply: string; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null };
+/** Places Git can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
+export const PLACES: Record<string, { name: string; href: string; words: RegExp }> = {
+  home: { name: "Home", href: "/", words: /\bhome\b/ },
+  workouts: { name: "Workouts", href: "/workout", words: /\bworkouts?\b(?! plan)/ },
+  browse: { name: "Browse workouts", href: "/workout/browse", words: /\bbrowse|library|categor/ },
+  programs: { name: "Programs", href: "/programs", words: /\bprograms?\b|\bmy plan\b/ },
+  build: { name: "Build a workout", href: "/workout/new", words: /\bbuild(er)?\b/ },
+  saved: { name: "Saved", href: "/saved", words: /\bsaved|bookmark/ },
+  train: { name: "Train", href: "/train", words: /\btrain\b/ },
+  run: { name: "Runs", href: "/run", words: /\bruns?\b|running|treadmill/ },
+  nutrition: { name: "Nutrition", href: "/food", words: /\bnutrition|\bfood\b|calories|macros/ },
+  mealplan: { name: "Meal plan", href: "/food/plan", words: /meal ?plan|meal prep/ },
+  foodgoals: { name: "Food goals", href: "/food/goals", words: /food goal|calorie goal|macro goal/ },
+  you: { name: "You", href: "/progress", words: /\bprogress\b|\bstats?\b|\blifts?\b|\bprs?\b|records|\byou tab\b/ },
+  calendar: { name: "History (calendar)", href: "/progress", words: /calendar|history/ },
+  journal: { name: "Journal", href: "/journal", words: /journal|diary|sleep|mood/ },
+  friends: { name: "Friends", href: "/friends", words: /friends?/ },
+  learn: { name: "Learn", href: "/learn", words: /\blearn|lessons?|educat/ },
+  equipment: { name: "Equipment", href: "/places", words: /equipment|gear|\bgym\b/ },
+  settings: { name: "Settings", href: "/profile", words: /settings?|dark mode|light mode|notifications?|colou?r|theme/ },
+  account: { name: "Account", href: "/account", words: /account|sign (in|out)|log ?out/ },
+  goals: { name: "Goals", href: "/goals", words: /\bgoals?\b/ },
+  weight: { name: "Weight goal", href: "/goals/weight", words: /weigh-?ins?|weight goal|my weight/ },
+  badges: { name: "Badges", href: "/achievements", words: /badges?|achievements?|streaks?/ },
+  report: { name: "Monthly report", href: "/report", words: /report/ },
+};
+export type PlaceKey = keyof typeof PLACES;
+/** "take me to my journal", "where's settings", "open my calendar" → that place (works offline too). */
+export function placeFor(text: string): PlaceKey | null {
+  const t = text.toLowerCase();
+  if (!/\b(take me|go to|open|where('?s| is| are| do i| can i)|show me|find|navigate|how do i get)\b/.test(t)) return null;
+  const hit = (Object.keys(PLACES) as PlaceKey[]).filter((k) => PLACES[k].words.test(t));
+  const order: PlaceKey[] = ["mealplan", "foodgoals", "weight", "calendar", "browse", "programs", "build", "saved", "journal", "settings", "account", "equipment", "friends", "learn", "badges", "report", "goals", "run", "nutrition", "you", "workouts", "train", "home"];
+  return order.find((k) => hit.includes(k)) ?? null;
+}
+
+export type AiAnswer = { reply: string; go?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null };
 
 /** A built workout in the chat: the moves, editable in place. */
 export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number };
@@ -43,14 +79,16 @@ export type ChatMsg = {
   person?: AiPerson;
   program?: AiProgram & { startedId?: string };
   edits?: { list: AiEdit[]; workoutId: string; done?: string[] };
+  go?: string; // a place in the app (PLACES) Git offers to open
   sharedId?: string; // a plan for someone else, saved under Workouts → Sent & Shared
 };
 
 export const CAPABILITIES = [
-  "Build a workout for any muscle group, or turn a rough idea into a plan of up to 6 months",
+  "Build a workout for any muscle group, or turn a rough idea into a plan that runs months or years",
   "Change your workout mid-session: swap a move, add one, or change sets, reps and weight",
   "Make a meal plan around what you like or have (even eggs all week), with real food numbers",
   "Log meals, water, weight or how you feel, just by saying it",
+  "Find anything in the app: \"take me to my journal\", \"where are my lifts?\"",
 ];
 
 export function answers(d: Data, goal: CoachGoal = "muscle"): CoachAnswers {
@@ -152,6 +190,8 @@ const PART_WORDS: [RegExp, BodyPart][] = [
 
 export function localAnswer(text: string): AiAnswer {
   const t = text.toLowerCase();
+  const place = placeFor(text);
+  if (place) return { reply: `Here's ${PLACES[place].name}.`, go: place, workout: null, meals: null, log: null, person: null, program: null, edits: null };
   const none: AiAnswer = { reply: "", workout: null, meals: null, log: null, person: null, program: null, edits: null };
   const water = /(\d+)\s*(oz|ounces?)\b.*water|water.*?(\d+)\s*(oz|ounces?)/.exec(t);
   const cups = /(\d+)\s*(cups?|glass(es)?)\b.*water/.exec(t);
@@ -190,7 +230,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     if (res.error === "signin" || res.error === "setup" || res.error?.startsWith("Couldn't reach")) return local;
     return { ...local, reply: local.workout || local.log ? local.reply : (res.message ?? local.reply) };
   }
-  return { reply: res.reply, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null };
+  return { reply: res.reply, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null };
 }
 
 // ---------- The workout in progress (changes on the fly) ----------

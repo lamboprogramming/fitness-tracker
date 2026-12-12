@@ -14,6 +14,8 @@ export const maxDuration = 60;
 
 const Part = z.enum(["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core", "Full body"]);
 const Answer = z.object({
+  go: z.enum(["home", "workouts", "browse", "programs", "build", "saved", "train", "run", "nutrition", "mealplan", "foodgoals", "you", "calendar", "journal", "friends", "learn", "equipment", "settings", "account", "goals", "weight", "badges", "report"]).nullable()
+    .describe("Only when they ask where something is or to be taken somewhere in the app: the page to open"),
   reply: z.string().describe("What to say back: plain, short sentences (at most 4), no markdown headings, no jargon"),
   workout: z.object({
     name: z.string().describe("Short title, 1–3 words, e.g. 'Chest & Back'"),
@@ -75,6 +77,7 @@ What you can return:
 - "program": a plan longer than one session, from 2 weeks up to 2 years, for any goal or scenario: phases that progress (e.g. Foundation, Build, Strength, a deload week every 6–8 weeks) or goals through the year, each with a weekly pattern on set weekdays (e.g. HIIT Mon/Wed/Fri and yoga Tue/Thu). The app puts every day on their calendar as normal workouts they can edit, so keep the reply to what the plan does and how to stick with it.
 - "edits": changes to the workout they are doing right now (liveWorkout in the context): swap a move (the app picks another for the same muscle and keeps finished sets), remove one, add one for a body part, or change sets, reps or weight. Use the exact move names from liveWorkout.
 - "meals": 1–7 days of meals with exact portions and an aisle-grouped "shopping" list. Calorie and protein numbers are your best estimate; the app checks every food against USDA and Open Food Facts, so name foods plainly with amounts (e.g. "3 large eggs", "1 cup cooked rice"). Work within their limits and make it varied: if they only want eggs all week, give different egg meals for breakfast, lunch and dinner, and add the few other foods that keep it healthy.
+- "go": when they ask where something is or to take them somewhere ("where's my journal?", "show my lifts"), the page to open. GIDDIT's tabs: Home (week, today's workout, fuel), Workouts (For you, Browse, Programs, + Build), Train (start today's workout, runs), Nutrition (log food, today, water, meal plan), You (progress, then More: journal, friends, learn, equipment, settings, account). Saved is the bookmark at the top.
 - "log": food eaten, water, scale weight or soreness notes to log. Food numbers are checked against the food databases before saving.
 - "person": a plan for someone else (with "workout" and/or "meals" fitted to their weight, goal, diet and injuries; avoid moves that load an injury).
 Many people quit because they don't know where to start, what to eat, or how long until results. Tell them plainly: consistency and discipline matter more than any single workout. Give honest timelines (people usually feel stronger in 2–4 weeks and see changes in 8–12 if they train and eat well most days), start them at a level they can repeat, and cheer on streaks and showing up.

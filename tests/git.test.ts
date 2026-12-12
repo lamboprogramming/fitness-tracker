@@ -1,6 +1,6 @@
 // Git, the GIDDIT Trainer (Dec 12): long plans land on the calendar on the right weekdays, and mid-workout changes
 // never touch finished sets. Run with npm test (added to logic checks).
-import { applyEdits, programWeeks, startProgram, MAX_WEEKS, type AiProgram } from "../src/lib/assistant";
+import { placeFor, applyEdits, programWeeks, startProgram, MAX_WEEKS, type AiProgram } from "../src/lib/assistant";
 import { getData, update } from "../src/lib/store";
 import { COMMON, macroCheck, maintenance } from "../src/lib/nutrition";
 
@@ -51,6 +51,13 @@ const s2 = getData().workouts[w.id].blocks[0].exercises[1];
 ok(s2.sets.length === 5 && s2.sets.every((s) => s.target === 6 && (s.weight === "135" || s.weight === "")), "sets, reps and weight changed");
 applyEdits(getData(), w.id, [{ action: "remove", move: second.name, part: "Chest", sets: 0, reps: 0, weight: "" }]);
 ok(!getData().workouts[w.id].blocks.flatMap((b) => b.exercises).some((e) => e.uid === s2.uid), "remove takes the move out");
+
+// Git can take you places (works offline).
+ok(placeFor("take me to my journal") === "journal", "journal");
+ok(placeFor("where's my meal plan?") === "mealplan", "meal plan");
+ok(placeFor("open settings") === "settings", "settings");
+ok(placeFor("where are my lifts") === "you", "lifts → You");
+ok(placeFor("build me a chest workout") === null, "a workout request isn't navigation");
 
 // Accuracy: the 4/4/9 check and the calorie formula.
 ok(macroCheck({ kcal: 143, protein: 13, carbs: 1, fat: 10 }) === null, "2 eggs pass the 4/4/9 check");

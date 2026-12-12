@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useData } from "@/lib/store";
 import type { Data, Workout } from "@/lib/types";
 import { elapsedSeconds } from "@/lib/workouts";
-import { ChartIcon, ForkIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
+import { YouIcon, ForkIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
 import { Assistant } from "./Assistant";
 import { MiniPlayer } from "./MiniPlayer";
 import { todayKey } from "@/lib/dates";
@@ -19,8 +19,8 @@ export { Logo } from "./Brand";
 // Profile & Account sheet (ProfileSheet.tsx); /more still opens for old links.
 // Before (owner, Dec 10): Home · Workouts · Train · Progress · More. Train in the middle always goes to the workout
 // that matters right now: the one running, else today's planned one, else Train (Build a workout or Programs). Calendar lives inside
-// Progress. More holds Journal, Friends, Educate, Equipment and Settings.
-const PROGRESS = ["/progress", "/goals", "/achievements", "/report", "/calendar"];
+// You (was Progress, Dec 12): your progress, then More (Journal, Friends, Learn, Equipment, Settings, Account).
+const PROGRESS = ["/progress", "/goals", "/achievements", "/report", "/calendar", "/journal", "/friends", "/learn", "/places", "/profile", "/theme", "/account", "/admin", "/more"];
 
 function trainTarget(d: Data): { href: string; live: boolean; label: string; w?: Workout } {
   const ws = Object.values(d.workouts);
@@ -48,7 +48,7 @@ export function TabBar({ d }: { d: Data }) {
         <span className="train-label">{t.w ? (t.w.status === "paused" ? "Paused" : "Live") : t.label}</span>
       </Link>
       {tab("/food", "Nutrition", ForkIcon, path.startsWith("/food"))}
-      {tab("/progress", "Progress", ChartIcon, PROGRESS.some((p) => path.startsWith(p)))}
+      {tab("/progress", "You", YouIcon, PROGRESS.some((p) => path.startsWith(p)))}
     </nav>
   );
 }

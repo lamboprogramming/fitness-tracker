@@ -37,14 +37,9 @@ function Body({ d }: { d: Data }) {
         <span className="grow"><b>Go for a run</b><span className="small">Outdoor with GPS, or treadmill with a stopwatch and laps</span></span>
         <span className="tr-go">Run ›</span>
       </Link>
-      {/* Simplified (owner, Dec 12): Ask Git (the floating button) builds anything; the rest are plain links. */}
+      {/* Train's three jobs (owner, Dec 12): today's workout, a run, or Git builds one. Browse / Build / Programs live in Workouts. */}
       <section className="train-links">
         <button className="train-ask" onClick={() => openAssistant()}><Sparkle size={18} /><span className="grow"><b>Ask Git for a workout</b><span className="small">Tap a body part and a time, or just say it</span></span>›</button>
-        <div className="row wrap" style={{ gap: 8 }}>
-          <Link className="chip" href="/workout">Browse workouts</Link>
-          <Link className="chip" href="/workout/new">Build my own</Link>
-          <Link className="chip" href="/programs">Programs</Link>
-        </div>
         {active && <Link className="link small" href="/programs">Following {active.name} ›</Link>}
       </section>
     </>
