@@ -30,15 +30,15 @@ function One({ list, lit, female, height, color }: { list: [string, string, stri
         <filter id={`${id}g`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
       </defs>
       {[undefined, MIRROR].map((tf) => (
-        <path key={tf ?? "r"} d={warp(BODY, female)} transform={tf} fill="rgba(0,0,0,.30)" stroke="rgba(255,255,255,.35)" strokeWidth="1.2" />
+        <path key={tf ?? "r"} d={warp(BODY, female)} transform={tf} style={{ fill: "var(--bf-body, rgba(0,0,0,.30))", stroke: "var(--bf-line, rgba(255,255,255,.35))" }} strokeWidth="1.2" />
       ))}
-      <ellipse cx="100" cy="32" rx={female ? 15 : 17} ry={female ? 21 : 23} fill="rgba(0,0,0,.30)" stroke="rgba(255,255,255,.35)" strokeWidth="1.2" />
+      <ellipse cx="100" cy="32" rx={female ? 15 : 17} ry={female ? 21 : 23} style={{ fill: "var(--bf-body, rgba(0,0,0,.30))", stroke: "var(--bf-line, rgba(255,255,255,.35))" }} strokeWidth="1.2" />
       {list.filter(([g]) => g !== "knee").map(([g, d]) =>
         [undefined, MIRROR].map((tf) => {
           const on = lit.includes(g);
           return (
             <path key={g + (tf ?? "")} d={warp(d, female)} transform={tf}
-              fill={on ? color : "rgba(255,255,255,.10)"} stroke={on ? color : "rgba(255,255,255,.18)"} strokeWidth=".8"
+              style={on ? { fill: `var(--bf-on, ${color})`, stroke: `var(--bf-on, ${color})` } : { fill: "var(--bf-off, rgba(255,255,255,.10))", stroke: "var(--bf-off-line, rgba(255,255,255,.18))" }} strokeWidth=".8"
               filter={on ? `url(#${id}g)` : undefined} />
           );
         }))}

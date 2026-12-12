@@ -113,8 +113,8 @@ export function CategoryRow() {
 
 /** Ready-made plans (owner, Dec 12): open one to see every day, change days, weeks and moves, or take one week.
  *  Ordered for your level; no counts on the card. */
-const PLAN_CAT: Record<string, string> = { ppl: "strength", ul: "strength", full: "strength", hiit: "hiit", pilates: "pilates", yoga: "yoga", box: "cross" };
-const PLAN_LINE: Record<string, string> = { ppl: "Push, pull and legs that level up", ul: "Upper and lower days", full: "Whole body each day", hiit: "Short, sweaty intervals", pilates: "Core, glutes and posture", yoga: "Flow, stretch and breathe", box: "Punches, footwork and cardio" };
+const PLAN_CAT: Record<string, string> = { ppl: "strength", ul: "strength", full: "strength", hiit: "hiit", pilates: "pilates", yoga: "yoga", box: "cross", glute: "strength" };
+const PLAN_LINE: Record<string, string> = { ppl: "Push, pull and legs that level up", ul: "Upper and lower days", full: "Whole body each day", hiit: "Short, sweaty intervals", pilates: "Core, glutes and posture", yoga: "Flow, stretch and breathe", box: "Punches, footwork and cardio", glute: "Glutes and legs, plus an arms and tone day" };
 export function PlanShelf({ level = 0 }: { level?: number }) {
   // Owner, Dec 12: "way too much". Three plans that fit your level, each named for what it is; anything else, Giddit.
   // Round 24 (owner): a few that fit your level, a couple more if you scroll, then View all.
@@ -147,12 +147,16 @@ export const planGroups = () => {
   return [...by.entries()].map(([k, ids]) => ({ c: category(k)!, ids }));
 };
 
+/** Which part of the body the "zoom" look frames (round 24 card redesign). */
+const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders: "upper", Arms: "upper", "Upper body": "upper", Core: "mid", Glutes: "lower", Legs: "lower", "Lower body": "lower" };
+
 /** One body part card (owner, Dec 10): the standing body with that part lit up. */
 export function PartCard({ part, female, color, to }: { part: string; female: boolean; color: string; to: string }) {
   return (
-    <Link href={`/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm">
-      <span className="shelf-art part-art" style={{ "--from": color, "--to": to } as CSSProperties}>
-        <span className="part-fig"><BodyFigure part={part} female={female} height={104} color="#FF5A1F" /></span>
+    <Link href={`/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look">
+      <span className="shelf-art part-art" style={{ "--from": color, "--to": to, "--c": color } as CSSProperties}>
+        <span className="part-fig" data-zoom={ZOOM[part] ?? "full"}><BodyFigure part={part} female={female} height={104} color="#FF5A1F" /></span>
+        <span className="shelf-word sm part-word">{part}</span>
       </span>
       <span className="shelf-name">{part}</span>
     </Link>

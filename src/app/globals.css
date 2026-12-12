@@ -2408,3 +2408,38 @@ html[data-scroll="down"] .tabbar .train-tab .train-ic { width: 44px; height: 44p
 html[data-scroll="down"] .bag-bar { bottom: calc(var(--tabs-h) + 2px); }
 /* With moves in the bag, leave room so the end of the page clears the bag bar too. */
 body:has(.bag-bar) .screen:not(.no-tabs) { padding-bottom: calc(var(--tabs-h) + 104px); }
+
+/* Body part cards, redesigned (owner, Dec 12, round 24: "make them look like a graphic designer got his hands on it").
+   Three directions picked by <html data-partlook>: a = match the category cards (dark, colour ring + bar, glowing
+   muscles, name on the art); b = zoomed in on the area, one big figure; c = neon outline. No attribute = the old look. */
+html:not([data-partlook]) .part-word { display: none; }
+html[data-partlook] .part-look .shelf-art.part-art {
+  background: radial-gradient(120% 95% at 50% 0%, color-mix(in srgb, var(--c) 26%, #14171a), #0f1113 72%);
+  border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); position: relative; overflow: hidden;
+  --bf-body: rgba(255,255,255,.05); --bf-line: rgba(255,255,255,.16); --bf-off: rgba(255,255,255,.06); --bf-off-line: rgba(255,255,255,.12); --bf-on: var(--c);
+}
+html[data-partlook] .part-look .shelf-art.part-art::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--c); z-index: 2; }
+html[data-partlook] .part-look .shelf-art.part-art::after { display: none; }
+html[data-partlook] .part-word { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; color: var(--c); font-family: var(--font-head); font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; z-index: 2; }
+html[data-partlook="a"] .part-look .part-fig { padding-bottom: 28px; }
+html[data-partlook="a"] .part-look .part-fig svg { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 35%, transparent)); }
+/* b: one big figure, framed on the area it trains */
+html[data-partlook="b"] .part-look .part-fig { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; }
+html[data-partlook="b"] .part-look .part-fig > span { transform-origin: 50% 50%; }
+html[data-partlook="b"] .part-look .part-fig[data-zoom="upper"] > span { transform: scale(1.9) translateY(26%); }
+html[data-partlook="b"] .part-look .part-fig[data-zoom="mid"] > span { transform: scale(1.9) translateY(4%); }
+html[data-partlook="b"] .part-look .part-fig[data-zoom="lower"] > span { transform: scale(1.7) translateY(-18%); }
+html[data-partlook="b"] .part-look .part-fig[data-zoom="full"] > span { transform: scale(1.15) translateY(4%); }
+html[data-partlook="b"] .part-look .part-fig svg + svg { display: none; }
+html[data-partlook="b"] .part-look .part-fig[data-zoom="lower"] svg:first-child:not(:only-child), html[data-partlook="b"] .part-look .part-fig:has(svg + svg)[data-zoom="lower"] svg:first-child { display: none; }
+html[data-partlook="b"] .part-look .part-fig:has(svg + svg)[data-zoom="lower"] svg + svg { display: block; }
+html[data-partlook="b"] .part-look .shelf-art.part-art { background: radial-gradient(90% 70% at 50% 40%, color-mix(in srgb, var(--c) 30%, #14171a), #0b0d0f 80%); }
+html[data-partlook="b"] .part-look .part-fig svg { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--c) 45%, transparent)); }
+html[data-partlook="b"] .part-word { background: linear-gradient(transparent, rgba(0,0,0,.55)); bottom: 0; padding: 18px 0 12px; }
+/* c: neon outline */
+html[data-partlook="c"] .part-look .shelf-art.part-art { background: #0d0f11; --bf-body: transparent; --bf-line: color-mix(in srgb, var(--c) 55%, transparent); --bf-off: transparent; --bf-off-line: rgba(255,255,255,.10); }
+html[data-partlook="c"] .part-look .part-fig { padding-bottom: 28px; }
+html[data-partlook="c"] .part-look .part-fig svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 70%, transparent)); }
+/* keep the label readable: a soft dark fade behind it, and the A/C figures sit a little higher */
+html[data-partlook] .part-word { background: linear-gradient(transparent, rgba(0,0,0,.6) 55%); bottom: 0; padding: 16px 0 11px; }
+html[data-partlook="a"] .part-look .part-fig > span, html[data-partlook="c"] .part-look .part-fig > span { transform: scale(.88) translateY(-7%); transform-origin: 50% 0; }
