@@ -43,7 +43,7 @@ function Body({ d }: { d: Data }) {
   const usual = myGear(d);
   const [gearSaved, setGearSaved] = useState(false);
   const [a, setA] = useState<CoachAnswers>(() => ({
-    parts: first && BODY_PARTS.includes(first) ? [first] : [], span: params.get("span") === "week" ? "week" : "day", days: 3, start: "today",
+    parts: (params.get("parts")?.split(",").filter((x): x is BodyPart => (BODY_PARTS as readonly string[]).includes(x))) ?? (first && BODY_PARTS.includes(first) ? [first] : []), span: params.get("span") === "week" ? "week" : "day", days: 3, start: "today",
     mins: 45, count: null, equipment: usual.equipment, place: usual, max: null, goal: "muscle",
     level: (d.profile?.level ?? 0) as 0 | 1 | 2, warmup: [],
   }));

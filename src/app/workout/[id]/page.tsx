@@ -21,6 +21,7 @@ import { mediaWhere } from "@/lib/media";
 import { MusicButton } from "@/components/MusicButton";
 import { doLater, endForSwitch, restoreWorkout, shortenWorkout, skipExercise, swapExercise } from "@/lib/improvise";
 import { SwitchSheet } from "@/components/workout/SwitchSheet";
+import { Cockpit } from "@/components/workout/Cockpit";
 import { Celebrate } from "@/components/Celebrate";
 import { streaks } from "@/lib/achievements";
 import { RepeatSheet } from "@/components/RepeatSheet";
@@ -90,6 +91,7 @@ function WorkoutView({ d }: { d: Data }) {
     if (justDone.length) folds.setAll(justDone, false);
   });
   const [more, setMore] = useState(false);
+  const [listView, setListView] = useState(false); // the cockpit (one exercise at a time) or every section as a list
   const deleted = useRef(false);
 
   const running = !!w && (w.status === "in_progress" || !!timer?.running || !!run);
@@ -269,6 +271,62 @@ function WorkoutView({ d }: { d: Data }) {
   const tLeft = timer ? timerMs(timer, now) : 0;
   const timeUp = timer?.mode === "down" && tLeft <= 0;
 
+  // Active session cockpit (Master UI, Dec 12): one exercise at a time, rest timer on top, Co-Train, End.
+  if ((w.status === "in_progress" || w.status === "paused") && !editing && !listView) {
+    const swapE = swapFor ? all.find((x) => x.uid === swapFor) : null;
+    const keep = (text: string) => setUndo({ text, before: structuredClone(w) });
+    return (
+      <>
+        <Cockpit d={d} w={w} now={now} timer={timer} setTimer={setTimer} mutate={mutate} toggleSet={toggleSet}
+          onSwap={(u) => setSwapFor(u)} onMinimize={() => router.push("/")} onEnd={() => setConfirm("finish")}
+          onPause={pause} onResume={resume} onList={() => setListView(true)} />
+        {confirm === "finish" && (
+          <div className="sheet-back" onClick={() => setConfirm(null)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label="End workout" onClick={(ev) => ev.stopPropagation()}>
+              <h2 className="h2" style={{ margin: 0 }}>End workout?</h2>
+              <span className="small muted num">{doneSets} of {total} sets done · {clock(elapsed)}{total - doneSets ? ` · ${total - doneSets} not checked off are saved as skipped` : ""}</span>
+              <button className="btn primary block" onClick={finish}>Finish &amp; save</button>
+              <button className="btn block" onClick={() => { setConfirm(null); setSwitching(true); }}>⇄ Switch workout</button>
+              <button className="btn block" onClick={markIncomplete}>Mark incomplete</button>
+              <button className="btn block ghost" style={{ color: "var(--danger-text)" }} onClick={remove}>Delete workout</button>
+              <button className="btn block ghost" onClick={() => setConfirm(null)}>Keep going</button>
+            </div>
+          </div>
+        )}
+        {swapE && (
+          <SwapSheet
+            d={d} w={w} e={swapE} have={placeOf(d)?.equipment}
+            onClose={() => setSwapFor(null)}
+            onSwap={(x, scope) => { keep(`Swapped ${swapE.name} for ${x.name}${scope === "always" ? " (always)" : ""}`); swapExercise(w.id, swapE.uid, x, scope); setSwapFor(null); }}
+            onLater={() => { keep(`${swapE.name} moved to the end`); doLater(w.id, swapE.uid); setSwapFor(null); }}
+            onSkip={() => { keep(`Skipped ${swapE.name} today`); skipExercise(w.id, swapE.uid); setSwapFor(null); }}
+          />
+        )}
+        {switching && (
+          <SwitchSheet
+            options={switchOptions(d, todayKey(), w.libraryId ? libWorkout(w.libraryId) : undefined)}
+            started={doneSets > 0}
+            onClose={() => setSwitching(false)}
+            onShorter={() => { keep("Shorter version: fewer sets left"); shortenWorkout(w.id); setSwitching(false); }}
+            onPick={(x) => {
+              endForSwitch(w.id);
+              const nw = toWorkout(x, defaultFit(d), todayKey(), "in_progress");
+              update((dd) => { dd.workouts[nw.id] = nw; });
+              setSwitching(false); setTimer(null); setRun(null);
+              router.replace(`/workout/${nw.id}`);
+            }}
+          />
+        )}
+        {undo && (
+          <div className="undo-bar" role="status">
+            <span className="grow">{undo.text}</span>
+            <button className="link" onClick={() => { restoreWorkout(undo.before); setUndo(null); }}>Undo</button>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <div className="head">
@@ -282,6 +340,9 @@ function WorkoutView({ d }: { d: Data }) {
         </div>
       </div>
 
+      {(status === "in_progress" || status === "paused") && listView && (
+        <button className="btn small" style={{ alignSelf: "flex-start" }} onClick={() => setListView(false)}>← Back to one exercise at a time</button>
+      )}
       {(status === "in_progress" || status === "paused") ? (
         <div className={`live-bar ${status}`} role="status">
           {/* One line (owner, Dec 10): clock · sets and time left · ⋯ · pause, all centered on the same row. */}
