@@ -3,6 +3,7 @@
 // Meal plan (owner, Dec 12: "if I ask for a meal prep plan and it's built, I could also edit what was proposed and
 // tweak it to my liking, or input stuff myself and make my own plan"). One day of meals you repeat; every meal, food
 // and number can be changed, foods can be added from search, and the day's total is checked against your goal.
+import { resolveAll } from "@/lib/foodLookup";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton, Screen } from "@/components/Chrome";
@@ -24,31 +25,45 @@ function Body({ d }: { d: Data }) {
   const router = useRouter();
   const fresh = useSearchParams().get("new");
   const p = d.mealPlan;
+  const [checking, setChecking] = useState(false);
+  const [missing, setMissing] = useState<string[]>([]);
   const [sure, setSure] = useState(false);
   const start = () => update((x) => { x.mealPlan = { createdAt: Date.now(), days: 5, name: "My meal plan", meals: BLANK.map((m) => ({ ...m })), shopping: [], by: "me" }; });
 
   if (!p) {
     return (
       <>
-        <div className="head"><BackButton href="/food" label="Back to Food" /><div className="grow"><span className="label">Food</span><h1 className="title">Meal plan</h1></div></div>
+        <div className="head"><BackButton href="/food" label="Back to Nutrition" /><div className="grow"><span className="label">Nutrition</span><h1 className="title">Meal plan</h1></div></div>
         <section className="card stack-sm">
           <b>Make a plan for the week</b>
           <span className="small muted">Pick what you'll eat each day, and GIDDIT adds up calories and protein against your goal. Build it yourself, or have the assistant build one and change whatever you like.</span>
           <button className="btn primary block" onClick={start}>{fresh ? "Start with a blank plan" : "Build my own"}</button>
-          <button className="btn block" onClick={() => openAssistant("Build me a meal plan: ")}>Ask GIDDIT to build one</button>
+          <button className="btn block" onClick={() => openAssistant("Build me a meal plan: ")}>Ask Git to build one</button>
         </section>
       </>
     );
   }
 
+  const checkAll = async () => {
+    setChecking(true);
+    const miss: string[] = [];
+    const sums = await Promise.all(p.meals.map(async (m) => {
+      const res = await resolveAll(m.items.replace(/\s\+\s/g, ", "));
+      res.forEach((r) => { if (!r.food) miss.push(r.item.raw); });
+      return res.reduce((a, r) => r.food ? { kcal: a.kcal + r.food.kcal * r.servings, protein: a.protein + r.food.protein * r.servings, carbs: a.carbs + r.food.carbs * r.servings, fat: a.fat + r.food.fat * r.servings } : a, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+    }));
+    setPlan((x) => { x.meals.forEach((m, i) => { const t = sums[i]; if (!m.items.trim() || !t.kcal) return; m.kcal = Math.round(t.kcal); m.protein = Math.round(t.protein); m.carbs = Math.round(t.carbs); m.fat = Math.round(t.fat); }); });
+    setMissing(miss);
+    setChecking(false);
+  };
   const g = targets(d);
   const day = p.meals.reduce((a, m) => ({ kcal: a.kcal + (m.kcal || 0), protein: a.protein + (m.protein || 0) }), { kcal: 0, protein: 0 });
   const off = day.kcal - g.kcal;
   return (
     <>
       <div className="head">
-        <BackButton href="/food" label="Back to Food" />
-        <div className="grow"><span className="label">{p.by === "ai" ? "Built by GIDDIT · yours to change" : "Food"}</span><h1 className="title">Meal plan</h1></div>
+        <BackButton href="/food" label="Back to Nutrition" />
+        <div className="grow"><span className="label">{p.by === "ai" ? "Built by Git · yours to change" : "Nutrition"}</span><h1 className="title">Meal plan</h1></div>
       </div>
       <section className="card stack-sm">
         <input className="input plan-name" value={p.name ?? ""} placeholder="Name this plan" onChange={(e) => setPlan((x) => { x.name = e.target.value; })} aria-label="Plan name" />
@@ -66,6 +81,13 @@ function Body({ d }: { d: Data }) {
         </div>
       </section>
 
+      <div className="plan-days" aria-label="Days on this plan">
+        {Array.from({ length: p.days }, (_, k) => { const dt = new Date(p.createdAt + k * 86400000); return <span key={k} className="pd"><b>{dt.toLocaleDateString(undefined, { weekday: "short" })}</b><small>Day {k + 1}</small></span>; })}
+      </div>
+      <span className="small muted" style={{ marginTop: -6 }}>The same {p.meals.length} meals each day; prep them all at once.</span>
+      <button className="btn dashed block" disabled={checking} onClick={checkAll}>{checking ? "Checking every food…" : "✓ Check all numbers against the food database"}</button>
+      {missing.length > 0 && <span className="small" style={{ color: "var(--warn)" }}>Not found, so not counted: {missing.join(", ")}. Add their numbers by hand.</span>}
+
       {p.meals.map((m, i) => <MealEditor key={i} d={d} m={m} i={i} />)}
       <button className="btn dashed block" onClick={() => setPlan((x) => { x.meals.push({ label: "Snack", items: "", kcal: 0, protein: 0, carbs: 0, fat: 0 }); })}>+ Add a meal</button>
 
@@ -76,7 +98,7 @@ function Body({ d }: { d: Data }) {
       </section>
 
       <div className="row" style={{ gap: 8 }}>
-        <button className="btn grow" onClick={() => openAssistant("Change my meal plan: ")}>Ask GIDDIT to change it</button>
+        <button className="btn grow" onClick={() => openAssistant("Change my meal plan: ")}>Ask Git to change it</button>
         {sure
           ? <><button className="btn" onClick={() => setSure(false)}>Keep</button><button className="btn danger" onClick={() => { update((x) => { delete x.mealPlan; }); router.push("/food"); }}>Delete plan</button></>
           : <button className="btn" onClick={() => setSure(true)}>Delete</button>}

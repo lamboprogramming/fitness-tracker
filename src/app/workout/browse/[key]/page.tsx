@@ -220,7 +220,7 @@ function Body({ d }: { d: Data }) {
 
       {watch && <WatchMoves title={watch.title} lines={watch.lines} onClose={() => setWatch(null)} />}
 
-      <button className="link small" style={{ alignSelf: "center" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask GIDDIT to change it</button>
+      <button className="link small" style={{ alignSelf: "center" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask Git to change it</button>
       {/* In the page, not pinned over it (owner, Dec 11): scroll to the bottom and everything is visible. */}
       <div className="lib-actions" id="lib-actions">
         <button className="btn grow" onClick={toQueue}>{planFor ? `Plan for ${shortDate(planFor).replace(/^\w+, /, "")}` : "Plan"}</button>

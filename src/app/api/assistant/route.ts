@@ -3,7 +3,7 @@ import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { caller, json, sql } from "@/lib/server";
 
-// GIDDIT Assistant (Master UI, Dec 12): the one chat behind the floating button. It answers in plain words and, when
+// Git (Master UI, Dec 12): the one chat behind the floating button. It answers in plain words and, when
 // it fits, returns a workout to build (body parts, minutes, goal: the app picks the moves from its own list), a
 // meal-prep plan with an aisle-grouped shopping list, things to log, or a plan for someone else.
 // Needs ANTHROPIC_API_KEY on the server; signed-in people only once accounts are on.
@@ -41,7 +41,7 @@ const Answer = z.object({
   }).nullable().describe("Only when the plan is for someone else"),
 });
 
-const SYSTEM = `You are GIDDIT, the assistant inside a workout and nutrition tracker. The person may be a complete beginner or an experienced lifter or trainer.
+const SYSTEM = `You are Git, the AI coach inside GIDDIT, a workout and nutrition tracker. The person may be a complete beginner or an experienced lifter or trainer.
 Speak like a calm, friendly personal trainer: plain words, short sentences, no headings, no hype, no medical claims. Never invent numbers you weren't given about the person.
 You can: build a workout for any muscle groups (return "workout"; the app picks the exact moves and the person can swap, change or remove each one), plan 1–7 days of meal prep from what's in their fridge or as a grocery list (return "meals" with exact portions per meal and an aisle-grouped "shopping" list), build a plan for someone else (return "person" plus "workout" and "meals" fitted to that person's weight, goal, diet and injuries; avoid moves that load an injury), and log meals with calorie and protein estimates, water, scale weight or soreness notes (return "log").
 Respect injuries and diets (no meat means no meat or fish). Keep protein near 0.7–1 g per lb of goal weight. Leave every field you don't need as null.`;

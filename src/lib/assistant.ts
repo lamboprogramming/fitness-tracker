@@ -1,6 +1,6 @@
 "use client";
 
-// GIDDIT Assistant (Master UI, Dec 12): one floating chat for everything AI. The server route /api/assistant reads
+// Git (Master UI, Dec 12): one floating chat for everything AI. The server route /api/assistant reads
 // what the person typed or said and answers with a short reply plus, when it fits, a workout to build, a meal-prep
 // plan, things to log, or a plan for someone else. Workouts are built here from GIDDIT's own exercise list (lib/coach),
 // so every move has Swap <part> (same muscle), Change exercise (another movement) and Remove. Without the server
@@ -154,7 +154,7 @@ export function localAnswer(text: string): AiAnswer {
     const uniq = [...new Set(parts)];
     return { ...none, reply: `Here's a ${uniq.join(" & ").toLowerCase()} workout. Swap, change or remove any move.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal } };
   }
-  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need the GIDDIT AI, which needs you signed in." };
+  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Git online, which needs you signed in." };
 }
 
 export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {

@@ -44,7 +44,7 @@ export function ExerciseDetail({
         {similarHref
           ? <Link className="fit-chip" href={similarHref}>⇄ Similar moves</Link>
           : <button className="fit-chip" onClick={() => go("similar")}>⇄ Similar moves</button>}
-        <button className="fit-chip" style={{ borderColor: "var(--border)" }} onClick={() => openAssistant(`Help me with ${name}: `)}>✦ Ask GIDDIT</button>
+        <button className="fit-chip" style={{ borderColor: "var(--border)" }} onClick={() => openAssistant(`Help me with ${name}: `)}>✦ Ask Git</button>
       </div>
 
       <div className="watch-actions">

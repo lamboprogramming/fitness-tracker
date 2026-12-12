@@ -47,7 +47,7 @@ export function TabBar({ d }: { d: Data }) {
         <span className="train-ic">{t.w ? <><span className="live-dot" aria-hidden /><LiveClock w={t.w} /></> : <PlayIcon size={22} />}</span>
         <span className="train-label">{t.w ? (t.w.status === "paused" ? "Paused" : "Live") : t.label}</span>
       </Link>
-      {tab("/food", "Food", ForkIcon, path.startsWith("/food"))}
+      {tab("/food", "Nutrition", ForkIcon, path.startsWith("/food"))}
       {tab("/progress", "Progress", ChartIcon, PROGRESS.some((p) => path.startsWith(p)))}
     </nav>
   );

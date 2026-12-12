@@ -119,7 +119,7 @@ function Body({ d }: { d: Data }) {
       {pt && (
         <Link href={`/train?ask=${encodeURIComponent(`Build me a 30 min ${pt.part.toLowerCase()} workout`)}`} className="card" style={{ borderLeft: `5px solid ${pt.color}`, gap: 2, color: "inherit" }}>
           <b>Not sure what to pick? Build me a {pt.part.toLowerCase()} workout ›</b>
-          <span className="small muted">GIDDIT picks balanced moves ({FOCUSES[pt.part].join(", ").toLowerCase()}).</span>
+          <span className="small muted">Git picks balanced moves ({FOCUSES[pt.part].join(", ").toLowerCase()}).</span>
         </Link>
       )}
       <section>

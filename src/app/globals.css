@@ -1852,7 +1852,7 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .split-bar i.best { background: var(--accent-fill); }
 .split-p { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* Ask GIDDIT quick chips (Pick for me folded in, Dec 12) */
+/* Ask Git quick chips (Pick for me folded in, Dec 12) */
 .ai-quick { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; }
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -1881,3 +1881,58 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .map-look { position: absolute; left: 8px; top: 8px; display: flex; background: rgba(15,18,15,.78); border-radius: 999px; padding: 3px; z-index: 2; }
 .map-look button { border: 0; background: none; color: #dfe4dd; font-weight: 700; font-size: 12.5px; padding: 6px 11px; border-radius: 999px; }
 .map-look button.on { background: #B8F227; color: #10140c; }
+
+/* Ask Git pill (Dec 12): name + a mic to talk straight away. Keeps the old .ai-fab position rules. */
+.ai-fab { width: auto; height: 52px; border-radius: 26px; display: flex; align-items: center; gap: 0; padding: 0 4px 0 0; overflow: hidden; }
+.ai-fab-main { display: inline-flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px 0 16px; background: none; border: 0; color: #fff; }
+.ai-fab-main b { font-size: 15px; letter-spacing: .01em; }
+.ai-fab-main svg { color: #b8f227; }
+.ai-fab-mic { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #b8f227; color: #111315; display: grid; place-items: center; }
+.bag-fab { right: max(186px, calc(50% - var(--app-w) / 2 + 25px + 186px)); }
+
+.train-links { display: flex; flex-direction: column; gap: 10px; }
+.train-ask { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; border: 1.5px solid var(--accent-fill); background: var(--surface); color: var(--text); text-align: left; font-size: 20px; }
+.train-ask b { display: block; font-size: 16.5px; }
+.train-ask .small { color: var(--text-muted); }
+.train-ask svg { color: var(--accent); flex: none; }
+
+/* Nutrition (Dec 12): folding sections, one log button. */
+.log-hero { display: flex; flex-direction: column; gap: 8px; }
+.lh-say { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; border: 0; background: #111315; color: #fff; text-align: left; }
+.lh-say b { display: block; font-size: 18px; }
+.lh-say .small { color: #b9c0b7; }
+.lh-mic { width: 52px; height: 52px; border-radius: 50%; background: var(--accent-fill); color: #10140c; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 6px rgba(184,242,39,.18); }
+.lh-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; font-size: 15px; text-decoration: none; }
+.fold { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.fold-head { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
+.fold-btn { flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px 6px 14px 14px; background: none; border: 0; text-align: left; color: var(--text); min-width: 0; }
+.fold-btn b { display: block; font-size: 16.5px; }
+.fold-btn .small { display: block; }
+.fold-ic { width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-size: 19px; flex: none; }
+.fold-chev { color: var(--text-muted); transition: transform .2s; }
+.fold.open .fold-chev { transform: rotate(180deg); }
+.fold-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+.fold-body > .card, .fold-body > section.card { border: 0; padding: 0; background: none; box-shadow: none; }
+.fold-body .shelf-title { display: none; }
+.water-mini { display: flex !important; align-items: center; gap: 8px; margin-top: 5px; }
+.wm-track { width: 120px; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; flex: none; }
+.wm-track i { display: block; height: 100%; background: #3b9cf2; transition: width .3s; }
+.water-mini em { font-style: normal; white-space: nowrap; }
+.quick-log { gap: 12px; display: flex; flex-direction: column; max-height: 88dvh; overflow-y: auto; }
+.ql-input { position: relative; }
+.ql-input .textarea { padding-right: 60px; width: 100%; }
+.ql-mic { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent-fill); color: var(--on-accent); display: grid; place-items: center; }
+.ql-mic.on { background: #ef5a4c; color: #fff; animation: pulse 1.2s infinite; }
+.ql-rows { display: flex; flex-direction: column; gap: 10px; }
+.ql-row { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ql-row.miss { border-style: dashed; border-color: var(--warn, #f2a93b); }
+.ql-nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ql-nums label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+.ql-nums .input.sm { padding: 0 6px; text-align: center; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(239,90,76,.2); } }
+
+.plan-days { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.plan-days .pd { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 54px; padding: 8px 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.plan-days .pd small { color: var(--text-muted); font-size: 11px; }
+.sheet-back:has(.quick-log) { z-index: 80; }

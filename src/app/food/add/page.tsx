@@ -27,7 +27,7 @@ function Body({ d }: { d: Data }) {
   const date = params.get("date") || todayKey();
   const [meal, setMeal] = useState<MealCategory>((params.get("meal") as MealCategory) || mealNow());
   const [mode, setMode] = useState<Mode>(params.get("scan") ? "scan" : "search");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => params.get("q") ?? "");
   const [packaged, setPackaged] = useState<SavedFood[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
