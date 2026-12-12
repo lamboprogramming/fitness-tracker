@@ -13,13 +13,16 @@ export const PART_GROUPS: Record<string, { front?: string[]; back?: string[] }> 
   Chest: { front: ["chest"] },
   Back: { back: ["traps", "lats", "lowerback"] },
   Shoulders: { front: ["shoulders", "traps"] },
-  Arms: { front: ["biceps", "triceps", "forearms"] },
-  Legs: { front: ["quads", "adductors", "calves"], back: ["glutes", "hamstrings", "calves"] },
-  Glutes: { back: ["glutes", "hamstrings"] },
+  // Owner, Dec 12: the whole arm, the whole leg (quads, hamstrings, calves; glutes have their own card), and glutes
+  // seen from behind with the hamstrings and lower back that work with them.
+  Arms: { front: ["biceps", "triceps", "forearms"], back: ["triceps", "forearms"] },
+  Legs: { front: ["quads", "adductors", "calves"], back: ["hamstrings", "calves"] },
+  Glutes: { back: ["glutes", "hamstrings", "lowerback"] },
   Core: { front: ["abs", "obliques"] },
   "Upper body": { front: ["chest", "shoulders", "biceps", "triceps", "forearms"], back: ["traps", "lats", "triceps"] },
   "Lower body": { front: ["quads", "adductors", "calves"], back: ["glutes", "hamstrings", "calves"] },
-  "Full body": { front: ["chest", "shoulders", "abs", "quads", "biceps"], back: ["lats", "glutes", "hamstrings", "calves", "triceps"] },
+  // Full body (owner, Dec 12): everything lit but the head, the whole person in view.
+  "Full body": { front: ["traps", "shoulders", "chest", "biceps", "triceps", "forearms", "abs", "obliques", "quads", "adductors", "calves"], back: ["traps", "shoulders", "lats", "triceps", "forearms", "lowerback", "glutes", "hamstrings", "calves"] },
 };
 
 function One({ list, lit, female, height, color }: { list: [string, string, string][]; lit: string[]; female: boolean; height: number; color: string }) {
