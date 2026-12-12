@@ -13,6 +13,7 @@ import { uid, update } from "./store";
 import { autoCount, totals } from "./food";
 import { addDays, todayKey } from "./dates";
 import { nextMonday } from "./programs";
+import { runsOf } from "./run";
 import { swapOptions } from "./swap";
 import { defaultFit, inCategory, libWorkout, toWorkout, type CategoryKey } from "./library";
 import { BODY_PARTS, type BodyPart, type ProgramRun, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
@@ -236,7 +237,10 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
     liveWorkout: liveOf(d) ? workoutBrief(liveOf(d)!) : null,
     // What a trainer who knows you remembers (owner, Dec 12): your last sessions and the weights you used.
-    recent: Object.values(d.workouts).filter((w) => w.status === "completed").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5).map((w) => `${w.date} ${w.name}`),
+    recent: Object.values(d.workouts).filter((w) => w.status === "completed").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6)
+      .map((w) => `${w.date} ${w.name} (${[...new Set(w.blocks.map((b) => b.part))].join(", ")})${w.noWarmup ? ", skipped warm-up" : ""}${w.note ? `: "${w.note.slice(0, 80)}"` : ""}`),
+    runs: runsOf(d).slice(0, 3).map((r) => `${new Date(r.startedAt).toISOString().slice(0, 10)} ${r.kind} ${r.miles.toFixed(1)} mi${r.incline ? ` at ${r.incline}% incline` : ""}${r.note ? `: "${r.note.slice(0, 60)}"` : ""}`),
+    todayNote: (e?.notes ?? "").slice(0, 200),
     lifts: lastWeights(d),
     activePlan: d.programs.find((r) => r.status === "active")?.name ?? null,
   };
