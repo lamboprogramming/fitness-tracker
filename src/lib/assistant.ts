@@ -5,6 +5,9 @@
 // plan, things to log, or a plan for someone else. Workouts are built here from GIDDIT's own exercise list (lib/coach),
 // so every move has Swap <part> (same muscle), Change exercise (another movement) and Remove. Without the server
 // (no key, signed out, offline) the simple asks still work: workouts by body part and quick logs.
+import { nextUp, usualFoods } from "./suggest";
+import { helpList, wants } from "./helpWith";
+import { addSection, cardioBlock, removeExtras, removeSection, setExtras, swapExtras, swapSection } from "./sections";
 import { api } from "./api";
 import { exerciseById, focusOf, itemFor, options, pickItems, countFor, toWorkoutFromPlan, dayName, type CoachAnswers, type CoachGoal, type Item } from "./coach";
 import { blankEntry, setValue } from "./journal";
@@ -20,7 +23,7 @@ import { allExercises } from "./workouts";
 import { defaultFit, inCategory, libWorkout, toWorkout, type CategoryKey } from "./library";
 import { BODY_PARTS, type BodyPart, type ProgramRun, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
 
-export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal; supersets?: boolean };
+export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal; supersets?: boolean; level?: "" | "beginner" | "intermediate" | "advanced" };
 export type AiMeal = { label: string; items: string; kcal: number; protein: number };
 export type AiMeals = { days: number; meals: AiMeal[]; shopping: { aisle: string; items: string[] }[] };
 export type AiLog = { meals: { text: string; kcal: number; protein: number; cat: MealCategory }[]; waterOz: number; weightLb: number; note: string };
@@ -31,7 +34,7 @@ export type DayStyle = "lift" | Exclude<CategoryKey, "strength" | "gym">;
 export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: BodyPart[]; minutes: number; lib?: string; lv?: 0 | 1 | 2 };
 export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
 export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
-export type AiEdit = { action: "swap" | "replace" | "remove" | "add" | "sets" | "timer" | "warmup"; move: string; part: BodyPart; sets: number; reps: number; weight: string;
+export type AiEdit = { action: "swap" | "replace" | "remove" | "add" | "sets" | "timer" | "warmup" | "cooldown" | "section_remove" | "section_swap" | "section_add"; move: string; part: BodyPart; sets: number; reps: number; weight: string;
   to?: string; weights?: string[]; rest?: number; rests?: number[]; seconds?: number; warmup?: { name: string; details: string }[] };
 export type AiSettings = { level: "" | "beginner" | "intermediate" | "advanced"; waterGoalOz: number; kcal: number; protein: number };
 /** Places Gid can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
@@ -70,10 +73,10 @@ export function placeFor(text: string): PlaceKey | null {
   return order.find((k) => hit.includes(k)) ?? null;
 }
 
-export type AiAnswer = { reply: string; go?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
+export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
 
 /** A built workout in the chat: the moves, editable in place. */
-export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean };
+export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean; level?: 0 | 1 | 2 /* who it's for, when not you */ };
 
 export type ChatMsg = {
   id: string;
@@ -87,6 +90,7 @@ export type ChatMsg = {
   edits?: { list: AiEdit[]; workoutId: string; done?: string[] };
   changed?: string[]; // settings Gid changed, or "Undone"
   go?: string; // a place in the app (PLACES) Git offers to open
+  find?: string; // keywords: the top matching workouts / plans / moves show as cards to tap (Dec 12)
   sharedId?: string; // a plan for someone else, saved under Workouts → Sent & Shared
 };
 
@@ -103,17 +107,22 @@ export function answers(d: Data, goal: CoachGoal = "muscle"): CoachAnswers {
   return { parts: [], span: "day", days: 3, start: "today", mins: 45, count: null, equipment: usual.equipment, place: usual, max: null, goal, level: (d.profile?.level ?? 0) as 0 | 1 | 2, warmup: [] };
 }
 
+// Built for someone else, or at another level ("for my friend, he's a beginner"): use that level, not yours (Dec 12).
+const LV: Record<string, 0 | 1 | 2> = { beginner: 0, intermediate: 1, advanced: 2 };
+const answersFor = (d: Data, goal: CoachGoal, level?: 0 | 1 | 2): CoachAnswers => { const a = answers(d, goal); return level == null ? a : { ...a, level }; };
+
 export function buildChatPlan(d: Data, w: AiWorkout, seed = Math.floor(Math.random() * 7)): ChatPlan {
-  const a = answers(d, w.goal);
+  const lv = w.level ? LV[w.level] : undefined;
+  const a = answersFor(d, w.goal, lv);
   const parts = w.parts.length ? w.parts : (["Full body"] as BodyPart[]);
   const n = countFor(w.minutes || 45, w.goal, a.level);
-  return { name: w.name || dayName(parts), parts, goal: w.goal, items: pickItems(parts, Math.max(n, parts.length), { ...a, parts }, seed), seed, supersets: !!w.supersets };
+  return { name: w.name || dayName(parts), parts, goal: w.goal, items: pickItems(parts, Math.max(n, parts.length), { ...a, parts }, seed), seed, supersets: !!w.supersets, level: lv };
 }
 
 /** Swap [part]: another move for the same muscle (same body part and focus), cycling through them in place. */
 export function swapSame(d: Data, p: ChatPlan, i: number): ChatPlan {
   const cur = exerciseById(p.items[i].exId);
-  const a = answers(d, p.goal);
+  const a = answersFor(d, p.goal, p.level);
   const taken = new Set(p.items.map((it) => it.exId));
   const pool = options(cur.body_part, focusOf(cur), a);
   const free = pool.filter((e) => !taken.has(e.id));
@@ -128,7 +137,7 @@ export function swapSame(d: Data, p: ChatPlan, i: number): ChatPlan {
 /** Change exercise: a different movement altogether (another focus, or another part of the workout). */
 export function changeMove(d: Data, p: ChatPlan, i: number): ChatPlan {
   const cur = exerciseById(p.items[i].exId);
-  const a = answers(d, p.goal);
+  const a = answersFor(d, p.goal, p.level);
   const taken = new Set(p.items.map((it) => it.exId));
   const parts = p.parts.includes("Full body") ? (BODY_PARTS.filter((x) => x !== "Full body") as BodyPart[]) : p.parts;
   const others = parts.flatMap((part) => options(part, null, a)).filter((e) => !taken.has(e.id) && focusOf(e) !== focusOf(cur));
@@ -142,7 +151,7 @@ export function changeMove(d: Data, p: ChatPlan, i: number): ChatPlan {
 export const removeMove = (p: ChatPlan, i: number): ChatPlan => ({ ...p, items: p.items.filter((_, k) => k !== i) });
 
 export function planWorkout(d: Data, p: ChatPlan, status: Workout["status"], date = todayKey()): Workout {
-  const w = toWorkoutFromPlan({ date, parts: p.parts, items: p.items }, answers(d, p.goal), status);
+  const w = toWorkoutFromPlan({ date, parts: p.parts, items: p.items }, answersFor(d, p.goal, p.level), status);
   w.name = p.name;
   if (p.supersets) pairUp(w);
   return w;
@@ -206,6 +215,29 @@ const PART_WORDS: [RegExp, BodyPart][] = [
   [/\bcore\b|abs\b|oblique/i, "Core"], [/full[- ]?body|everything|total body/i, "Full body"],
 ];
 
+/** Offline: whole-section changes to the open workout ("drop the warm-up", "swap legs", "add a 10 min run"). */
+export function localSectionEdits(text: string): AiAnswer | null {
+  const t = text.toLowerCase();
+  const none: AiAnswer = { reply: "", workout: null, meals: null, log: null, person: null, program: null, edits: null };
+  const base = { move: "", part: "Full body" as BodyPart, sets: 0, reps: 0, weight: "" };
+  const parts = PART_WORDS.filter(([re]) => re.test(t)).map(([, p]) => p);
+  const edits: AiEdit[] = [];
+  const del = /\b(drop|remove|skip|take out|get rid of|delete|no)\b/.test(t), swap = /\b(swap|change|switch|new|different)\b/.test(t), add = /\b(add|put in|throw in|include)\b/.test(t);
+  for (const [re, name] of [[/warm[- ]?up/, "warm-up"], [/cool[- ]?down/, "cool-down"]] as const) {
+    if (!re.test(t)) continue;
+    if (del) edits.push({ ...base, action: "section_remove", move: name });
+    else if (swap) edits.push({ ...base, action: "section_swap", move: name });
+    else if (add && name === "cool-down") edits.push({ ...base, action: "cooldown", warmup: [{ name: "Stretching", details: "5–10 min · legs, hips, chest, shoulders" }] });
+    else if (add) edits.push({ ...base, action: "warmup", warmup: [{ name: "Dynamic stretches", details: "5 min · arm circles, leg swings, walking lunges, hip openers" }] });
+  }
+  const cardio = /(\d+)\s*-?\s*min(?:ute)?s?\s*(run|jog|bike|row|walk)|\b(run|jog|bike|row)\b/.exec(t);
+  if (add && cardio) edits.push({ ...base, action: "section_add", to: cardio[2] ?? cardio[3], seconds: (Number(cardio[1]) || 10) * 60 });
+  for (const p of parts) edits.push({ ...base, part: p, action: del ? "section_remove" : swap ? "section_swap" : "section_add" });
+  if (!edits.length || !(del || swap || add)) return null;
+  const warmGone = edits.some((e) => e.action === "section_remove" && e.move === "warm-up");
+  return { ...none, reply: `Done.${warmGone ? " Warm-up's out. A quick one helps you avoid injury, so add it back any time." : ""} Tap Undo if that's not what you wanted.`, edits };
+}
+
 export function localAnswer(text: string): AiAnswer {
   const t = text.toLowerCase();
   const place = placeFor(text);
@@ -224,8 +256,11 @@ export function localAnswer(text: string): AiAnswer {
   if (parts.length && /workout|train|work on|hit|day|session|build|routine|exercise/.test(t)) {
     const goal: CoachGoal = /strong|heavy|strength/.test(t) ? "strength" : /tone|endurance|light/.test(t) ? "tone" : "muscle";
     const uniq = [...new Set(parts)];
-    return { ...none, reply: `Here's a ${uniq.join(" & ").toLowerCase()} workout. Swap, change or remove any move.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal } };
+    const level = /beginner|brand new|never (lifted|trained|worked out)|first time|just starting/.test(t) ? "beginner" : /intermediate|some experience/.test(t) ? "intermediate" : /advanced|experienced|athlete/.test(t) ? "advanced" : "";
+    return { ...none, reply: `Here's a ${level ? `${level} ` : ""}${uniq.join(" & ").toLowerCase()} workout. Tap a move to swap or remove it.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal, level } };
   }
+  const topic = /stretch|mobility|yoga|pilates|hiit|cardio|boxing|warm[- ]?up|recovery|injur|plan|program|running|run\b/.exec(t);
+  if (topic) return { ...none, reply: "Here are a few that fit. Tap one to open it.", find: topic[0] };
   return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Gid online, which needs you signed in." };
 }
 
@@ -260,12 +295,14 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   const food = totals(e?.meals ?? []);
   const lastW = Object.values(d.journal).filter((j) => j.weight).sort((x, y) => (x.date < y.date ? 1 : -1))[0]?.weight;
   const context = {
+    // What they want help with (everything optional, Dec 12). First, so it's never cut off.
+    helpWith: helpList(d),
     name: d.profile?.firstName ?? "", level: ["beginner", "intermediate", "advanced"][d.profile?.level ?? 0], goals: d.profile?.goals ?? [],
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
-    liveWorkout: liveOf(d) ? workoutBrief(liveOf(d)!) : null,
+    liveWorkout: targetOf(d) ? { ...workoutBrief(targetOf(d)!), sections: sectionsOf(targetOf(d)!) } : null,
     // What a trainer who knows you remembers (owner, Dec 12): your last sessions and the weights you used.
     recent: Object.values(d.workouts).filter((w) => w.status === "completed").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6)
-      .map((w) => `${w.date} ${w.name} (${[...new Set(w.blocks.map((b) => b.part))].join(", ")})${w.noWarmup ? ", skipped warm-up" : ""}${w.note ? `: "${w.note.slice(0, 80)}"` : ""}`),
+      .map((w) => `${w.date} ${w.name} (${[...new Set(w.blocks.map((b) => b.part))].join(", ")})${w.noWarmup ? ", skipped warm-up" : ""}${w.effort ? `, felt ${w.effort === "right" ? "just right" : w.effort}` : ""}${w.note ? `: "${w.note.slice(0, 80)}"` : ""}`),
     runs: runsOf(d).slice(0, 3).map((r) => `${new Date(r.startedAt).toISOString().slice(0, 10)} ${r.kind} ${r.miles.toFixed(1)} mi${r.incline ? ` at ${r.incline}% incline` : ""}${r.note ? `: "${r.note.slice(0, 60)}"` : ""}`),
     todayNote: (e?.notes ?? "").slice(0, 200),
     fuelAhead: gidWeek(d).map((x) => ({ when: whenWord(x.offset), workout: x.name ?? "rest", kcalEstimate: x.kcal, protein: x.protein })),
@@ -274,17 +311,23 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     activePlan: d.programs.find((r) => r.status === "active")?.name ?? null,
     screen: whereAmI(),
     comeback: comeback(d),
+    foodAvoid: d.foodAvoid ?? [],
+    usualFoods: wants(d, "food") ? usualFoods(d) : [],
+    // A suggestion Gid can offer when it fits (lib/suggest): from this person's own pattern only.
+    nextUp: nextUp(d)?.text ?? null,
   };
   const res = await api<Partial<AiAnswer> & { message?: string }>("/api/assistant", {
     context, messages: history.slice(-12).map((m) => ({ role: m.role, text: m.text })),
   });
   if (res.error || typeof res.reply !== "string") {
     const last = [...history].reverse().find((m) => m.role === "user")?.text ?? "";
+    const sec = targetOf(d) ? localSectionEdits(last) : null;
+    if (sec) return sec;
     const local = localAnswer(last);
     if (res.error === "signin" || res.error === "setup" || res.error?.startsWith("Couldn't reach")) return local;
     return { ...local, reply: local.workout || local.log ? local.reply : (res.message ?? local.reply) };
   }
-  return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null };
+  return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null, find: (res as { find?: string | null }).find ?? null };
 }
 
 /** Settings Gid can change by asking (owner, Dec 12: "anything I would normally edit"). Returns what changed. */
@@ -304,6 +347,19 @@ export function applySettings(st: AiSettings): string[] {
 export function liveOf(d: Data): Workout | null {
   return Object.values(d.workouts).find((w) => w.status === "in_progress" || w.status === "paused") ?? null;
 }
+/** The workout Gid changes: the one in progress, else the planned one open on screen (owner, Dec 12). */
+export function targetOf(d: Data): Workout | null {
+  const live = liveOf(d);
+  if (live) return live;
+  const m = typeof window === "undefined" ? null : /^\/workout\/([^/?#]+)$/.exec(window.location.pathname);
+  const w = m ? d.workouts[decodeURIComponent(m[1])] : undefined;
+  return w && w.status === "planned" ? w : null;
+}
+const sectionsOf = (w: Workout) => [
+  ...(w.extras.some((x) => x.where === "warmup") ? ["Warm-up: " + w.extras.filter((x) => x.where === "warmup").map((x) => x.name).join(", ")] : []),
+  ...w.blocks.map((b) => (b.from === "Cardio" ? `Cardio: ${b.exercises[0]?.name}` : b.part)),
+  ...(w.extras.some((x) => x.where === "after") ? ["Cool-down: " + w.extras.filter((x) => x.where === "after").map((x) => x.name).join(", ")] : []),
+];
 const workoutBrief = (w: Workout) => ({
   name: w.name,
   moves: w.blocks.flatMap((b) => b.exercises.map((e) => ({ name: e.name, part: b.part, sets: e.sets.length, done: e.sets.filter((s) => s.done).length, reps: e.sets[0]?.target ?? 0, weights: e.sets.map((s) => s.weight || "body"), rest: e.rest, timed: e.kind === "timed", superset: e.superset ?? "" }))),
@@ -319,6 +375,10 @@ export function editLine(e: AiEdit): string {
   if (e.action === "replace") return `Swap ${e.move} for ${e.to}`;
   if (e.action === "timer") return e.seconds ? `Rest timer: ${e.seconds >= 60 && e.seconds % 60 === 0 ? `${e.seconds / 60} min` : `${e.seconds} sec`}` : "Stop the timer";
   if (e.action === "warmup") return `Warm-up: ${(e.warmup ?? []).map((x) => x.name).join(", ") || "none"}`;
+  if (e.action === "cooldown") return `Cool-down: ${(e.warmup ?? []).map((x) => x.name).join(", ") || "none"}`;
+  if (e.action === "section_remove") return `Remove ${/warm/i.test(e.move) ? "the warm-up" : /cool/i.test(e.move) ? "the cool-down" : `the ${e.part.toLowerCase()} section`}`;
+  if (e.action === "section_swap") return `New ${e.part.toLowerCase()} section`;
+  if (e.action === "section_add") return e.to ? `Add a ${Math.round((e.seconds || 600) / 60)}-min ${e.to.toLowerCase()}` : `Add a ${e.part.toLowerCase()} section`;
   const sec = (n: number) => (n >= 60 && n % 60 === 0 ? `${n / 60} min` : `${n} sec`);
   const bits = [e.sets ? `${e.sets} sets` : "", e.reps ? `${e.reps} reps` : "", e.weight ? (/^body/i.test(e.weight) ? "bodyweight" : `${e.weight} lb`) : "",
     e.weights?.length ? `${e.weights.map((w) => (/^body/i.test(w) ? "BW" : w)).join(" / ")} lb` : "", e.rest ? `rest ${sec(e.rest)}` : "", e.rests?.length ? `rest ${e.rests.map(sec).join(", then ")}` : ""].filter(Boolean);
@@ -350,6 +410,26 @@ export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
         done.push(editLine(ed));
         continue;
       }
+      // Whole sections (owner, Dec 12): drop / swap / add the warm-up, a body-part section, cardio or the cool-down.
+      if (ed.action === "section_remove") {
+        if (/warm/i.test(ed.move)) removeExtras(w, "warmup");
+        else if (/cool|after/i.test(ed.move)) removeExtras(w, "after");
+        else { const b = w.blocks.find((k) => k.part === ed.part && !k.exercises.some((e) => e.sets.some((s) => s.done))); if (!b) continue; removeSection(w, b.uid); }
+        done.push(editLine(ed)); continue;
+      }
+      if (ed.action === "section_swap") {
+        if (/warm/i.test(ed.move)) { swapExtras(w, "warmup"); done.push("New warm-up"); continue; }
+        if (/cool|after/i.test(ed.move)) { swapExtras(w, "after"); done.push("New cool-down"); continue; }
+        const b = w.blocks.find((k) => k.part === ed.part); if (!b) continue; swapSection(d, w, b.uid); done.push(editLine(ed)); continue;
+      }
+      if (ed.action === "section_add") {
+        if (ed.to && /run|jog|bike|cycle|row|walk|cardio|treadmill/i.test(ed.to)) {
+          const name = /bike|cycle/i.test(ed.to) ? "Bike" : /row/i.test(ed.to) ? "Row" : /walk/i.test(ed.to) ? "Walk" : "Run";
+          w.blocks.unshift(cardioBlock(name, ed.seconds || 600));
+        } else addSection(d, w, ed.part);
+        done.push(editLine(ed)); continue;
+      }
+      if (ed.action === "cooldown") { setExtras(w, "after", ed.warmup ?? []); done.push(editLine(ed)); continue; }
       if (ed.action === "warmup") {
         const keep = w.extras.filter((x) => x.where !== "warmup" || x.done);
         w.extras = [...(ed.warmup ?? []).map((m) => ({ uid: uid(), name: m.name, details: m.details, where: "warmup" as const, done: false })), ...keep];

@@ -70,6 +70,7 @@ function Body({ d }: { d: Data }) {
           </div>
         </div>
       </section>
+      <AvoidCard d={d} />
 
       {s && (
         <section className="card stack-sm goal-out">
@@ -99,5 +100,23 @@ function Body({ d }: { d: Data }) {
       {!w && <span className="small muted">Add your weight to get your numbers.</span>}
       <button className="btn primary block big" disabled={!vals} onClick={save}>Save my goal</button>
     </>
+  );
+}
+
+/** Foods I avoid (Dec 12): allergies and dislikes. Gid's meal picks and plans leave them out. */
+function AvoidCard({ d }: { d: Data }) {
+  const [txt, setTxt] = useState("");
+  const list = d.foodAvoid ?? [];
+  const add = () => { const v = txt.trim(); if (!v) return; update((x) => { x.foodAvoid = [...new Set([...(x.foodAvoid ?? []), ...v.split(/,\s*/).filter(Boolean)])]; }); setTxt(""); };
+  return (
+    <section className="card stack-sm">
+      <span className="sec-label">Foods I avoid</span>
+      <span className="small muted">Allergies or things you don&apos;t eat. Gid leaves them out.</span>
+      {list.length > 0 && <div className="chips">{list.map((f) => <button key={f} className="chip on" onClick={() => update((x) => { x.foodAvoid = (x.foodAvoid ?? []).filter((y) => y !== f); })} aria-label={`Remove ${f}`}>{f} ×</button>)}</div>}
+      <div className="row" style={{ gap: 8 }}>
+        <input className="input grow" placeholder="e.g. peanuts, shellfish, mushrooms" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} aria-label="A food you avoid" />
+        <button className="btn" onClick={add}>Add</button>
+      </div>
+    </section>
   );
 }

@@ -32,7 +32,8 @@ function Body({ d }: { d: Data }) {
   const auto = useSearchParams().get("check");
   const runCheck = useRef<() => void>(null);
   const did = useRef(false);
-  useEffect(() => { if (auto && p && !did.current) { did.current = true; runCheck.current?.(); } }, [auto, p]);
+  // Gid's plans get checked against the food database by default (Dec 12), not only when asked.
+  useEffect(() => { if ((auto || (p?.by === "ai" && !p.checkedAt)) && p && !did.current) { did.current = true; runCheck.current?.(); } }, [auto, p]);
   const start = () => update((x) => { x.mealPlan = { createdAt: Date.now(), days: 5, name: "My meal plan", meals: BLANK.map((m) => ({ ...m })), shopping: [], by: "me" }; });
 
   if (!p) {

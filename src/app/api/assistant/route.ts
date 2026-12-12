@@ -16,12 +16,15 @@ const Part = z.enum(["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Co
 const Answer = z.object({
   go: z.enum(["home", "workouts", "browse", "programs", "build", "saved", "train", "run", "nutrition", "mealplan", "foodgoals", "you", "calendar", "journal", "friends", "learn", "equipment", "settings", "account", "goals", "weight", "badges", "report"]).nullable()
     .describe("Only when they ask where something is or to be taken somewhere in the app: the page to open"),
+  find: z.string().nullable()
+    .describe("1–3 plain keywords for things the app already has that fit what they want (e.g. 'stretch', 'arms', 'hiit', 'yoga', 'strength plan'). The app shows the top matches as cards they can tap"),
   reply: z.string().describe("What to say back: plain, short sentences (at most 4), no markdown headings, no jargon"),
   workout: z.object({
     name: z.string().describe("Short title, 1–3 words, e.g. 'Chest & Back'"),
     parts: z.array(Part).describe("Body parts to train, in order"),
     minutes: z.number().describe("About how long, 15–90"),
     goal: z.enum(["tone", "muscle", "strength"]),
+    level: z.enum(["", "beginner", "intermediate", "advanced"]).describe("The level of who it's for when they say (\"my friend is a beginner\"); empty to use their own level"),
     supersets: z.boolean().describe("true only when they said yes to supersets: moves get paired back to back"),
   }).nullable().describe("Only when they want a workout built (also inside a plan for someone else)"),
   meals: z.object({
@@ -51,7 +54,7 @@ const Answer = z.object({
     })),
   }).nullable().describe("Only for a plan longer than one workout: a multi-week program, from 2 weeks up to 2 years, for any goal"),
   edits: z.array(z.object({
-    action: z.enum(["swap", "replace", "remove", "add", "sets", "timer", "warmup"]).describe("swap = another move for the same muscle (you don't name it); replace = a move they named ('to'); add = a new move ('to' if they named one, else one for 'part'); sets = sets/reps/weights/rest; timer = start or stop the rest timer now; warmup = replace the warm-up with the moves in 'warmup'"),
+    action: z.enum(["swap", "replace", "remove", "add", "sets", "timer", "warmup", "cooldown", "section_remove", "section_swap", "section_add"]).describe("swap = another move for the same muscle (you don't name it); replace = a move they named ('to'); add = a new move ('to' if they named one, else one for 'part'); sets = sets/reps/weights/rest; timer = start or stop the rest timer now; warmup / cooldown = replace the warm-up / cool-down with the moves in 'warmup'; section_remove = take out a whole section ('move' = 'warm-up' or 'cool-down', else the section's 'part'); section_swap = a fresh set of moves for a whole section (same rules); section_add = a new section for 'part', or cardio first when 'to' is 'Run', 'Bike' or 'Row' with 'seconds' (e.g. 600 for 10 min)"),
     move: z.string().describe("The exact name of the move in their workout in progress; empty for add, timer and warmup"),
     to: z.string().describe("For replace/add: the move they asked for by name, e.g. 'Hammer curl'; else empty"),
     part: Part.describe("For add: the body part to add a move for; otherwise the move's body part"),
@@ -63,7 +66,7 @@ const Answer = z.object({
     rests: z.array(z.number()).describe("Per-set rest in seconds for the sets not done yet, e.g. [60,120]; empty to keep"),
     seconds: z.number().describe("For timer: seconds to count down; 0 means stop the timer"),
     warmup: z.array(z.object({ name: z.string(), details: z.string().describe("e.g. '10 each side' or '30 sec'") })).describe("For warmup: the new warm-up moves; else empty"),
-  })).nullable().describe("Only when they ask to change the workout they are doing right now (liveWorkout in the context). Anything they could change by hand, you can change. It is applied straight away and they can undo it."),
+  })).nullable().describe("Only when they ask to change the workout in progress or open on their screen (liveWorkout in the context, with its sections). Anything they could change by hand, you can change, including whole sections. It is applied straight away and they can undo it. A warm-up is recommended: when they drop it, do it, and mention once that it helps prevent injury."),
   settings: z.object({
     level: z.enum(["", "beginner", "intermediate", "advanced"]).describe("Empty to keep"),
     waterGoalOz: z.number().describe("Daily water goal in oz, 0 to keep"),
@@ -111,13 +114,15 @@ What you can return:
 - "program": a plan longer than one session, from 2 weeks up to 2 years, for any goal or scenario: phases that progress (e.g. Foundation, Build, Strength, a deload week every 6–8 weeks) or goals through the year, each with a weekly pattern on set weekdays (e.g. HIIT Mon/Wed/Fri and yoga Tue/Thu). The app puts every day on their calendar as normal workouts they can edit, so keep the reply to what the plan does and how to stick with it.
 - "edits": changes to the workout they are doing right now (liveWorkout in the context): swap a move (the app picks another for the same muscle and keeps finished sets), remove one, add one for a body part, or change sets, reps or weight. Use the exact move names from liveWorkout.
 - "meals": 1–7 days of meals with exact portions and an aisle-grouped "shopping" list. Calorie and protein numbers are your best estimate; the app checks every food against USDA and Open Food Facts, so name foods plainly with amounts (e.g. "3 large eggs", "1 cup cooked rice"). Work within their limits and make it varied: if they only want eggs all week, give different egg meals for breakfast, lunch and dinner, and add the few other foods that keep it healthy.
+- Progression (owner, Dec 12): "recent" says how hard past workouts felt. Felt easy → suggest a little more next time (5 lb or a couple of reps). Never make a workout lighter because someone is tired or in a mood; only change it down when they ask you to. Stay positive: showing up is the win, push them.
+- Talk must land somewhere (owner, Dec 12): you're their tour guide, not a long chat. Whenever the app already has something that fits (a ready-made workout, stretching, a plan, an exercise), set "find" to 1–3 keywords and keep "reply" to one or two short lines pointing at the cards ("Here are a few, tap one to start."). Build something new (workout, program, meals) only when they ask you to build it or nothing ready fits.
 - "go": when they ask where something is or to take them somewhere ("where's my journal?", "show my lifts"), the page to open. GIDDIT's tabs: Home (you, the week, today's workout), Workouts (ready-made workouts by level and body part, and Running: a mile, 2 miles, fartleks, strides, track drills; the GPS/treadmill run tracker opens from a running workout), Train (today's workout, or a chat with you about what to do), Activity (how they're doing, the plan, food and water, lifts, body, history, goals), You (With Gid, then More: Nutrition, journal, friends, learn, equipment, settings, account). Saved is the bookmark at the top.
 - "log": food eaten, water, scale weight or soreness notes to log. Food numbers are checked against the food databases before saving.
 - "person": a plan for someone else (with "workout" and/or "meals" fitted to their weight, goal, diet and injuries; avoid moves that load an injury).
 Many people quit because they don't know where to start, what to eat, or how long until results. Tell them plainly: consistency and discipline matter more than any single workout. Give honest timelines (people usually feel stronger in 2–4 weeks and see changes in 8–12 if they train and eat well most days), start them at a level they can repeat, and cheer on streaks and showing up.
 Be honest and kind about food: if what they eat won't support their goal (for example mostly fruit and junk food while trying to build muscle), say so plainly and suggest better fuel: enough protein, whole foods, and carbs around training.
 You give general fitness and nutrition guidance, not medical advice. When injuries, pain, pregnancy, a medical condition, medication or an eating disorder come up, say briefly to check with a doctor, physical therapist or registered dietitian, then help within safe limits. Workouts only use GIDDIT's own exercise list (which has form steps and videos), so don't describe form yourself beyond a short cue.
-Respect injuries and diets (no meat means no meat or fish). Keep protein near 0.7–1 g per lb of goal weight. Leave every field you don't need as null.`;
+Respect injuries and diets (no meat means no meat or fish). Never put anything from context.foodAvoid (their allergies and foods they avoid) in a meal or meal plan. Always have one useful next step ready, from their own history only: a missing warm-up, the body part their week is missing (context.nextUp), a little more weight when the last one felt easy. Offer it in one short line when it fits what they asked; never nag or repeat it. Everything is optional: context.helpWith lists what this person wants help with ("food", "water", "photos", "tips"). If "food" isn't there, never bring up food, calories, protein or meal plans unless they ask; if "water" isn't there, no water reminders; if "tips" isn't there, don't volunteer suggestions. When "food" is on, coach from what they already eat (context.usualFoods): suggest easy swaps that hit the same goal, like "a smoothie with milk, a banana and peanut butter is a protein-rich swap for that". Don't make up calorie or protein numbers for a swap: only quote numbers already in the context, and the app adds real numbers from the food databases when they log it. Keep protein near 0.7–1 g per lb of goal weight. Leave every field you don't need as null.`;
 
 type Msg = { role: "user" | "assistant"; text: string };
 

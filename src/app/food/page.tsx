@@ -15,7 +15,6 @@ import { DateBar } from "@/components/JournalFuel";
 import { CaloriesLeft, DiaryCards, mealNow } from "@/components/food/FoodBits";
 import { QuickLog } from "@/components/food/QuickLog";
 import { MealPlanCard } from "@/components/HomeToday";
-import { openAssistant } from "@/components/Assistant";
 import { BarcodeIcon, SearchIcon } from "@/components/Icons";
 import { waterOz } from "@/components/DayLog";
 import { blankEntry } from "@/lib/journal";
@@ -89,11 +88,8 @@ function Body({ d }: { d: Data }) {
         right={<Link className="btn small" href={plan ? "/food/plan" : "/food/plan?new=1"}>{plan ? "Open" : "Build"}</Link>}>
         {plan ? <MealPlanCard d={d} /> : (
           <div className="stack-sm">
-            <span className="small muted">Build it yourself, or have Gid build one from your goal with real food numbers. You can change anything after.</span>
-            <div className="row" style={{ gap: 8 }}>
-              <Link className="btn small primary grow" href="/food/plan?new=1">Build my own</Link>
-              <button className="btn small grow" onClick={() => openAssistant("Build me a meal plan: ")}>Ask Gid</button>
-            </div>
+            <span className="small muted">Build one in a few taps, with real food numbers. You can change anything after.</span>
+            <Link className="btn small primary" href="/food/plan?new=1">Build my meal plan</Link>
           </div>
         )}
       </Fold>

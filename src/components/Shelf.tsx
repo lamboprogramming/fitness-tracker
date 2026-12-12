@@ -111,14 +111,15 @@ export function CategoryRow() {
 const PLAN_CAT: Record<string, string> = { ppl: "strength", ul: "gym", full: "strength", hiit: "hiit", pilates: "pilates", yoga: "yoga", box: "cross" };
 const PLAN_LINE: Record<string, string> = { ppl: "Push, pull and legs that level up", ul: "Upper and lower days", full: "Whole body each day", hiit: "Short, sweaty intervals", pilates: "Core, glutes and posture", yoga: "Flow, stretch and breathe", box: "Punches, footwork and cardio" };
 export function PlanShelf({ level = 0 }: { level?: number }) {
-  const order = PRESETS.map((p, i) => ({ p, i })).sort((a, b) => Math.abs(a.p[3] - Math.min(1, level)) - Math.abs(b.p[3] - Math.min(1, level)));
+  // Owner, Dec 12: "way too much". Three plans that fit your level, each named for what it is; anything else, Gid.
+  const fits = PRESETS.map((p, i) => ({ p, i })).sort((a, b) => Math.abs(a.p[3] - Math.min(1, level)) - Math.abs(b.p[3] - Math.min(1, level))).slice(0, 3);
   return (
-    <Shelf title="Plans you can change" href="/programs" line="A few weeks, laid out. Change any day, or take just one week.">
-      {order.map(({ p, i }) => {
+    <Shelf title="Plans you can change" line="Pick one, set your days, start.">
+      {fits.map(({ p, i }) => {
         const c = category(PLAN_CAT[p[1]] ?? "strength")!;
         return (
           <Link key={p[0]} href={`/programs?p=${i}`} className="shelf-card">
-            <span className="shelf-art" style={{ "--from": c.from, "--to": c.to } as CSSProperties}><span className="shelf-word sm">PLAN</span></span>
+            <span className="shelf-art" style={{ "--from": c.from, "--to": c.to } as CSSProperties}><span className="shelf-word sm">{c.name}</span></span>
             <span className="shelf-name">{p[0]}</span>
             <span className="shelf-sub">{PLAN_LINE[p[1]] ?? "Change any day or week"}</span>
           </Link>

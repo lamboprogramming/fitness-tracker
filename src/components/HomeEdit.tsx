@@ -3,6 +3,7 @@
 // Customize Home (owner, Dec 12): "some people don't care about food, so they can take it off their screen". Home
 // shows This week, Today's workout and Fuel & water by default (plus the meal plan when there is one); Edit Home
 // switches any of them off and adds extras. Saved with your data, so it follows your account.
+import { wants } from "@/lib/helpWith";
 import Link from "next/link";
 import { update } from "@/lib/store";
 import { clock } from "@/lib/dates";
@@ -30,7 +31,9 @@ export const HOME_CARDS: { k: string; name: string; sub: string; on: boolean }[]
   { k: "learn", name: "Learn", sub: "Short lessons: form, food, recovery", on: false },
 ];
 
-export const homeCards = (d: Data) => d.homeCards ?? HOME_CARDS.filter((c) => c.on).map((c) => c.k);
+// Cards about something you switched off (Settings → What do you want help with?) stay hidden.
+const OFF: Record<string, (d: Data) => boolean> = { fuel: (d) => !wants(d, "food") && !wants(d, "water"), meals: (d) => !wants(d, "food") };
+export const homeCards = (d: Data) => (d.homeCards ?? HOME_CARDS.filter((c) => c.on).map((c) => c.k)).filter((k) => !OFF[k]?.(d));
 
 export function HomeEditSheet({ d, onClose }: { d: Data; onClose: () => void }) {
   const on = homeCards(d);

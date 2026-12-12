@@ -3,7 +3,6 @@
 // A ready-made workout (3.4, Dec 9): title, time / focus / equipment / format, what it's for, then every section
 // (Prep, the circuits with their rounds, Cooldown). Three chips fit it to you: Level (+ easy on joints), Time, Place.
 // Any move can be swapped before you start (⇄).
-import { openAssistant } from "@/components/Assistant";
 import Link from "next/link";
 import { placeSummary } from "@/lib/places";
 import { useParams, useRouter } from "next/navigation";
@@ -191,7 +190,6 @@ function Body({ d }: { d: Data }) {
             <li>Sharp pain means stop. Burning muscles are fine; hurting joints are not. Turn on <b>Easy on joints</b> under Level.</li>
             <li>New to a move? Tap it for the how-to steps and a YouTube video.</li>
           </ul>
-          <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask Gid to change it</button>
         </>}
       </section>
       {sheet === "switch" && (

@@ -3,12 +3,14 @@
 // Git, Gid (Dec 12): one "Ask Gid" pill bottom-right on every tab screen and on the workout screen
 // (also mid-workout), opening a clean chat drawer. New people get a one-time hint that he's there to help. He builds
 // workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
+import { findHits } from "@/lib/search";
+import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import { todayKey } from "@/lib/dates";
 import { QuickLog } from "./food/QuickLog";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
+  PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, editLine, liveOf, targetOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
@@ -84,11 +86,16 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
   const [plus, setPlus] = useState(false);
   const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>(session);
+  // Owner, Dec 12: a smaller sheet so you can still see what you're working on. It grows to full height when Gid
+  // builds something (a workout, plan or meals) or when you tap the handle.
+  const built = msgs.some((m) => m.plan || m.meals || m.program || m.find);
+  const [big, setBig] = useState(false);
+  const tall = big || built;
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const rec = useRef<Recognition | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { session = msgs; end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs]);
+  useEffect(() => { session = msgs; if (msgs.length) end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
@@ -137,8 +144,9 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     if (a.log && (a.log.meals.length || a.log.waterOz || a.log.weightLb || a.log.note)) reply.log = a.log;
     if (a.person) reply.person = a.person;
     if (a.go && PLACES[a.go]) reply.go = a.go;
+    if (a.find && a.find.trim() && findHits(getData(), a.find).length) reply.find = a.find.trim();
     if (a.program && a.program.phases.length) reply.program = a.program;
-    const live = liveOf(d);
+    const live = targetOf(d);
     // Live changes happen straight away (owner, Dec 12: "it should be done"); Undo takes them back.
     if (a.edits && a.edits.length && live) { gidSnap(); reply.edits = { list: a.edits, workoutId: live.id, done: applyEdits(getData(), live.id, a.edits) }; gidCount("changes"); }
     setMsgs((ms) => [...ms, reply]);
@@ -168,7 +176,8 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
 
   return (
     <div className="ai-back" onClick={onClose}>
-      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="Gid, your trainer" onClick={(e) => e.stopPropagation()}>
+      <section className={`ai-drawer ${tall ? "" : "half"}`} role="dialog" aria-modal="true" aria-label="Gid, your trainer" onClick={(e) => e.stopPropagation()}>
+        <button className="ai-handle" aria-label={tall ? "Make smaller" : "Make bigger"} onClick={() => setBig(!tall)}><i /></button>
         <header className="ai-head">
           <span className="ai-mark" aria-hidden><Sparkle size={18} /></span>
           <span className="grow ai-name"><b>Gid</b><small>Your trainer</small></span>
@@ -182,7 +191,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
             <div className="ai-hello">
               <span className="ai-mark lg" aria-hidden><Sparkle size={26} /></span>
               <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, what are we working on?` : "What are we working on today?"}</b>
-              <span className="small muted">Workouts, plans, food, or anything in the app. Type it, tap the mic, or pick one.</span>
+              <span className="small muted">Tap one below, or type or talk to me.</span>
               {/* Ready-made asks for this screen (owner, Dec 12: not everyone wants the mic). */}
               <div className="ai-sugs">{suggestFor(d).map((t) => <button key={t} className="ai-sug" onClick={() => void send(t)}>{t}</button>)}</div>
             </div>
@@ -196,6 +205,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
               {m.program && <ProgramCard d={d} p={m.program} startedId={m.program.startedId} onStarted={(id) => patch(m.id, (x) => ({ ...x, program: { ...x.program!, startedId: id } }))} onDone={onClose} />}
               {m.changed && <div className="ai-card"><b>Done ✓</b><ul className="ai-caps">{m.changed.map((t) => <li key={t}>{t}</li>)}</ul></div>}
               {m.edits && <EditsCard d={d} e={m.edits} onDone={(done) => patch(m.id, (x) => ({ ...x, edits: { ...x.edits!, done } }))} />}
+              {m.find && <FindCards d={d} q={m.find} onOpen={(href) => { onClose(); router.push(href); }} />}
               {m.go && PLACES[m.go] && <button className="btn small primary ai-go" onClick={() => { onClose(); router.push(PLACES[m.go!].href); }}>Open {PLACES[m.go].name} ›</button>}
               {m.person && <PersonCard msg={m} d={d} onSaved={(id) => patch(m.id, (x) => ({ ...x, sharedId: id }))} />}
             </div>
@@ -299,6 +309,8 @@ function EditsCard({ d, e, onDone }: { d: Data; e: NonNullable<ChatMsg["edits"]>
 function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange: (p: ChatPlan) => void; onClose: () => void }) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
+  const [sent, setSent] = useState("");
+  const [openIdx, setOpenIdx] = useState(-1);
   const mins = Math.round(p.items.reduce((t, it) => t + it.sets * ((it.timed ? it.reps : it.reps * 4) + 75) + 30, 0) / 60);
   const start = () => {
     const w = planWorkout(d, p, "in_progress");
@@ -321,22 +333,27 @@ function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange:
         const e = exerciseById(it.exId);
         return (
           <div key={`${it.exId}-${i}`} className="ai-ex">
-            <div className="between" style={{ alignItems: "flex-start" }}>
+            {/* Tap a move for its options (Dec 12: same pattern as the builder, nothing extra until you tap). */}
+            <button className="between ai-ex-top" aria-expanded={openIdx === i} onClick={() => setOpenIdx(openIdx === i ? -1 : i)}>
               <span><b style={{ display: "block" }}>{e.name}</b><span className="small muted num">{e.body_part} · {it.sets} × {it.timed ? `${it.reps}s` : it.reps}{it.weight ? ` · ${it.weight} lb` : ""}</span></span>
-            </div>
-            <div className="ai-ex-btns">
-              <button onClick={() => onChange(swapSame(d, p, i))}>Swap {e.body_part === "Full body" ? "move" : e.body_part}</button>
-              <button onClick={() => onChange(changeMove(d, p, i))}>Change exercise</button>
-              <button className="danger" onClick={() => onChange(removeMove(p, i))}>Remove</button>
-            </div>
+              <span className="open-ic" aria-hidden>{openIdx === i ? "−" : "+"}</span>
+            </button>
+            {openIdx === i && (
+              <div className="ai-ex-btns">
+                <button onClick={() => onChange(swapSame(d, p, i))}>Swap</button>
+                <button className="danger" onClick={() => { onChange(removeMove(p, i)); setOpenIdx(-1); }}>Remove</button>
+              </div>
+            )}
           </div>
         );
       })}
       <div className="row" style={{ gap: 8 }}>
         <button className="btn small grow" onClick={edit} disabled={!p.items.length}>Edit first</button>
         <button className="btn small grow" onClick={save} disabled={saved || !p.items.length}>{saved ? "Saved ✓" : "Save"}</button>
+        <button className="btn small" aria-label="Send to someone" onClick={async () => { const w = planWorkout(d, p, "planned"); setSent(await shareLink(w.name, shareUrl(workoutPayload(w, d.profile?.firstName)))); }} disabled={!p.items.length}>↗ Send</button>
         <button className="btn small primary grow" onClick={start} disabled={!p.items.length}>Start now</button>
       </div>
+      {sent && <span className="small accent" role="status">{sent} They open it to start it or put it on a day. Only the workout and your first name are in the link.</span>}
     </div>
   );
 }
@@ -423,4 +440,21 @@ export function guidedUrl(p: SentPlan, from?: string) {
   const ex = (p.workout?.blocks ?? []).flatMap((b) => b.exercises.map((e) => [e.name, e.sets.length, e.sets[0]?.target ?? 10, e.sets[0]?.weight ?? "", e.kind === "timed" ? 1 : 0] as const));
   const payload = { v: 1, t: "g", n: p.name, s: p.summary, f: from, w: p.workout?.name, x: ex, m: (p.meals ?? []).map((m) => [m.label, m.items, m.kcal, m.protein]) };
   return `${window.location.origin}/guided#${encodeLink(payload)}`;
+}
+
+/** What Gid points you to (owner, Dec 12: "our talking should bring us somewhere"): up to 3 things in the app, tap to open. */
+function FindCards({ d, q, onOpen }: { d: Data; q: string; onOpen: (href: string) => void }) {
+  const hits = findHits(d, q);
+  if (!hits.length) return null;
+  return (
+    <div className="ai-finds">
+      {hits.map((h) => (
+        <button key={h.href} className="ai-find" onClick={() => onOpen(h.href)}>
+          <span className="grow" style={{ minWidth: 0 }}><small>{h.group}</small><b>{h.title}</b><span>{h.sub}</span></span>
+          <span aria-hidden>›</span>
+        </button>
+      ))}
+      <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => onOpen(`/search?q=${encodeURIComponent(q)}`)}>See more ›</button>
+    </div>
+  );
 }

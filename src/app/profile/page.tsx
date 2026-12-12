@@ -1,5 +1,7 @@
 "use client";
 
+import { helpList } from "@/lib/helpWith";
+import { HelpWithPicker } from "@/components/HelpWith";
 import { startFullTour } from "@/components/Tour";
 
 import Link from "next/link";
@@ -104,6 +106,13 @@ function Profile({ d }: { d: Data }) {
   return (
     <>
       <div className="head"><BackButton href="/you#more" label="Back to You" /><h1 className="title grow">Settings</h1></div>
+
+      {/* Everything is optional (owner, Dec 12): pick what you want help with. */}
+      <section className="card stack-sm">
+        <span className="sec-label">What do you want help with?</span>
+        <span className="small muted">Anything off disappears from the app and from Gid&apos;s nudges.</span>
+        <HelpWithPicker on={helpList(d)} onChange={(v) => update((x) => { x.helpWith = v; })} />
+      </section>
 
       {/* Look (Dec 12): Light / Gym Dark and the app colour, here in Settings with everything else. */}
       <section className="card stack-sm">

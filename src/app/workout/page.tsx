@@ -234,7 +234,7 @@ function StartPick() {
 const LV_NAMES = ["Beginner", "Intermediate", "Advanced"];
 const LEVEL_LINE = [
   "New here? Gid built these for day one. Try one, or let Gid make yours.",
-  "Still learning? These build on the basics. Try one, or ask Gid.",
+  "Still learning? These build on the basics.",
   "You know your way around. These bring real work.",
 ];
 
