@@ -108,3 +108,18 @@ export function eatPicks(d: Data, today = todayKey()): { left: number; protein: 
     .slice(0, 3).map(([, m]) => ({ text: m.text, kcal: m.kcal, protein: m.protein, from: m.from }));
   return { left, protein, picks };
 }
+
+/** What they usually eat (last 30 days, most often first), for Gid's swaps: "same protein from a peanut butter
+ *  smoothie". Real logged numbers only. */
+export function usualFoods(d: Data, today = todayKey(), n = 8): string[] {
+  const c = new Map<string, { text: string; kcal: number; protein: number; n: number }>();
+  for (const j of Object.values(d.journal)) {
+    if (j.date > today || j.date < addDays(today, -30)) continue;
+    for (const m of j.meals) {
+      if (!m.text.trim()) continue;
+      const k = m.text.toLowerCase(), cur = c.get(k);
+      if (cur) cur.n++; else c.set(k, { text: m.text.slice(0, 40), kcal: Math.round(m.kcal ?? 0), protein: Math.round(m.protein ?? 0), n: 1 });
+    }
+  }
+  return [...c.values()].sort((a, b) => b.n - a.n).slice(0, n).map((m) => `${m.text}${m.kcal ? ` (${m.kcal} cal, ${m.protein}g protein)` : ""}`);
+}

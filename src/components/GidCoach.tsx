@@ -2,6 +2,7 @@
 
 // Gid's card at the top of Home (owner, Dec 12): he calls the shots for today. What's on, water, what to eat (your
 // meal plan if you have one), and calories for today and the workouts coming up. Every row does something.
+import { wants } from "@/lib/helpWith";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import type { Data } from "@/lib/types";
@@ -51,7 +52,7 @@ export function GidCoachCard({ d }: { d: Data }) {
   const [eatOpen, setEatOpen] = useState(false);
   const eat = eatPicks(d, today);
   const nu = g.week[0].name ? null : nextUp(d, today);
-  const next = nu && !hidden(d, nu.key, today) ? nu : null;
+  const next = nu && wants(d, "tips") && !hidden(d, nu.key, today) ? nu : null;
   const addWater = (oz: number) => update((x) => {
     const j = (x.journal[today] ??= blankEntry(today));
     j.waterOz = (j.waterOz ?? Math.round((j.water ?? 0) * 8)) + oz;
@@ -97,7 +98,7 @@ export function GidCoachCard({ d }: { d: Data }) {
           </Fragment>
         ))}
       </div>
-      {coming.length > 0 && (
+      {coming.length > 0 && wants(d, "food") && (
         <>
           <button className="gid-ahead" aria-expanded={ahead} onClick={() => setAhead(!ahead)}>
             <span className="grow">Fuel for what&apos;s coming up</span><OpenClose open={ahead} />

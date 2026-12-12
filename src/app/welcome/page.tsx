@@ -1,5 +1,7 @@
 "use client";
 
+import { HELP, helpList, type Help } from "@/lib/helpWith";
+import { HelpWithPicker } from "@/components/HelpWith";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -37,6 +39,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
   const [often, setOften] = useState<Profile["workoutsAWeek"] | null>(existing?.workoutsAWeek ?? null);
   const [goals, setGoals] = useState<string[]>(existing?.goals ?? []);
   const [enjoys, setEnjoys] = useState<string[]>(existing?.enjoys ?? []);
+  const [help, setHelp] = useState<Help[]>(() => (existing ? helpList(getData()) : HELP.map((h) => h.k)));
   const [body, setBody] = useState<"male" | "female" | null>(() => (existing ? getData().mapBody ?? "male" : null));
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
@@ -51,6 +54,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
       };
       d.mapBody = body ?? "male";
       d.track = o.t;
+      d.helpWith = help;
     });
     setStep(4);
   };
@@ -124,6 +128,9 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
               <button key={g} className={`chip ${goals.includes(g) ? "on" : ""}`} aria-pressed={goals.includes(g)} onClick={() => toggle(goals, setGoals, g)}>{g}</button>
             ))}
           </div>
+          <h2 className="h2">What do you want help with?</h2>
+          <p className="small muted" style={{ margin: 0 }}>All optional. Turn off anything you don&apos;t care about. Change it any time in Settings.</p>
+          <HelpWithPicker on={help} onChange={setHelp} />
           <h2 className="h2">What do you enjoy?</h2>
           <div className="chips">
             {ENJOYS.map((g) => (

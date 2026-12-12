@@ -1,5 +1,6 @@
 "use client";
 
+import { wants } from "@/lib/helpWith";
 import { TourButton } from "@/components/Tour";
 
 import { gidRead } from "@/lib/gid";
@@ -54,7 +55,7 @@ function Body({ d }: { d: Data }) {
       <WeekCard d={d} />
       <ProgramTimeline d={d} />
 
-      <FoodCard d={d} open={!!open.food} onToggle={() => toggle("food")} />
+      {wants(d, "food") && <FoodCard d={d} open={!!open.food} onToggle={() => toggle("food")} />}
 
       <Fold id="lifts" icon="💪" title="Lifts & muscles" open={!!open.lifts} onToggle={() => toggle("lifts")}
         summary={anything ? `${logged.length} lift${logged.length === 1 ? "" : "s"} tracked · ${recsThisMonth.length} record${recsThisMonth.length === 1 ? "" : "s"} this month` : "Fills in after your first workout"}>

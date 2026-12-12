@@ -9,6 +9,7 @@ import { addDays, todayKey } from "./dates";
 import { occurrences } from "./routines";
 import { targets } from "./nutrition";
 import { totals } from "./food";
+import { wants } from "./helpWith";
 
 export type GidDay = { date: string; offset: number; name: string | null; parts: string[]; kcal: number; protein: number };
 export type GidTip = { k: "water" | "food" | "meal" | "kcal" | "stretch" | "rest" | "back"; text: string; sub?: string; done?: boolean; mealIdx?: number };
@@ -78,26 +79,27 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
 
   let say: string;
   const back = comeback(d, today);
+  const food = wants(d, "food"), wat = wants(d, "water");
   if (back && !w?.done) {
     const when = new Date(`${back.last.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    say = `${first ? `Welcome back, ${first}` : "Welcome back"}. It's been ${back.gap}. Last time was ${back.last.name} on ${when}${back.top ? `, ${back.top.name} at ${back.top.lb} lb` : ""}${back.kcal ? `, eating about ${back.kcal.toLocaleString()} cal a day` : ""}. Good to see you. Want to get back there and past it, or go for new goals?`;
-  } else if (w?.done) say = `${hi}nice work on ${w.name}! Now refuel: get some protein in and finish your water.`;
-  else if (w) say = `${hi}${what} today. Let's get it. Get some water in first, and eat something about an hour before.`;
-  else if (next) say = `${hi}rest day today, you earned it. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so eat well and stretch.`;
+    say = `${first ? `Welcome back, ${first}` : "Welcome back"}. It's been ${back.gap}. Last time was ${back.last.name} on ${when}${back.top ? `, ${back.top.name} at ${back.top.lb} lb` : ""}${food && back.kcal ? `, eating about ${back.kcal.toLocaleString()} cal a day` : ""}. Good to see you. Want to get back there and past it, or go for new goals?`;
+  } else if (w?.done) say = `${hi}nice work on ${w.name}!${food ? " Now refuel: get some protein in" : " Now recover"}${wat ? " and finish your water." : "."}`;
+  else if (w) say = `${hi}${what} today. Let's get it.${wat ? " Get some water in first" : ""}${wat && food ? ", and eat something about an hour before." : food ? " Eat something about an hour before." : wat ? "." : ""}`;
+  else if (next) say = `${hi}rest day today, you earned it. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so ${food ? "eat well and " : ""}stretch.`;
   else say = `${hi}nothing on today. Want me to line something up? Just ask.`;
 
   const tips: GidTip[] = [];
   if (back && !w?.done) tips.push({ k: "back", text: "Build my comeback plan", sub: "Eases you back in, then past where you were" });
-  tips.push({ k: "water", text: water >= waterGoal ? "Water done for today" : water ? `Keep drinking: ${water} of ${waterGoal} oz` : w && !w.done ? "Drink 16 oz before you train" : "Log your water", done: water >= waterGoal });
-  const plan = d.mealPlan?.meals ?? [];
+  if (wat) tips.push({ k: "water", text: water >= waterGoal ? "Water done for today" : water ? `Keep drinking: ${water} of ${waterGoal} oz` : w && !w.done ? "Drink 16 oz before you train" : "Log your water", done: water >= waterGoal });
+  const plan = food ? d.mealPlan?.meals ?? [] : [];
   const logged = (items: string) => !!e?.meals.some((m) => m.text === items);
   const slot = hour < 10 ? 0 : hour < 14 ? 1 : hour < 18 ? 2 : 3;
   const mi = plan.findIndex((m, i) => !logged(m.items) && i >= Math.min(slot, plan.length - 1));
   const pick = mi >= 0 ? mi : plan.findIndex((m) => !logged(m.items));
   if (pick >= 0) tips.push({ k: "meal", text: `${plan[pick].label}: ${plan[pick].items}`, sub: `Your plan · ${plan[pick].kcal} cal · ${plan[pick].protein}g protein`, mealIdx: pick });
-  else if (!plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: e?.meals.length ? `${eaten.kcal.toLocaleString()} cal logged so far` : "Tell me or scan it. I'll use real numbers.", done: false });
+  else if (food && !plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: e?.meals.length ? `${eaten.kcal.toLocaleString()} cal logged so far` : "Tell me or scan it. I'll use real numbers.", done: false });
   const left = Math.max(0, t.kcal - eaten.kcal);
-  tips.push({ k: "kcal", text: w ? `Eat about ${t.kcal.toLocaleString()} cal today` : `About ${t.kcal.toLocaleString()} cal on a rest day`, sub: `${left.toLocaleString()} left · ${Math.max(0, t.protein - eaten.protein)}g protein left`, done: eaten.kcal >= t.kcal });
+  if (food) tips.push({ k: "kcal", text: w ? `Eat about ${t.kcal.toLocaleString()} cal today` : `About ${t.kcal.toLocaleString()} cal on a rest day`, sub: `${left.toLocaleString()} left · ${Math.max(0, t.protein - eaten.protein)}g protein left`, done: eaten.kcal >= t.kcal });
   if (w && !w.done && !Object.values(d.workouts).some((x) => x.date === today && x.status !== "completed" && x.extras.some((e) => e.where === "warmup"))) tips.push({ k: "stretch", text: "No warm-up yet. Want one?", sub: "5 minutes helps you avoid injury" });
   else if (!w) tips.push({ k: "rest", text: "Stretch 10 minutes today", sub: "Helps you recover for the next one" });
   return { say, tips, week, setGoal: targets(d).set };

@@ -1,6 +1,7 @@
 "use client";
 
 
+import { wants } from "@/lib/helpWith";
 import { TourButton } from "@/components/Tour";
 
 // Train (owner, Dec 12): today's workout if one's planned. If not, Gid greets you like the trainer you walked up to
@@ -52,7 +53,7 @@ function Body({ d }: { d: Data }) {
 /** What to train next from your own pattern (only when it makes sense). */
 function NextUp({ d }: { d: Data }) {
   const s = nextUp(d);
-  return s && !hidden(d, s.key) ? <SuggestRow s={s} /> : null;
+  return s && wants(d, "tips") && !hidden(d, s.key) ? <SuggestRow s={s} /> : null;
 }
 
 /** Gid on the gym floor (owner, Dec 12): a short hello, then starters for people who'd rather tap than talk. Each one

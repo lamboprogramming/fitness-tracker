@@ -1,5 +1,6 @@
 "use client";
 
+import { wants } from "@/lib/helpWith";
 import { blockTint } from "@/lib/parts";
 import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import Link from "next/link";
@@ -154,7 +155,7 @@ function WorkoutView({ d }: { d: Data }) {
   const mutate = (fn: (x: Workout) => void) => update((dd) => { const x = dd.workouts[id]; if (x) fn(x); });
   const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
   // Gid's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
-  const sugg = ((x: Suggestion | null) => (x && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
+  const sugg = ((x: Suggestion | null) => (x && wants(d, "tips") && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
   const onSugg = (op: NonNullable<Suggestion["op"]>) => {
     if (op === "warmup") { keepUndo("Warm-up added"); mutate((x) => setExtras(x, "warmup", [WARMUPS[0]])); }
     if (op === "cooldown") { keepUndo("Stretch added at the end"); mutate((x) => setExtras(x, "after", [COOLDOWNS[0]])); }
@@ -391,7 +392,7 @@ function WorkoutView({ d }: { d: Data }) {
           <button className="btn small" style={{ color: "var(--danger-text)" }} onClick={() => { setMore(false); setConfirm("delete"); }}>Delete…</button>
         </div>
       )}
-      {!editing && <WaterNudge d={d} w={w} />}
+      {!editing && wants(d, "water") && <WaterNudge d={d} w={w} />}
       {!editing && w.status === "planned" && <SuggestRow s={sugg} onOp={onSugg} />}
       {/* One clean row (owner, Dec 12): Switch and Share; the rest (open all, delete) sits behind ⋯. */}
       {!editing && !(w.status === "in_progress" || w.status === "paused") && (
@@ -400,7 +401,7 @@ function WorkoutView({ d }: { d: Data }) {
           {w.status === "planned" && <button className="btn small" onClick={async () => setShared(await shareLink(w.name, shareUrl(workoutPayload(w, d.profile?.firstName))))}>↗ Share</button>}
           {w.status === "incomplete" && <button className="btn small primary" onClick={resume}>Pick it back up</button>}
           <span className="grow" />
-          <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} />
+          {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} />}
           <button className="icon-btn sm" aria-label="More" aria-expanded={more} onClick={() => setMore(!more)}>⋯</button>
           {more && (
             <div className="pop-menu" role="menu">
@@ -650,7 +651,7 @@ function WorkoutView({ d }: { d: Data }) {
               only so next time can move you up (Easy → a little more). It never makes a workout easier. */}
           <div className="between" style={{ gap: 10 }}>
             <span className="card-title">{w.status === "completed" ? "You showed up. Be proud of that." : "How hard was that?"}</span>
-            <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} label="Add a photo: progress, food, anything" />
+            {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} label="Add a photo: progress, food, anything" />}
           </div>
           {w.status === "completed" && <span className="small muted">How hard was that?</span>}
           <div className="feel-row">

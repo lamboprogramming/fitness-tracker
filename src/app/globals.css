@@ -2214,3 +2214,12 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .eat-pick { display: flex; align-items: center; gap: 8px; }
 .gid-suggest { padding: 10px 8px 10px 12px; }
 .gid-suggest b { font-size: 15px; line-height: 1.3; display: block; }
+/* What do you want help with? (Dec 12) */
+.help-list { display: flex; flex-direction: column; gap: 2px; }
+.help-row { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 12px 2px; font: inherit; color: inherit; cursor: pointer; border-bottom: 1px solid var(--border); }
+.help-row:last-child { border-bottom: 0; }
+.help-ic { font-size: 20px; width: 28px; text-align: center; }
+.help-sw { width: 46px; height: 28px; border-radius: 14px; background: var(--border); position: relative; flex: none; transition: background .2s; }
+.help-sw span { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s; }
+.help-row.on .help-sw { background: var(--accent-fill); }
+.help-row.on .help-sw span { left: 21px; }

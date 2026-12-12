@@ -5,7 +5,8 @@
 // plan, things to log, or a plan for someone else. Workouts are built here from GIDDIT's own exercise list (lib/coach),
 // so every move has Swap <part> (same muscle), Change exercise (another movement) and Remove. Without the server
 // (no key, signed out, offline) the simple asks still work: workouts by body part and quick logs.
-import { nextUp } from "./suggest";
+import { nextUp, usualFoods } from "./suggest";
+import { helpList, wants } from "./helpWith";
 import { addSection, cardioBlock, removeExtras, removeSection, setExtras, swapExtras, swapSection } from "./sections";
 import { api } from "./api";
 import { exerciseById, focusOf, itemFor, options, pickItems, countFor, toWorkoutFromPlan, dayName, type CoachAnswers, type CoachGoal, type Item } from "./coach";
@@ -294,6 +295,8 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   const food = totals(e?.meals ?? []);
   const lastW = Object.values(d.journal).filter((j) => j.weight).sort((x, y) => (x.date < y.date ? 1 : -1))[0]?.weight;
   const context = {
+    // What they want help with (everything optional, Dec 12). First, so it's never cut off.
+    helpWith: helpList(d),
     name: d.profile?.firstName ?? "", level: ["beginner", "intermediate", "advanced"][d.profile?.level ?? 0], goals: d.profile?.goals ?? [],
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
     liveWorkout: targetOf(d) ? { ...workoutBrief(targetOf(d)!), sections: sectionsOf(targetOf(d)!) } : null,
@@ -309,6 +312,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     screen: whereAmI(),
     comeback: comeback(d),
     foodAvoid: d.foodAvoid ?? [],
+    usualFoods: wants(d, "food") ? usualFoods(d) : [],
     // A suggestion Gid can offer when it fits (lib/suggest): from this person's own pattern only.
     nextUp: nextUp(d)?.text ?? null,
   };

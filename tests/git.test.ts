@@ -7,7 +7,8 @@ import { libWorkout } from "../src/lib/library";
 import { longBuild, partnerFor, shortBuild } from "../src/lib/buildOn";
 import { comeback, dayFuel, gidToday } from "../src/lib/gid";
 import { patternsOf } from "../src/lib/learn";
-import { eatPicks, forWorkout, hidden, dismiss, nextUp } from "../src/lib/suggest";
+import { wants } from "../src/lib/helpWith";
+import { usualFoods, eatPicks, forWorkout, hidden, dismiss, nextUp } from "../src/lib/suggest";
 
 let fails = 0, passes = 0;
 const ok = (cond: boolean, msg: string) => { if (cond) passes++; else { fails++; console.log("FAIL", msg); } };
@@ -169,6 +170,20 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   d0.foodAvoid = ["peanut"];
   const e = eatPicks(d0, "2031-03-25");
   ok(e.picks.length === 1 && e.picks[0].text === "Chicken rice bowl", `eat picks use real numbers and skip avoided foods (got ${e.picks.map((x) => x.text)})`);
+}
+
+// Everything optional (Dec 12): switched-off help disappears from Gid's card.
+{
+  const d0 = structuredClone(getData());
+  ok(wants(d0, "food") || d0.helpWith !== undefined, "unset means everything on");
+  d0.helpWith = ["tips"];
+  const g = gidToday(d0, "2031-03-25", 12);
+  ok(!g.tips.some((x) => ["water", "food", "meal", "kcal"].includes(x.k)), `no food or water rows when off (got ${g.tips.map((x) => x.k)})`);
+  ok(!/eat|protein|water|refuel/i.test(g.say), `no food or water talk when off (got "${g.say}")`);
+  d0.helpWith = undefined;
+  ok(gidToday(d0, "2031-03-25", 12).tips.some((x) => x.k === "kcal"), "food rows back when on");
+  d0.journal = { "2031-03-24": { date: "2031-03-24", notes: "", updatedAt: 0, meals: [{ uid: "1", cat: "lunch", time: "12:00", text: "Chicken rice bowl", kcal: 600, protein: 45 }] } };
+  ok(usualFoods(d0, "2031-03-25")[0] === "Chicken rice bowl (600 cal, 45g protein)", "usual foods carry real numbers");
 }
 
 console.log(`${passes} passed, ${fails} failed`);
