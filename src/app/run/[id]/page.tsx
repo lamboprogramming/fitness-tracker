@@ -1,11 +1,10 @@
 "use client";
 
 // Run summary (owner, Dec 12): when and what you called it, the miles big, then pace, time, calories, elevation,
-// the route map with a marker at every mile (so you can see where you crossed the bridge), and your splits.
+// and your splits (owner, Dec 12: no maps).
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BackButton, Screen } from "@/components/Chrome";
-import { RouteMap } from "@/components/run/RouteMap";
 import { clock, pace, splits } from "@/lib/run";
 import { update } from "@/lib/store";
 import type { Data } from "@/lib/types";
@@ -64,7 +63,6 @@ function Body({ d, id }: { d: Data; id: string }) {
         {stats.map(([v, l]) => (<div key={l}><b>{v}</b><span>{l}</span></div>))}
       </div>
 
-      {run.kind === "outdoor" && <RouteMap points={run.points ?? []} height={300} dark={d.mode === "dark"} />}
 
       {sp.length > 0 && (
         <section className="card">

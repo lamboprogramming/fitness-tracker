@@ -1,14 +1,13 @@
 "use client";
 
 // Live run (owner, Dec 12): one dark screen you can read mid-stride. Big stopwatch, miles, pace, Lap / Start-Pause /
-// Finish. Outside: GPS draws your route as you go. Treadmill: set the speed and incline and the miles count from them;
+// Finish. Outside: the phone's GPS counts the miles (no map, owner Dec 12). Treadmill: set the speed and incline and the miles count from them;
 // you can fix the distance to match the treadmill's screen when you finish. The run is kept on the phone the whole
 // time, so leaving this page (or a refresh) doesn't lose it.
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Screen } from "@/components/Chrome";
 import { PauseIcon, PlayIcon, XIcon } from "@/components/Icons";
-import { RouteMap } from "@/components/run/RouteMap";
 import { MusicButton } from "@/components/MusicButton";
 import { latestLb } from "@/lib/nutrition";
 import { acceptFix, clock, elapsed, finishLive, liveMiles, loadLive, newLive, pace, saveLive, treadmillMiles, type LiveRun } from "@/lib/run";
@@ -119,7 +118,10 @@ function Body({ d }: { d: Data }) {
       </div>
 
       {kind === "outdoor" ? (
-        <RouteMap points={run?.points ?? []} height={190} follow dark />
+        <div className="mile-card" aria-label="Progress through this mile">
+          <div className="between"><b>Mile {Math.floor(miles) + 1}</b><span>{(miles % 1).toFixed(2)} of 1.00 mi</span></div>
+          <div className="mile-track"><i style={{ width: `${(miles % 1) * 100}%` }} /></div>
+        </div>
       ) : (
         <div className="tm-controls">
           <div className="tm-ctl">

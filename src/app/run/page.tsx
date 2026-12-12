@@ -39,7 +39,7 @@ function Body({ d }: { d: Data }) {
           <Link href="/run/live?kind=outdoor" className="run-start out">
             <span className="rs-ic" aria-hidden>📍</span>
             <b>Outdoor run</b>
-            <span>GPS maps your route, miles and pace</span>
+            <span>GPS tracks your miles and pace</span>
           </Link>
           <Link href="/run/live?kind=treadmill" className="run-start tm">
             <span className="rs-ic" aria-hidden>⏱️</span>

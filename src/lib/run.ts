@@ -1,4 +1,4 @@
-// Runs (owner, Dec 12): record a run outside with GPS (route, miles, pace, splits) or on a treadmill (stopwatch,
+// Runs (owner, Dec 12): record a run outside with GPS (miles, pace, splits; no map) or on a treadmill (stopwatch,
 // laps, speed). A run in progress lives under its own key so a refresh or a locked phone doesn't lose it; a finished
 // run is saved to Data.runs and gets its own summary page (/run/<id>).
 import type { Data, Run, RunPoint } from "./types";

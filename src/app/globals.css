@@ -1827,13 +1827,6 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .run-main.on { background: #f3f5f2; box-shadow: 0 0 0 8px rgba(255,255,255,.08); }
 .run-sheet { display: flex; flex-direction: column; gap: 10px; }
 
-.route-map { position: relative; overflow: hidden; border-radius: 20px; background: #dfe3dd; flex: none; }
-.run-live .route-map, [data-mode="dark"] .route-map { background: #1a1e1a; }
-.route-map.empty { display: flex; align-items: center; justify-content: center; background-image: linear-gradient(#ffffff10 1px, transparent 1px), linear-gradient(90deg, #ffffff10 1px, transparent 1px); background-size: 28px 28px; }
-.route-map img { position: absolute; max-width: none; user-select: none; pointer-events: none; }
-.route-map svg { position: absolute; inset: 0; }
-.mile-mark { position: absolute; transform: translate(-50%, -140%); background: #fff; color: #111; font-size: 11.5px; font-weight: 800; padding: 3px 7px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.25); white-space: nowrap; }
-.map-credit { position: absolute; right: 6px; bottom: 4px; font-size: 9.5px; color: #555; background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 4px; }
 
 .run-sum-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .run-name { background: none; border: 0; padding: 0; text-align: left; font-family: var(--font-head); font-size: 24px; font-weight: 700; color: var(--text); }
@@ -1874,13 +1867,10 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .run-live .run-controls { flex: none; margin-top: auto; padding: 12px 0 calc(22px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0b0d0b 18%); }
 .run-live .run-main { width: 92px; height: 92px; }
 .run-live .run-side { height: 56px; }
-@media (max-height: 700px) { .run-live .route-map { height: 140px !important; } .run-live .run-clock { font-size: 60px; } }
+@media (max-height: 700px) { .run-live .run-clock { font-size: 60px; } }
 
 .step-n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; }
 
-.map-look { position: absolute; left: 8px; top: 8px; display: flex; background: rgba(15,18,15,.78); border-radius: 999px; padding: 3px; z-index: 2; }
-.map-look button { border: 0; background: none; color: #dfe4dd; font-weight: 700; font-size: 12.5px; padding: 6px 11px; border-radius: 999px; }
-.map-look button.on { background: #B8F227; color: #10140c; }
 
 /* Ask Git pill (Dec 12): name + a mic to talk straight away. Keeps the old .ai-fab position rules. */
 .ai-fab { width: auto; height: 52px; border-radius: 26px; display: flex; align-items: center; gap: 0; padding: 0 4px 0 0; overflow: hidden; }
@@ -1936,3 +1926,8 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .plan-days .pd { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 54px; padding: 8px 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
 .plan-days .pd small { color: var(--text-muted); font-size: 11px; }
 .sheet-back:has(.quick-log) { z-index: 80; }
+
+.mile-card { background: #151915; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: none; }
+.mile-card span { color: #8d948b; font-size: 14px; font-variant-numeric: tabular-nums; }
+.mile-track { height: 12px; border-radius: 6px; background: #262b26; overflow: hidden; }
+.mile-track i { display: block; height: 100%; background: #B8F227; border-radius: 6px; transition: width .4s; }
