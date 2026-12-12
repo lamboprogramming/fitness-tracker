@@ -2246,9 +2246,6 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .gid-compact { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
 .gid-line { display: flex; align-items: center; gap: 10px; }
 .gid-line .gid-say { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.gid-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
-.gid-chips::-webkit-scrollbar { display: none; }
-.gid-chip { flex: none; white-space: nowrap; }
 /* Clash sweep (Dec 12): a page with its own action bar (builder, planned workout) hides the mini player; the Live
    tab still shows the clock and takes you back. */
 .screen:not(.no-tabs):has(.bottombar) ~ .mini-player { display: none; }
