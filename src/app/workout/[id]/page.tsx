@@ -155,7 +155,7 @@ function WorkoutView({ d }: { d: Data }) {
   const mutate = (fn: (x: Workout) => void) => update((dd) => { const x = dd.workouts[id]; if (x) fn(x); });
   const [best, setBest] = useState<string | null>(null);
   const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
-  // Gid's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
+  // GIDD's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
   const sugg = ((x: Suggestion | null) => (x && wants(d, "tips") && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
   const onSugg = (op: NonNullable<Suggestion["op"]>) => {
     if (op === "warmup") { keepUndo("Warm-up added"); mutate((x) => setExtras(x, "warmup", [WARMUPS[0]])); }
@@ -187,7 +187,7 @@ function WorkoutView({ d }: { d: Data }) {
     let restFor: { secs: number; next: string } | null = null;
     // New best? Say so the second the set is checked (Dec 12).
     for (const b of w.blocks) for (const e of b.exercises) if (e.uid === euid && e.sets[idx] && !(e.sets[idx].done) && forceDone !== false && newBest(d, w.id, e.exerciseId, e.sets[idx].weight)) {
-      setBest(`New best! ${e.name}: ${e.sets[idx].weight} lb × ${e.sets[idx].target}`);
+      setBest(`New best · ${e.sets[idx].weight} lb × ${e.sets[idx].target}`);
       setTimeout(() => setBest(null), 3500);
     }
     mutate((x) => {
@@ -294,7 +294,7 @@ function WorkoutView({ d }: { d: Data }) {
     const keep = (text: string) => setUndo({ text, before: structuredClone(w) });
     return (
       <>
-        {best && <div className="best-toast" role="status">🏆 {best}</div>}
+        {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
         <Cockpit d={d} w={w} now={now} timer={timer} setTimer={setTimer} mutate={mutate} toggleSet={toggleSet}
           onSwap={(u) => setSwapFor(u)} onMinimize={() => router.push("/")} onEnd={() => setConfirm("finish")}
           onPause={pause} onResume={resume} onList={() => setListView(true)} />
@@ -685,7 +685,7 @@ function WorkoutView({ d }: { d: Data }) {
         </>
       )}
 
-      {best && <div className="best-toast" role="status">🏆 {best}</div>}
+      {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
       <div className="bottombar">
         {timer && (
           <div className={`timer-strip ${timeUp ? "up" : ""}`} role="timer" aria-live="off">

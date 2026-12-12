@@ -3,6 +3,7 @@
 // Journal & Fuel (Master UI, Dec 12): the date bar shared with Home (‹ Thu, Dec 10 | Fri, Dec 11 (Today) ›), the
 // daily summary, hands-free voice & text entry (spoken meals, weigh-ins and soreness notes become timeline cards),
 // every entry editable and deletable, and a food bank: tick foods, Log Meal.
+import { giddOn } from "@/lib/helpWith";
 import { OpenClose } from "./Icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,7 @@ import { ask, saveLog, localAnswer, type ChatMsg } from "@/lib/assistant";
 import { addDays, shortDate, todayKey, nowHM } from "@/lib/dates";
 import { totals } from "@/lib/food";
 import { blankEntry } from "@/lib/journal";
-import { uid, update } from "@/lib/store";
+import { getData, uid, update } from "@/lib/store";
 import type { Data, JournalEntry, Meal } from "@/lib/types";
 import { waterOz, hm, MEAL_CATS } from "./DayLog";
 import { getRecognition } from "./MicButton";
@@ -120,7 +121,7 @@ export function MealDiary({ d, date }: { d: Data; date: string }) {
     <section className="stack-sm diary" aria-label="Food diary">
       <div className="between">
         <span className="sec-label muted-label">Food</span>
-        <button className="sec-link" style={{ background: "none", border: 0, padding: 0 }} onClick={() => openAssistant()}>+ Log via AI Chat</button>
+        {giddOn(getData()) && <button className="sec-link" style={{ background: "none", border: 0, padding: 0 }} onClick={() => openAssistant()}>+ Log by telling GIDD</button>}
       </div>
       {goal ? (
         <div className="card diary-sum num">

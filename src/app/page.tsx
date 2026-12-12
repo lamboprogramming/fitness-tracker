@@ -1,5 +1,6 @@
 "use client";
 
+import { giddOn } from "@/lib/helpWith";
 import { TourButton } from "@/components/Tour";
 
 import Link from "next/link";
@@ -16,6 +17,7 @@ import { WeekStrip, weekDays } from "@/components/MonthGrid";
 import { AddToDay } from "@/components/AddToDay";
 import { Gym } from "@/components/GymIcons";
 import { streaks } from "@/lib/achievements";
+import { todaysPick } from "@/lib/library";
 import { inkOn, lookOf } from "@/lib/weekLook";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences } from "@/lib/routines";
@@ -80,7 +82,9 @@ function HomeBody({ d }: { d: Data }) {
         )}
       </div>
 
-      {/* New here: Gid first, introducing himself. Back again (owner, Dec 12): your week on top, a smaller Gid under it. */}
+      {/* New here: GIDD first, introducing himself. Back again (owner, Dec 12): your week on top, a smaller GIDD under it. */}
+      {/* Picked from your sign-up answers (owner, Dec 12), so Home has a real first workout right away. */}
+      {wk === 0 && !day && newcomer && <FirstPick d={d} />}
       {wk === 0 && !day && newcomer && <GidCoachCard d={d} />}
 
       {/* Time-machine week (Master UI, Dec 12): tap a past day for its receipt, a future day for its plan. */}
@@ -118,7 +122,7 @@ function HomeBody({ d }: { d: Data }) {
       {view === "today" && (
         <>
           {show("today") && <TodayHero d={d} />}
-          {show("goals") && <GoalsCard />}
+          {show("goals") && (giddOn(d) ? <GoalsCard /> : <TryPlanCard d={d} />)}
           {show("try") && <TryPlanCard d={d} />}
           {show("program") && <ProgramTimeline d={d} />}
           {show("fuel") && <FuelCard d={d} />}
@@ -136,6 +140,20 @@ function HomeBody({ d }: { d: Data }) {
       <button className="btn ghost small edit-home" onClick={() => setEditing(true)}>✎ Edit Home</button>
       {editing && <HomeEditSheet d={d} onClose={() => setEditing(false)} />}
     </>
+  );
+}
+
+function FirstPick({ d }: { d: Data }) {
+  const w = todaysPick(d, todayKey());
+  if (!w) return null;
+  const why = [...(d.profile?.goals ?? []), ...(d.profile?.enjoys ?? [])].filter((x) => x !== "Not sure yet").slice(0, 2).join(" · ");
+  return (
+    <Link href={`/workout/browse/${w.key}`} className="card first-pick">
+      <span className="sec-label">Picked for you{why ? ` · ${why}` : ""}</span>
+      <b className="card-title">{w.name}</b>
+      <span className="small muted">{w.focus}</span>
+      <span className="btn primary small" style={{ alignSelf: "flex-start", marginTop: 6 }}>Let&apos;s go ›</span>
+    </Link>
   );
 }
 

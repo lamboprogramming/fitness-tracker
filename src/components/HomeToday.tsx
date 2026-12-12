@@ -87,7 +87,7 @@ export function TodayHero({ d }: { d: Data }) {
       </section>
     );
   }
-  // Nothing on today: no card (owner, Dec 12: "get rid of today's pick"). Gid's card up top covers what to do.
+  // Nothing on today: no card (owner, Dec 12: "get rid of today's pick"). GIDD's card up top covers what to do.
   return null;
 }
 

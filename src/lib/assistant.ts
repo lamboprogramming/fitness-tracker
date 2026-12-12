@@ -37,7 +37,7 @@ export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
 export type AiEdit = { action: "swap" | "replace" | "remove" | "add" | "sets" | "timer" | "warmup" | "cooldown" | "section_remove" | "section_swap" | "section_add"; move: string; part: BodyPart; sets: number; reps: number; weight: string;
   to?: string; weights?: string[]; rest?: number; rests?: number[]; seconds?: number; warmup?: { name: string; details: string }[] };
 export type AiSettings = { level: "" | "beginner" | "intermediate" | "advanced"; waterGoalOz: number; kcal: number; protein: number };
-/** Places Gid can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
+/** Places GIDD can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
 export const PLACES: Record<string, { name: string; href: string; words: RegExp }> = {
   home: { name: "Home", href: "/", words: /\bhome\b/ },
   workouts: { name: "Workouts", href: "/workout", words: /\bworkouts?\b(?! plan)/ },
@@ -88,7 +88,7 @@ export type ChatMsg = {
   person?: AiPerson;
   program?: AiProgram & { startedId?: string };
   edits?: { list: AiEdit[]; workoutId: string; done?: string[] };
-  changed?: string[]; // settings Gid changed, or "Undone"
+  changed?: string[]; // settings GIDD changed, or "Undone"
   go?: string; // a place in the app (PLACES) Git offers to open
   find?: string; // keywords: the top matching workouts / plans / moves show as cards to tap (Dec 12)
   sharedId?: string; // a plan for someone else, saved under Workouts → Sent & Shared
@@ -261,7 +261,7 @@ export function localAnswer(text: string): AiAnswer {
   }
   const topic = /stretch|mobility|yoga|pilates|hiit|cardio|boxing|warm[- ]?up|recovery|injur|plan|program|running|run\b/.exec(t);
   if (topic) return { ...none, reply: "Here are a few that fit. Tap one to open it.", find: topic[0] };
-  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Gid online, which needs you signed in." };
+  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need GIDD online, which needs you signed in." };
 }
 
 /** The heaviest finished set of each move from your last 10 workouts, newest moves first (up to 12): "Goblet squat 35 lb × 10". */
@@ -278,7 +278,7 @@ export function lastWeights(d: Data): string[] {
   return [...out.values()].slice(0, 12);
 }
 
-/** Where you asked from (owner, Dec 12): in the Arms section, Gid builds around arms but offers to add more. */
+/** Where you asked from (owner, Dec 12): in the Arms section, GIDD builds around arms but offers to add more. */
 export function whereAmI(loc: { pathname: string; search: string } | null = typeof window === "undefined" ? null : window.location): string {
   if (!loc) return "";
   const q = new URLSearchParams(loc.search);
@@ -313,7 +313,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     comeback: comeback(d),
     foodAvoid: d.foodAvoid ?? [],
     usualFoods: wants(d, "food") ? usualFoods(d) : [],
-    // A suggestion Gid can offer when it fits (lib/suggest): from this person's own pattern only.
+    // A suggestion GIDD can offer when it fits (lib/suggest): from this person's own pattern only.
     nextUp: nextUp(d)?.text ?? null,
   };
   const res = await api<Partial<AiAnswer> & { message?: string }>("/api/assistant", {
@@ -330,7 +330,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null, find: (res as { find?: string | null }).find ?? null };
 }
 
-/** Settings Gid can change by asking (owner, Dec 12: "anything I would normally edit"). Returns what changed. */
+/** Settings GIDD can change by asking (owner, Dec 12: "anything I would normally edit"). Returns what changed. */
 export function applySettings(st: AiSettings): string[] {
   const out: string[] = [];
   update((x) => {
@@ -347,7 +347,7 @@ export function applySettings(st: AiSettings): string[] {
 export function liveOf(d: Data): Workout | null {
   return Object.values(d.workouts).find((w) => w.status === "in_progress" || w.status === "paused") ?? null;
 }
-/** The workout Gid changes: the one in progress, else the planned one open on screen (owner, Dec 12). */
+/** The workout GIDD changes: the one in progress, else the planned one open on screen (owner, Dec 12). */
 export function targetOf(d: Data): Workout | null {
   const live = liveOf(d);
   if (live) return live;
@@ -507,7 +507,7 @@ export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
 }
 
 // ---------- Long plans (2 weeks to 2 years) ----------
-/** Longest plan Gid puts on the calendar in one go (owner, Dec 12: plans can run for years; two years at a time
+/** Longest plan GIDD puts on the calendar in one go (owner, Dec 12: plans can run for years; two years at a time
  *  keeps the phone's storage sane, and a new plan can follow it). */
 export const MAX_WEEKS = 104;
 const OFFSET: Record<Weekday, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
@@ -523,7 +523,7 @@ export function startProgram(d: Data, p: AiProgram, start = nextMonday(), pick?:
   // Pick weeks (owner, Dec 12): add only the weeks you choose (say week 1 and week 3); they run back to back.
   const chosen = pick?.length ? new Set(pick) : null;
   const weeks = chosen ? Math.min(chosen.size, programWeeks(p)) : programWeeks(p);
-  const run: ProgramRun = { name: p.name, kind: "git", days: daysPerWeek(p), lv: d.profile?.level ?? 0, weeks, body: p.expect || "Built by Gid", ov: {}, id, status: "active", startDate: start, createdAt: Date.now() };
+  const run: ProgramRun = { name: p.name, kind: "git", days: daysPerWeek(p), lv: d.profile?.level ?? 0, weeks, body: p.expect || "Built by GIDD", ov: {}, id, status: "active", startDate: start, createdAt: Date.now() };
   const fit = defaultFit(d);
   const turn: Record<string, number> = {};
   const out: Workout[] = [];

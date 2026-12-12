@@ -1,7 +1,8 @@
 "use client";
 
-import { helpList } from "@/lib/helpWith";
+import { giddOn, helpList } from "@/lib/helpWith";
 import { HelpWithPicker } from "@/components/HelpWith";
+import { GiddSwitch } from "@/components/GiddSwitch";
 import { startFullTour } from "@/components/Tour";
 
 import Link from "next/link";
@@ -67,7 +68,7 @@ function Profile({ d }: { d: Data }) {
   const [customFrom, setCustomFrom] = useState(false);
   const st = settingsOf(d);
   const p = d.profile!;
-  const name = `${p.firstName} ${p.lastName}`.trim() || "You";
+  const name = p.firstName.trim() || "You";
   const admin = me?.role === "admin";
 
   useEffect(() => {
@@ -107,10 +108,15 @@ function Profile({ d }: { d: Data }) {
     <>
       <div className="head"><BackButton href="/you#more" label="Back to You" /><h1 className="title grow">Settings</h1></div>
 
+      {/* GIDD Trainer on or off (owner, Dec 12). */}
+      <section className="card stack-sm">
+        <GiddSwitch on={giddOn(d)} onChange={(v) => update((x) => { x.giddOn = v; })} />
+      </section>
+
       {/* Everything is optional (owner, Dec 12): pick what you want help with. */}
       <section className="card stack-sm">
         <span className="sec-label">What do you want help with?</span>
-        <span className="small muted">Anything off disappears from the app and from Gid&apos;s nudges.</span>
+        <span className="small muted">Anything off disappears from the app and from GIDD&apos;s nudges.</span>
         <HelpWithPicker on={helpList(d)} onChange={(v) => update((x) => { x.helpWith = v; })} />
       </section>
 
@@ -162,7 +168,6 @@ function Profile({ d }: { d: Data }) {
           <div className="stack-sm" style={{ padding: "10px 0" }}>
             <div className="row">
               <input className="input sm grow" aria-label="First name" value={p.firstName} onChange={(e) => setProfile((x) => { x.firstName = e.target.value.slice(0, 40); })} />
-              <input className="input sm grow" aria-label="Last name" placeholder="Last name" value={p.lastName} onChange={(e) => setProfile((x) => { x.lastName = e.target.value.slice(0, 40); })} />
             </div>
             <button className="btn small primary" disabled={!p.firstName.trim()} onClick={() => setEditName(false)}>Done</button>
           </div>
@@ -197,14 +202,14 @@ function Profile({ d }: { d: Data }) {
           <div className="seg" style={{ alignSelf: "flex-start" }}>
             {LEVELS.map((l, i) => <button key={l} className={p.level === i ? "on" : ""} onClick={() => { setProfile((x) => { x.level = i as 0 | 1 | 2; }); update((x) => { x.track = (["new", "some", "exp"] as const)[i]; }); }}>{l}</button>)}
           </div>
-          <span className="small muted">Sets the workouts you see, Gid&apos;s suggestions and starting weights.</span>
+          <span className="small muted">Sets the workouts you see, GIDD&apos;s suggestions and starting weights.</span>
         </div>
         <div className="between">
-          <span><b>Help Gid learn</b><span className="small muted" style={{ display: "block" }}>Shares anonymous patterns, like &ldquo;a beginner kept a 3-day plan for 6 weeks&rdquo;, so Gid gets better for everyone. Never your name, weight, notes or anything that points to you. Nobody else ever sees your details.</span></span>
-          <button role="switch" aria-checked={d.shareLearning !== false} aria-label="Help Gid learn" className={`switch ${d.shareLearning !== false ? "on" : ""}`} onClick={() => update((x) => { x.shareLearning = x.shareLearning === false; })}><i /></button>
+          <span><b>Help GIDD learn</b><span className="small muted" style={{ display: "block" }}>Shares anonymous patterns, like &ldquo;a beginner kept a 3-day plan for 6 weeks&rdquo;, so GIDD gets better for everyone. Never your name, weight, notes or anything that points to you. Nobody else ever sees your details.</span></span>
+          <button role="switch" aria-checked={d.shareLearning !== false} aria-label="Help GIDD learn" className={`switch ${d.shareLearning !== false ? "on" : ""}`} onClick={() => update((x) => { x.shareLearning = x.shareLearning === false; })}><i /></button>
         </div>
         <div className="between">
-          <span><b>Take the tour</b><span className="small muted" style={{ display: "block" }}>Gid walks you through every page: what&apos;s there and how to use it.</span></span>
+          <span><b>Take the tour</b><span className="small muted" style={{ display: "block" }}>GIDD walks you through every page: what&apos;s there and how to use it.</span></span>
           <button className="btn small" onClick={() => startFullTour((h) => router.push(h))}>Start</button>
         </div>
         <div className="between">
@@ -224,7 +229,7 @@ function Profile({ d }: { d: Data }) {
           <span className="small muted">New exercises start with this rest.</span>
         </div>
         <div className="between">
-          <span style={{ fontWeight: 600 }}>Body shown on exercises</span>
+          <span style={{ fontWeight: 600 }}>I&apos;m a</span>
           <div className="seg">
             {(["male", "female"] as const).map((b) => <button key={b} className={(d.mapBody ?? "male") === b ? "on" : ""} onClick={() => update((x) => { x.mapBody = b; })}>{b === "male" ? "Man" : "Woman"}</button>)}
           </div>

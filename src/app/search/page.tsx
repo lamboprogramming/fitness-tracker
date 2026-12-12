@@ -50,7 +50,7 @@ function Body({ d }: { d: Data }) {
         </section>
       )}
       {!q.trim() && !recent.length && <span className="small muted">Search workouts, exercises, plans and your past workouts.</span>}
-      {q.trim() && !groups.length && <span className="small muted">Nothing for “{q.trim()}”. Try another word, or ask Gid.</span>}
+      {q.trim() && !groups.length && <span className="small muted">Nothing for “{q.trim()}”. Try another word, or ask GIDD.</span>}
 
       {groups.filter((g) => !all || g.key === all).map((g) => {
         const open = all === g.key;

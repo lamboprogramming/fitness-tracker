@@ -104,7 +104,7 @@ function Body({ d }: { d: Data }) {
       {!cat && !pt && !shelf && <QuickPick pick={pick} onChange={setSaved} />}
 
       {(!pt || tab === "workouts") && <>
-      {/* A few to start, then Gid (owner, Dec 12): in a body part he builds around it and offers to add more. */}
+      {/* A few to start, then GIDD (owner, Dec 12): in a body part he builds around it and offers to add more. */}
       <section>
         {(pt ? list.slice(0, 4) : list).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={!cat} />)}
       </section>

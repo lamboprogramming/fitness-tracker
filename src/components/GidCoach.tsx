@@ -1,13 +1,13 @@
 "use client";
 
-// Gid's card at the top of Home (owner, Dec 12): he calls the shots for today. What's on, water, what to eat (your
+// GIDD's card at the top of Home (owner, Dec 12): he calls the shots for today. What's on, water, what to eat (your
 // meal plan if you have one), and calories for today and the workouts coming up. Every row does something.
-import { wants } from "@/lib/helpWith";
+import { giddOn, wants } from "@/lib/helpWith";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import type { Data } from "@/lib/types";
 import { gidToday, whenWord, type GidTip } from "@/lib/gid";
-import { update, uid } from "@/lib/store";
+import { getData, update, uid } from "@/lib/store";
 import { blankEntry } from "@/lib/journal";
 import { nowHM, todayKey } from "@/lib/dates";
 import { mealCatOf, saveLog } from "@/lib/assistant";
@@ -19,7 +19,7 @@ import { eatPicks, hidden, nextUp } from "@/lib/suggest";
 
 const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", back: "↩", kcal: "🔥", stretch: "🤸", rest: "🧘" };
 
-/** Gid folds away (owner, Dec 12: "if someone doesn't want to use him he'll be in the way"). One tap on − shrinks
+/** GIDD folds away (owner, Dec 12: "if someone doesn't want to use him he'll be in the way"). One tap on − shrinks
  *  his card to a single line and it stays that way (per card) until they open it again. */
 export function useGidFold(key: string): [boolean, () => void] {
   const k = `giddit:gid-fold:${key}`;
@@ -30,15 +30,15 @@ export function useGidFold(key: string): [boolean, () => void] {
 
 export function GidTop({ folded, onToggle, line }: { folded: boolean; onToggle: () => void; line?: string }) {
   return (
-    <button className="gid-top" onClick={onToggle} aria-expanded={!folded} aria-label={folded ? "Open Gid's card" : "Fold Gid's card away"}>
+    <button className="gid-top" onClick={onToggle} aria-expanded={!folded} aria-label={folded ? "Open GIDD's card" : "Fold GIDD's card away"}>
       <span className="gid-av" aria-hidden>✦</span>
-      <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b>Gid</b> <small>· your trainer</small>{folded && line && <small className="gid-fold-line">{line}</small>}</span>
+      <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b>GIDD Trainer</b>{folded && line && <small className="gid-fold-line">{line}</small>}</span>
       <OpenClose open={!folded} />
     </button>
   );
 }
 
-/** New here = no finished workout yet. New people get Gid's full hello; returning people a compact card (Dec 12). */
+/** New here = no finished workout yet. New people get GIDD's full hello; returning people a compact card (Dec 12). */
 export const isNewcomer = (d: Data) => !Object.values(d.workouts).some((w) => w.status === "completed");
 export function GidCoachCard({ d }: { d: Data }) {
   const today = todayKey();
@@ -46,7 +46,7 @@ export function GidCoachCard({ d }: { d: Data }) {
   const newcomer = isNewcomer(d);
   const [more, setMore] = useState(false);
   const [folded, toggle] = useGidFold("home");
-  // First visit (owner, Dec 12): Gid says hi inside his own card, not as a pop-up over the page.
+  // First visit (owner, Dec 12): GIDD says hi inside his own card, not as a pop-up over the page.
   const [hello, setHello] = useState(false);
   useEffect(() => { try { setHello(!localStorage.getItem("giddit:git-intro")); } catch {} }, []);
   const gotIt = () => { setHello(false); try { localStorage.setItem("giddit:git-intro", "1"); } catch {} };
@@ -91,13 +91,25 @@ export function GidCoachCard({ d }: { d: Data }) {
   const logSheet = logging && <LogSheetModal d={d} k="meal" date={today} onClose={() => setLogging(false)} />;
   const open = g.tips.filter((t) => !t.done);
 
-  // Returning people: a smaller Gid (owner, Dec 12, chose "one line + his top pick"). One line and the one thing
+  // GIDD off (free, do-it-yourself): the same to-dos, no trainer. Just "Today" and the buttons.
+  if (!giddOn(d)) {
+    const mine = g.tips.filter((t) => t.k !== "back" && t.k !== "stretch");
+    if (!mine.length) return null;
+    return (
+      <section className="card stack-sm" aria-label="Today">
+        <span className="sec-label">Today</span>
+        <div className="gid-list">{mine.map(tipRow)}</div>
+        {logSheet}
+      </section>
+    );
+  }
+  // Returning people: a smaller GIDD (owner, Dec 12, chose "one line + his top pick"). One line and the one thing
   // that matters most today; + opens the rest.
-  if (!newcomer) {
+  if (!newcomer || !hello) {
     const top = next ? null : open[0];
     const rest = g.tips.filter((t) => t !== top);
     return (
-      <section className="card gid-card gid-compact" aria-label="Gid, your trainer">
+      <section className="card gid-card gid-compact" aria-label="GIDD, your trainer">
         <div className="gid-line">
           <span className="gid-av" aria-hidden>✦</span>
           <p className="gid-say grow">{g.say}</p>
@@ -112,13 +124,13 @@ export function GidCoachCard({ d }: { d: Data }) {
   // New here: the full card, with his hello.
   const isFolded = folded, onFold = toggle;
   return (
-    <section className={`card gid-card ${isFolded ? "folded" : ""}`} aria-label="Gid, your trainer">
+    <section className={`card gid-card ${isFolded ? "folded" : ""}`} aria-label="GIDD, your trainer">
       <GidTop folded={isFolded} onToggle={onFold} line={g.say} />
       {!isFolded && <>
-      {/* New here (owner, Dec 12): Gid introduces himself and what he can do. Once they tap Got it, he just talks. */}
+      {/* New here (owner, Dec 12): GIDD introduces himself and what he can do. Once they tap Got it, he just talks. */}
       {newcomer && hello ? (
         <div className="gid-hello" role="note">
-          <span><b>Hey, I&apos;m Gid, your trainer!</b> New here? I can build today&apos;s workout, plan your week, swap moves for what you have, and show you around. Tap Gid up top any time to type or talk. Rather do it yourself? All good.</span>
+          <span><b>Hey, I&apos;m GIDD, your trainer!</b> New here? I can build today&apos;s workout, plan your week, swap moves for what you have, and show you around. Tap GIDD up top any time to type or talk. Rather do it yourself? All good.</span>
           <button className="link small" onClick={gotIt}>Got it</button>
         </div>
       ) : <p className="gid-say">{g.say}</p>}
@@ -150,7 +162,7 @@ export function GidCoachCard({ d }: { d: Data }) {
         </>
       )}
       <button className="gid-talk" onClick={() => openAssistant()}>
-        <span className="grow">Talk to Gid…</span>
+        <span className="grow">Talk to GIDD…</span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
       </button>
       </>}
@@ -169,14 +181,14 @@ function EatPicks({ picks }: { picks: ReturnType<typeof eatPicks>["picks"] }) {
           <button className="btn tiny primary" onClick={() => saveLog({ meals: [{ text: m.text, kcal: m.kcal, protein: m.protein, cat: mealCatOf(["breakfast", "lunch", "dinner"][new Date().getHours() < 11 ? 0 : new Date().getHours() < 16 ? 1 : 2]) }], waterOz: 0, weightLb: 0, note: "" })}>Ate it</button>
         </div>
       ))}
-      <button className="link small" style={{ textAlign: "left" }} onClick={() => openAssistant("What should I eat next? Suggest 2–3 options that fit what I have left today.", false, true)}>Something else? Ask Gid</button>
+      {giddOn(getData()) && <button className="link small" style={{ textAlign: "left" }} onClick={() => openAssistant("What should I eat next? Suggest 2–3 options that fit what I have left today.", false, true)}>Something else? Ask GIDD</button>}
     </div>
   );
 }
 
 /** "We give them a little bit, then let them know: if you want something else, tell me" (owner, Dec 12). One row,
- *  used after a short list anywhere. ask = what Gid gets when tapped (sent right away); none = just opens the chat. */
-export function GidAskRow({ title = "Want something else?", line = "Tell Gid what you want and he'll build it.", ask }: { title?: string; line?: string; ask?: string }) {
+ *  used after a short list anywhere. ask = what GIDD gets when tapped (sent right away); none = just opens the chat. */
+export function GidAskRow({ title = "Want something else?", line = "Tell GIDD what you want and he'll build it.", ask }: { title?: string; line?: string; ask?: string }) {
   return (
     <button className="card gid-ask-row" onClick={() => openAssistant(ask, false, !!ask)}>
       <span className="gid-av" aria-hidden>✦</span>

@@ -60,7 +60,7 @@ export function searchAll(d: Data, q: string): Group[] {
   return groups;
 }
 
-/** The top few things in the app for some words, workouts and plans first: what Gid's replies land on. */
+/** The top few things in the app for some words, workouts and plans first: what GIDD's replies land on. */
 export function findHits(d: Data, q: string, n = 3): (Hit & { group: string })[] {
   const order = ["workouts", "plans", "saved", "exercises", "past"];
   return searchAll(d, q).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))

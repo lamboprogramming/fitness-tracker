@@ -1,5 +1,6 @@
 "use client";
 
+import { giddOn } from "@/lib/helpWith";
 import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
@@ -155,11 +156,11 @@ function Body({ d }: { d: Data }) {
       {!text && filter === "all" && <>
         <SentToYou />
         {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
-            Programs grid, Browse tab or category rows: anything else, you tell Gid. Where you're starting is asked
+            Programs grid, Browse tab or category rows: anything else, you tell GIDD. Where you're starting is asked
             once (3 levels); after that the level chips switch the row. */}
         {/* Workouts (owner, Dec 12: "way too much going on"): 3 sections, each opens into more when tapped.
-            1. Workouts Gid would build for your experience. 2. Plans you can change. 3. Body parts & styles (each
-            opens with Workouts | Exercises, the same moves reused). Then "Want something else? Tell Gid". */}
+            1. Workouts GIDD would build for your experience. 2. Plans you can change. 3. Body parts & styles (each
+            opens with Workouts | Exercises, the same moves reused). Then "Want something else? Tell GIDD". */}
         {/* The level switch sits at the top and sets everything below (owner, Dec 12). */}
         {!d.track ? <StartPick /> : <>
           <LevelChips d={d} />
@@ -167,7 +168,7 @@ function Body({ d }: { d: Data }) {
         </>}
         <PlanShelf level={trackLevel(d.track)} />
         <PartShelfRow d={d} />
-        <GidAskRow title="Want something else?" line="Tell Gid. He'll build a workout or a plan around you." />
+        {giddOn(d) && <GidAskRow title="Want something else?" line="Tell GIDD. He'll build a workout or a plan around you." />}
         <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
       </>}
 
@@ -231,7 +232,7 @@ function StartPick() {
 
 const LV_NAMES = ["Beginner", "Intermediate", "Advanced"];
 const LEVEL_LINE = [
-  "New here? Gid built these for day one. Try one, or let Gid make yours.",
+  "New here? GIDD built these for day one. Try one, or let GIDD make yours.",
   "Still learning? These build on the basics.",
   "You know your way around. These bring real work.",
 ];

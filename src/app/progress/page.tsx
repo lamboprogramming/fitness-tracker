@@ -49,8 +49,8 @@ function Body({ d }: { d: Data }) {
       <div className="stack-sm" style={{ gap: 2 }}>
         <h1 className="title">Activity <TourButton page="activity" /></h1>
       </div>
-      {/* Activity (owner, Dec 12): 1) Gid's read on how you're doing, 2) your week and plan, 3) the details, folded.
-          Then "want more? ask Gid". */}
+      {/* Activity (owner, Dec 12): 1) GIDD's read on how you're doing, 2) your week and plan, 3) the details, folded.
+          Then "want more? ask GIDD". */}
       <GidRead d={d} />
       <WeekCard d={d} />
       <ProgramTimeline d={d} />

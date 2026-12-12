@@ -93,15 +93,15 @@ const m = maintenance(180, { heightIn: 70, sex: "m", age: 30 });
 ok(m.how === "Mifflin-St Jeor" && m.kcal > 2700 && m.kcal < 2850, `Mifflin-St Jeor for 180 lb 5'10" 30 M ≈ 2,780 (got ${m.kcal})`);
 ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb without height/sex/age");
 
-// Gid calls the shots (Dec 12): rest days eat a bit less, leg days a bit more; nudges cover water, food and calories.
+// GIDD calls the shots (Dec 12): rest days eat a bit less, leg days a bit more; nudges cover water, food and calories.
 {
   const base = { kcal: 2400, protein: 180 };
   ok(dayFuel(base, null).kcal === 2160, "rest day is about 10% less");
   ok(dayFuel(base, ["Legs"]).kcal === 2520, "leg day is a bit more");
   ok(dayFuel(base, ["Arms"]).kcal === 2400, "arm day is the target");
   const g = gidToday(getData(), "2031-03-03", 12);
-  ok(g.tips.some((t) => t.k === "water") && g.tips.some((t) => t.k === "kcal"), "Gid nudges water and calories");
-  ok(g.week.length === 4 && g.say.length > 10, "Gid looks 3 days ahead and says something");
+  ok(g.tips.some((t) => t.k === "water") && g.tips.some((t) => t.k === "kcal"), "GIDD nudges water and calories");
+  ok(g.week.length === 4 && g.say.length > 10, "GIDD looks 3 days ahead and says something");
 }
 
 // Supersets and "where you asked from" (Dec 12).
@@ -110,8 +110,8 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   const w = planWorkout(getData(), p, "planned");
   const ex = w.blocks.flatMap((b) => b.exercises);
   ok(ex.length >= 2 && ex[0].superset === "A" && ex[1].superset === "A" && ex[0].rest === 0, "supersets pair moves A, A");
-  ok(whereAmI({ pathname: "/workout/browse", search: "?part=Arms" }) === "Arms section", "Gid knows you're in Arms");
-  ok(whereAmI({ pathname: "/food", search: "" }) === "Nutrition", "Gid knows you're in Nutrition");
+  ok(whereAmI({ pathname: "/workout/browse", search: "?part=Arms" }) === "Arms section", "GIDD knows you're in Arms");
+  ok(whereAmI({ pathname: "/food", search: "" }) === "Nutrition", "GIDD knows you're in Nutrition");
 }
 
 // Comeback after a break (Dec 12).
@@ -119,7 +119,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   const far = "2033-06-01";
   const c = comeback(getData(), far);
   const anyDone = Object.values(getData().workouts).some((w) => w.status === "completed");
-  ok(!anyDone || (!!c && c.days >= 14 && /months|weeks/.test(c.gap)), "Gid notices a long break");
+  ok(!anyDone || (!!c && c.days >= 14 && /months|weeks/.test(c.gap)), "GIDD notices a long break");
   ok(!anyDone || gidToday(getData(), far, 9).tips.some((t) => t.k === "back"), "offers a comeback plan");
 }
 
@@ -133,7 +133,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(patternsOf(d0, ps.map((x) => x.key), "2031-03-10").length === 0, "each pattern goes only once");
 }
 
-// Gid's ready suggestions (Dec 12): from your own history, only when they make sense.
+// GIDD's ready suggestions (Dec 12): from your own history, only when they make sense.
 {
   const d0 = structuredClone(getData());
   d0.workouts = {}; d0.journal = {}; d0.mealPlan = undefined; d0.hints = {};
@@ -172,7 +172,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(e.picks.length === 1 && e.picks[0].text === "Chicken rice bowl", `eat picks use real numbers and skip avoided foods (got ${e.picks.map((x) => x.text)})`);
 }
 
-// Everything optional (Dec 12): switched-off help disappears from Gid's card.
+// Everything optional (Dec 12): switched-off help disappears from GIDD's card.
 {
   const d0 = structuredClone(getData());
   ok(wants(d0, "food") || d0.helpWith !== undefined, "unset means everything on");

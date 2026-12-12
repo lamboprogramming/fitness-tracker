@@ -1,4 +1,4 @@
-// Gid's ready suggestions (owner, Dec 12): "always have some recommendations ready… if there's no warm up maybe you
+// GIDD's ready suggestions (owner, Dec 12): "always have some recommendations ready… if there's no warm up maybe you
 // want one? Notice their workout and suggest their workout if it makes sense and if it's needed." Built only from
 // this person's own history on this phone. One suggestion per spot at most, only when it makes sense, and a dismissed
 // one stays away for a week so it never nags.
@@ -109,7 +109,7 @@ export function eatPicks(d: Data, today = todayKey()): { left: number; protein: 
   return { left, protein, picks };
 }
 
-/** What they usually eat (last 30 days, most often first), for Gid's swaps: "same protein from a peanut butter
+/** What they usually eat (last 30 days, most often first), for GIDD's swaps: "same protein from a peanut butter
  *  smoothie". Real logged numbers only. */
 export function usualFoods(d: Data, today = todayKey(), n = 8): string[] {
   const c = new Map<string, { text: string; kcal: number; protein: number; n: number }>();
