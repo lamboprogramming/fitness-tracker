@@ -5,13 +5,13 @@ import { PickField } from "@/components/FilterSheet";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Screen } from "@/components/Chrome";
-import { YourWorkoutsGrid } from "@/components/YourWorkouts";
 import { CalendarIcon, SearchIcon } from "@/components/Icons";
-import { BookmarkIcon, LibRow } from "@/components/LibraryCards";
+import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { QueueTray } from "@/components/QueueTray";
-import { BrowseRow, ShelfFor } from "@/components/Shelf";
+import { ShelfFor } from "@/components/Shelf";
+import { FocusRow, QuickGrid, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
 import { allExercises } from "@/lib/workouts";
@@ -36,6 +36,7 @@ export default function WorkoutTab() {
 
 type Tile = "saved" | "scheduled" | "completed" | "mine";
 type Sort = "recent" | "part" | "used" | "az";
+type Filter = "all" | "plan" | "saved" | "mine" | "sent";
 
 
 function Body({ d }: { d: Data }) {
@@ -54,10 +55,13 @@ function Body({ d }: { d: Data }) {
 
   const first = (params.get("tab") as Tile | null) ?? (planned.length || upcoming.length ? "scheduled" : completed.length ? "completed" : "scheduled");
   const [tile, setTile] = useState<Tile | null>(params.get("tab") ? first : null);
-  const [showAll, setShowAll] = useState(false);
+  const [, setShowAll] = useState(false);
   const [sort, setSort] = useState<Sort>("recent");
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"ex" | "w">("ex");
+  const [filter, setFilter] = useState<Filter>(params.get("tab") === "sent" ? "sent" : params.get("tab") === "mine" ? "mine" : params.get("tab") === "saved" ? "saved" : params.get("tab") === "scheduled" ? "plan" : "all");
+  const [searching, setSearching] = useState(false);
+  const [shared, setShared] = useState("");
   useEffect(() => { if (params.get("by")) setTimeout(() => document.getElementById("browse")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }, [params]);
 
   const sortedRoutines = [...routines].sort((a, b) =>
@@ -97,7 +101,6 @@ function Body({ d }: { d: Data }) {
         : tile === "completed"
           ? completed.map((w) => <WorkoutRow key={w.id} d={d} w={w} today={today} />)
           : tile === "mine" ? sortedRoutines.map((r) => <RoutineRow key={r.id} d={d} r={r} onStart={(id) => router.push(`/workout/${startRoutine(id)}`)} />) : [];
-  const shown = showAll ? rows : rows.slice(0, 3);
 
   const empty: Record<Tile, string> = {
     saved: "Nothing saved yet. Tap the bookmark on any workout to keep it here.",
@@ -106,31 +109,28 @@ function Body({ d }: { d: Data }) {
     mine: "No routines yet. Build a workout and press Save as routine.",
   };
 
-  const pick1 = (t: Tile) => {
-    const opening = tile !== t;
-    setTile(opening ? t : null);
-    setShowAll(false);
-    // Bring the list into view so the tap clearly did something.
-    if (opening) setTimeout(() => document.getElementById("your-list")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
-  };
-
+  const sent = d.sentPlans ?? [];
+  const filters: [Filter, string, number][] = [["all", "All", 0], ["plan", "My Plan", 0], ["saved", "Saved", 0], ["mine", "Made by me", 0], ["sent", "Sent & Shared", sent.length]];
+  const planRows = tile === "scheduled" ? rows : [];
   return (
     <>
       <div className="between">
-        <h1 className="title">Workouts</h1>
-        <div className="row" style={{ gap: 6 }}>
-          <Link className="icon-btn" href="/places" aria-label="My equipment">🎒</Link>
-          <Link className="icon-btn" aria-label="Saved workouts and exercises" href="/saved"><BookmarkIcon on={false} size={20} /></Link>
+        <h1 className="title page-title">Workouts</h1>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="hdr-btn lg" aria-label="Search" aria-expanded={searching} onClick={() => { setSearching(!searching); if (searching) setQ(""); }}><SearchIcon size={20} /></button>
+          <Link className="build-pill" href="/workout/new">+ Build</Link>
         </div>
       </div>
 
       <PlanForBanner />
 
-      <label className="search-field">
-        <SearchIcon size={18} />
-        <input id="browse-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search workouts, exercises, dumbbells…" aria-label="Search workouts and exercises" enterKeyHint="search" />
-        {q && <button aria-label="Clear search" onClick={() => setQ("")}>✕</button>}
-      </label>
+      {searching && (
+        <label className="search-field">
+          <SearchIcon size={18} />
+          <input id="browse-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search workouts, exercises, dumbbells…" aria-label="Search workouts and exercises" enterKeyHint="search" autoFocus />
+          {q && <button aria-label="Clear search" onClick={() => setQ("")}>✕</button>}
+        </label>
+      )}
       {text && (
         <div className="stack-sm">
           {/* Pick what you're searching for (owner, Dec 10): exercises (tap + to add) or ready-made workouts. */}
@@ -138,8 +138,6 @@ function Body({ d }: { d: Data }) {
             <button role="tab" className={scope === "ex" ? "on" : ""} aria-selected={scope === "ex"} onClick={() => setScope("ex")}>Exercises <span className="num">{exHits.length}</span></button>
             <button role="tab" className={scope === "w" ? "on" : ""} aria-selected={scope === "w"} onClick={() => setScope("w")}>Workouts <span className="num">{wHits.length}</span></button>
           </div>
-          {scope === "ex" && exHits.length > 0 && <span className="small muted">“{q.trim()}” in exercises · tap + to add to your workout</span>}
-          {scope === "w" && wHits.length > 0 && <span className="small muted">“{q.trim()}” in ready-made workouts</span>}
           {scope === "w" && wHits.map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} />)}
           {scope === "ex" && exHits.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
           {(scope === "ex" ? !exHits.length : !wHits.length) && (
@@ -148,6 +146,17 @@ function Body({ d }: { d: Data }) {
         </div>
       )}
 
+      {!text && (
+        <div className="filter-strip" role="tablist" aria-label="Show">
+          {filters.map(([k, label, n]) => (
+            <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? "on" : ""} onClick={() => { setFilter(k); setTile(k === "plan" ? "scheduled" : k === "saved" ? "saved" : k === "mine" ? "mine" : null); setShowAll(true); }}>
+              {label}{n > 0 && <i className="num">{n}</i>}
+            </button>
+          ))}
+        </div>
+      )}
+      {shared && <span className="small accent" role="status">{shared}</span>}
+
       {active.map((w) => (
         <Link key={w.id} href={`/workout/${w.id}`} className="card featured">
           <span className="label accent">{STATUS_TEXT[w.status]}</span>
@@ -155,34 +164,47 @@ function Body({ d }: { d: Data }) {
         </Link>
       ))}
 
-      {myPlan && <YourPlanCard d={d} />}
-
-      <SentToYou />
-
-      {!text && <>
-      <BrowseRow d={d} fit={fit} />
-      <ShelfFor k="start" d={d} fit={fit} />
-      <ShelfFor k="again" d={d} fit={fit} sub="Done before · go again" />
-      <ShelfFor k="quick" d={d} fit={fit} />
-
-      <YourWorkoutsGrid d={d} onPick={pick1} open={tile} />
+      {!text && filter === "all" && <>
+        <SentToYou />
+        <QuickGrid d={d} fit={fit} />
+        <FocusRow />
+        <ShelfFor k="again" d={d} fit={fit} sub="Done before · go again" />
+        <section className="stack-sm" aria-label="Your routines">
+          <div className="between"><span className="sec-label muted-label">Your routines</span>{routines.length > 4 && <button className="link small" onClick={() => { setFilter("mine"); setTile("mine"); }}>See all {routines.length}</button>}</div>
+          {routines.length
+            ? <div className="card song-list">{sortedRoutines.slice(0, 4).map((r) => <RoutineSongRow key={r.id} d={d} r={r} onShared={setShared} />)}</div>
+            : <span className="small muted">Build a workout or ask the assistant, then Save to Routines.</span>}
+        </section>
       </>}
 
-      {tile && (
-        <section id="your-list" className="card" style={{ gap: 0, scrollMarginBottom: 100 }}>
-          {tile === "mine" && routines.length > 1 && (
-            <div style={{ paddingBottom: 8 }}>
-              <PickField label="Sort" value={[sort]} options={[["recent", "Recent"], ["part", "Body part"], ["used", "Most used"], ["az", "A–Z"]]} onChange={(v) => v[0] && setSort(v[0] as typeof sort)} />
-            </div>
-          )}
-          {tile === "completed" && completed.length > 0 && (
-            <span className="between small" style={{ paddingBottom: 4 }}><span className="muted">{completed.length} total</span><Link className="link" href="/achievements">Achievements ›</Link></span>
-          )}
-          {rows.length === 0 && <span className="muted small">{empty[tile]}</span>}
-          {shown}
-          {rows.length > 3 && !showAll && (
-            <button className="link" style={{ paddingTop: 10, alignSelf: "flex-start" }} onClick={() => setShowAll(true)}>Show all {rows.length}</button>
-          )}
+      {!text && filter === "plan" && <>
+        {myPlan && <YourPlanCard d={d} />}
+        <section className="card" style={{ gap: 0 }}>
+          {planRows.length ? planRows : <span className="muted small">Nothing scheduled. Tap + on Home&apos;s week to plan a day.</span>}
+        </section>
+      </>}
+
+      {!text && filter === "saved" && (
+        <section className="card" style={{ gap: 0 }}>
+          {rows.length ? rows : <span className="muted small">{empty.saved}</span>}
+          <Link className="link small" style={{ paddingTop: 10 }} href="/saved">Saved exercises ›</Link>
+        </section>
+      )}
+
+      {!text && filter === "mine" && (
+        <section className="stack-sm">
+          {routines.length > 1 && <PickField label="Sort" value={[sort]} options={[["recent", "Recent"], ["part", "Body part"], ["used", "Most used"], ["az", "A–Z"]]} onChange={(v) => v[0] && setSort(v[0] as typeof sort)} />}
+          {routines.length ? <div className="card song-list">{sortedRoutines.map((r) => <RoutineSongRow key={r.id} d={d} r={r} onShared={setShared} />)}</div> : <span className="muted small">{empty.mine}</span>}
+          {completed.length > 0 && <span className="between small"><span className="muted">{completed.length} workouts finished</span><Link className="link" href="/achievements">Achievements ›</Link></span>}
+        </section>
+      )}
+
+      {!text && filter === "sent" && (
+        <section className="stack-sm">
+          {sent.length
+            ? <div className="card song-list">{sent.map((p) => <SentPlanRow key={p.id} p={p} d={d} onShared={setShared} />)}</div>
+            : <span className="muted small">Plans you build for friends or clients land here. Ask the assistant: “Build a 12-week plan for my client, 140 lb trying to reach 165 lb, no meat, healing hamstring.”</span>}
+          <SentToYou />
         </section>
       )}
 

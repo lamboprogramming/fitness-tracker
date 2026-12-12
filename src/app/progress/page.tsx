@@ -4,6 +4,8 @@ import { CalendarView } from "@/components/CalendarView";
 import Link from "next/link";
 import { useState } from "react";
 import { Screen } from "@/components/Chrome";
+import { AppHeader } from "@/components/Brand";
+import { ProgramTimeline, UnifiedMetrics } from "@/components/ProgramTimeline";
 import { MuscleHeat, StrengthSnapshot, WeekCard } from "@/components/ProgressCards";
 import { shortDate, todayKey } from "@/lib/dates";
 import { loggedExercises, records, setsPerPart } from "@/lib/progress";
@@ -32,7 +34,9 @@ function Body({ d }: { d: Data }) {
   if (logged.length === 0 && setsPerPart(d, month).length === 0 && !Object.values(d.workouts).some((w) => w.status === "completed")) {
     return (
       <>
+        <AppHeader d={d} />
         <h1 className="title">Progress</h1>
+        <ProgramTimeline d={d} />
         <WeekCard d={d} />
         <CalendarView d={d} embedded />
         <Hub d={d} />
@@ -48,7 +52,10 @@ function Body({ d }: { d: Data }) {
 
   return (
     <>
+      <AppHeader d={d} />
       <h1 className="title">Progress</h1>
+      <ProgramTimeline d={d} />
+      <UnifiedMetrics d={d} />
       <WeekCard d={d} />
       <CalendarView d={d} embedded />
       <Hub d={d} />

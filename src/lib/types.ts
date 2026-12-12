@@ -244,6 +244,25 @@ export type Data = {
   media?: Record<string, MediaMeta>; // photos, videos and files (Dec 9); the files themselves stay on this device (IndexedDB)
   filters?: Record<string, { sel: Record<string, string[]>; sort: string }>; // each list page's last Filter & sort (owner, Dec 9)
   sharedSeen?: string[]; // shared blocks from friends already put on this calendar (Train together)
+  programStart?: string; // day 1 of the 12-week program timeline on Progress (Master UI, Dec 12)
+  sentPlans?: SentPlan[]; // plans the assistant built for someone else (Workouts → Sent & Shared, Master UI Dec 12)
+  waterGoal?: number;
+  foodBank?: { name: string; portion: string; kcal: number; protein: number; cat: "Proteins" | "Carbs" | "Fats & Produce" }[]; // your own foods for the Journal food bank // daily water goal in oz (Fuel & Hydration card); unset = 100
+};
+
+/** A plan built for someone else (Master UI, Dec 12): a workout and a meal plan fitted to them, shared as a
+ * Guided Answers link (/guided#…) that shows exact weights, reps and food portions. */
+export type SentPlan = {
+  id: string;
+  name: string; // who it's for
+  summary: string;
+  createdAt: number;
+  weightLb?: number;
+  goalLb?: number;
+  diet?: string;
+  limits?: string;
+  workout?: { name: string; blocks: Block[] };
+  meals?: { label: string; items: string; kcal: number; protein: number }[];
 };
 
 /** A photo, video or file (owner, Dec 9). Where it belongs: one exercise in a workout (e.g. a new machine), the
