@@ -34,12 +34,33 @@ function trainTarget(d: Data): { href: string; live: boolean; label: string; w?:
   return { href: planned ? `/workout/${planned.id}` : "/train", live: false, label: planned ? "Today" : "Train" };
 }
 
+/** The glass tab bar stays docked (owner, Dec 12). Only on pages long enough to scroll, scrolling down tucks it into a
+ *  slimmer, icon-only pill so you see more; any scroll up, or the top of the page, brings the labels back. */
+function useCompactOnScroll(path: string) {
+  useEffect(() => {
+    const html = document.documentElement;
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      if (room < 240 || y < 80) delete html.dataset.scroll;
+      else if (y > last + 6) html.dataset.scroll = "down";
+      else if (y < last - 6) delete html.dataset.scroll;
+      last = y;
+    };
+    delete html.dataset.scroll;
+    window.addEventListener("scroll", on, { passive: true });
+    return () => { window.removeEventListener("scroll", on); delete html.dataset.scroll; };
+  }, [path]);
+}
+
 export function TabBar({ d }: { d: Data }) {
   const path = usePathname();
   const t = trainTarget(d);
+  useCompactOnScroll(path);
   const onTrain = path === t.href || (t.href === "/train" && (path.startsWith("/train") || path.startsWith("/run"))) || (path.startsWith("/workout/") && !path.startsWith("/workout/browse") && !path.startsWith("/workout/new"));
   const tab = (href: string, label: string, Icon: (p: { size?: number }) => ReactNode, on: boolean) => (
-    <Link key={href} href={href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}><Icon />{label}</Link>
+    <Link key={href} href={href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}><Icon /><span className="tab-lbl">{label}</span></Link>
   );
   return (
     <nav className="tabbar" aria-label="Main">

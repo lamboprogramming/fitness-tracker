@@ -578,7 +578,7 @@ button.yw-tile { text-align: left; width: 100%; }
 .queue-tray {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 21;
   width: calc(100% - 24px); max-width: calc(var(--app-w) - 24px); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px;
-  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: 0 10px 30px rgba(15,23,42,.18);
   animation: sheet-up .2s ease-out;
 }
@@ -659,7 +659,7 @@ button.yw-tile { text-align: left; width: 100%; }
 .amenu {
   --amenu-bg: #1c201c;
   position: fixed; width: min(320px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto;
-  background: var(--glass); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-line); border-radius: 26px; box-shadow: 0 20px 60px rgba(15,23,42,.25);
   color: var(--text); padding: 6px 0; animation: amenu-in .16s ease-out;
 }
@@ -726,7 +726,7 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .block-fold.closed { padding: 12px 14px; border-radius: 16px; background: var(--surface); box-shadow: inset 4px 0 0 var(--c); }
 
 /* Live workout looks like the plan (owner, Dec 10): numbered section cards, amount | move rows, a big clock on top. */
-.live-bar { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; gap: 14px; margin: 0 -20px; padding: calc(10px + env(safe-area-inset-top)) 20px 12px; background: var(--bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.live-bar { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; gap: 14px; margin: 0 -20px; padding: calc(10px + env(safe-area-inset-top)) 20px 12px; background: var(--bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
 .live-big { display: block; font-family: var(--font-head); font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: -0.03em; }
 .live-bar.paused .live-big { color: #ffd84d; }
 .live-pause { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--surface-3); background: transparent; color: var(--text); display: grid; place-items: center; }
@@ -1331,7 +1331,7 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .bag-fab {
   position: fixed; z-index: 22; right: max(14px, calc(50% - 240px + 14px)); bottom: calc(var(--tabs-h) + 14px);
   width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--glass-line); display: grid; place-items: center;
-  background: var(--glass); color: var(--text); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--glass); color: var(--text); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 8px 24px rgba(15,23,42,.2); animation: sheet-up .2s ease-out;
 }
 .bag-fab:active { transform: scale(.94); }
@@ -2231,7 +2231,7 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .bag-bar {
   position: fixed; z-index: 22; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabs-h) + 28px);
   width: calc(100% - 24px); max-width: calc(var(--app-w) - 24px); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px;
-  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: 0 10px 30px rgba(15,23,42,.18); animation: sheet-up .2s ease-out;
 }
 .bag-bar-txt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
@@ -2382,3 +2382,29 @@ html[data-catlook="b"] .cat-look .shelf-word { color: var(--c); text-shadow: non
 .sh-n { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--accent); color: #111315; }
 .sh-row.done .sh-n { background: var(--surface-2, #e5e7eb); color: var(--text-muted); }
 .sh-row.done b { color: var(--text-muted); }
+
+/* Glass tab bar (owner, Dec 12, round 24: "Instagram has this glass menu at the bottom … you can still see and use
+   everything you have going on"; picked the floating frosted pill). It floats above the bottom edge, content scrolls
+   underneath and shows through softly. The bag bar wears the same glass. */
+:root { --tab-glass: rgba(255,255,255,.72); --tab-glass-line: rgba(15,23,42,.08); --tab-gap: 8px; --tabs-h: calc(60px + var(--tab-gap) + var(--tabs-safe)); }
+:root[data-mode="dark"] { --tab-glass: rgba(20,23,28,.66); --tab-glass-line: rgba(255,255,255,.09); }
+.tabbar {
+  bottom: calc(var(--tabs-safe) + var(--tab-gap)); height: 60px; padding-bottom: 0; width: calc(100% - 28px); max-width: calc(var(--app-w) - 28px);
+  background: var(--tab-glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--tab-glass-line); border-radius: 30px; box-shadow: 0 10px 30px rgba(15,23,42,.16);
+}
+.tabbar a { position: relative; z-index: 0; }
+.tabbar a.on:not(.train-tab)::before { content: ""; position: absolute; inset: 6px 4px; border-radius: 22px; background: rgba(127,127,127,.13); z-index: -1; }
+.tabbar .train-tab { padding-bottom: 6px; }
+.tabbar .train-tab .train-ic { margin-top: -20px; box-shadow: 0 6px 16px rgba(184, 242, 39, .45); }
+.bag-bar { background: var(--tab-glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border-radius: 26px; bottom: calc(var(--tabs-h) + 12px); }
+.screen:not(.no-tabs) { padding-bottom: calc(var(--tabs-h) + 32px); }
+.tabbar { transition: height .22s ease, width .22s ease, max-width .22s ease, bottom .22s ease; }
+.tabbar .tab-lbl, .tabbar .train-label { transition: opacity .15s ease; }
+html[data-scroll="down"] .tabbar { height: 50px; width: calc(100% - 64px); max-width: calc(var(--app-w) - 64px); }
+html[data-scroll="down"] .tabbar .tab-lbl, html[data-scroll="down"] .tabbar .train-label { opacity: 0; height: 0; overflow: hidden; }
+html[data-scroll="down"] .tabbar .train-tab { padding-bottom: 4px; }
+html[data-scroll="down"] .tabbar .train-tab .train-ic { width: 44px; height: 44px; margin-top: -10px; }
+html[data-scroll="down"] .bag-bar { bottom: calc(var(--tabs-h) + 2px); }
+/* With moves in the bag, leave room so the end of the page clears the bag bar too. */
+body:has(.bag-bar) .screen:not(.no-tabs) { padding-bottom: calc(var(--tabs-h) + 104px); }
