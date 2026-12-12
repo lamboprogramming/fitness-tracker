@@ -7,6 +7,7 @@ import { libWorkout } from "../src/lib/library";
 import { longBuild, partnerFor, shortBuild } from "../src/lib/buildOn";
 import { comeback, dayFuel, gidToday } from "../src/lib/gid";
 import { patternsOf } from "../src/lib/learn";
+import { eatPicks, forWorkout, hidden, dismiss, nextUp } from "../src/lib/suggest";
 
 let fails = 0, passes = 0;
 const ok = (cond: boolean, msg: string) => { if (cond) passes++; else { fails++; console.log("FAIL", msg); } };
@@ -129,6 +130,45 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(ps.some((x) => x.key === "kept:p1:8") && !ps.some((x) => x.key === "kept:p1:12"), "kept-plan patterns at 4 and 8 weeks");
   ok(ps.every((x) => !JSON.stringify(x.p).includes("secret") && Object.keys(x.p).sort().join() === "daysPerWeek,kind,level,planKind,weeks"), "a pattern carries no name or personal detail");
   ok(patternsOf(d0, ps.map((x) => x.key), "2031-03-10").length === 0, "each pattern goes only once");
+}
+
+// Gid's ready suggestions (Dec 12): from your own history, only when they make sense.
+{
+  const d0 = structuredClone(getData());
+  d0.workouts = {}; d0.journal = {}; d0.mealPlan = undefined; d0.hints = {};
+  const mk = (id: string, date: string, part: string, extra: Partial<import("../src/lib/types").Workout> = {}) => {
+    d0.workouts[id] = { id, name: `${part} day`, kind: part, date, status: "completed", createdAt: 0, elapsedMs: 0, note: "", extras: [{ uid: "e", name: "Bike", details: "", where: "warmup", done: true }],
+      blocks: [{ uid: "b" + id, part: part as never, exercises: [{ uid: "x", exerciseId: "x", name: "Squat", equipment: "", kind: "reps", rest: 60, sets: [{ done: true, target: 8, weight: "100" }] }] }], ...extra };
+  };
+  ok(nextUp(d0, "2031-03-13") === null, "no history, no suggestion");
+  // Legs on the last three Thursdays → today (Thu) suggests legs.
+  mk("a", "2031-02-20", "Legs"); mk("b", "2031-02-27", "Legs"); mk("c", "2031-03-06", "Legs");
+  const s = nextUp(d0, "2031-03-13");
+  ok(!!s && s.text.includes("legs on Thursdays") && s.href === "/workout/c", `weekday habit (got ${s?.text})`);
+  dismiss(d0, s!.key, "2031-03-13");
+  ok(hidden(d0, s!.key, "2031-03-15") && !hidden(d0, s!.key, "2031-03-21"), "Not now hides it for a week");
+  // Chest twice this week and no back → suggests back (on a non-habit day).
+  mk("d", "2031-03-16", "Chest"); mk("e", "2031-03-17", "Chest");
+  const b = nextUp(d0, "2031-03-18");
+  ok(!!b && b.text.startsWith("Back"), `balances push with pull (got ${b?.text})`);
+  // Four days running → rest.
+  mk("f", "2031-03-18", "Back"); mk("g", "2031-03-19", "Core");
+  ok(nextUp(d0, "2031-03-19")?.icon === "🧘", "a long streak suggests a stretch day");
+  // A planned workout with no warm-up asks for one; easy last time suggests +5 lb.
+  mk("p", "2031-03-25", "Legs", { status: "planned", extras: [], name: "Legs day" });
+  d0.workouts.p.blocks[0].exercises[0].sets[0].done = false;
+  ok(forWorkout(d0, d0.workouts.p)?.op === "warmup", "no warm-up: want one?");
+  d0.workouts.p.extras = [{ uid: "w", name: "Bike", details: "", where: "warmup", done: false }];
+  d0.workouts.g.name = "Legs day"; d0.workouts.g.effort = "easy";
+  ok(forWorkout(d0, d0.workouts.p)?.op === "bump", "felt easy last time: go up 5 lb");
+  // What to eat: real logged meals that fit, never an avoided food.
+  d0.journal["2031-03-24"] = { date: "2031-03-24", notes: "", updatedAt: 0, meals: [
+    { uid: "1", cat: "lunch", time: "12:00", text: "Chicken rice bowl", kcal: 600, protein: 45 },
+    { uid: "2", cat: "snack", time: "15:00", text: "Peanut butter toast", kcal: 350, protein: 12 },
+    { uid: "3", cat: "snack", time: "16:00", text: "Mystery thing", counted: "none" }] };
+  d0.foodAvoid = ["peanut"];
+  const e = eatPicks(d0, "2031-03-25");
+  ok(e.picks.length === 1 && e.picks[0].text === "Chicken rice bowl", `eat picks use real numbers and skip avoided foods (got ${e.picks.map((x) => x.text)})`);
 }
 
 console.log(`${passes} passed, ${fails} failed`);

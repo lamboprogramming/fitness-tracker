@@ -256,6 +256,8 @@ export type Data = {
   programStart?: string; // day 1 of the 12-week program timeline on Progress (Master UI, Dec 12)
   sentPlans?: SentPlan[]; // plans the assistant built for someone else (Workouts → Sent & Shared, Master UI Dec 12)
   waterGoal?: number;
+  hints?: Record<string, string>; // Gid's suggestions put off with "Not now": key → the day (hidden 7 days)
+  foodAvoid?: string[]; // foods I avoid (allergies, dislikes): Gid's meal picks and plans leave them out
   runs?: Run[]; // finished runs, outdoor (GPS route) or treadmill (owner, Dec 12)
   foodBank?: { name: string; portion: string; kcal: number; protein: number; cat: "Proteins" | "Carbs" | "Fats & Produce" }[]; // your own foods for the Journal food bank // daily water goal in oz (Fuel & Hydration card); unset = 100
 };

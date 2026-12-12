@@ -98,7 +98,7 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
   else if (!plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: e?.meals.length ? `${eaten.kcal.toLocaleString()} cal logged so far` : "Tell me or scan it. I'll use real numbers.", done: false });
   const left = Math.max(0, t.kcal - eaten.kcal);
   tips.push({ k: "kcal", text: w ? `Eat about ${t.kcal.toLocaleString()} cal today` : `About ${t.kcal.toLocaleString()} cal on a rest day`, sub: `${left.toLocaleString()} left · ${Math.max(0, t.protein - eaten.protein)}g protein left`, done: eaten.kcal >= t.kcal });
-  if (w && !w.done) tips.push({ k: "stretch", text: "Warm up first: 5 min of dynamic stretches" });
+  if (w && !w.done && !Object.values(d.workouts).some((x) => x.date === today && x.status !== "completed" && x.extras.some((e) => e.where === "warmup"))) tips.push({ k: "stretch", text: "No warm-up yet. Want one?", sub: "5 minutes helps you avoid injury" });
   else if (!w) tips.push({ k: "rest", text: "Stretch 10 minutes today", sub: "Helps you recover for the next one" });
   return { say, tips, week, setGoal: targets(d).set };
 }

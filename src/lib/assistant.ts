@@ -5,6 +5,7 @@
 // plan, things to log, or a plan for someone else. Workouts are built here from GIDDIT's own exercise list (lib/coach),
 // so every move has Swap <part> (same muscle), Change exercise (another movement) and Remove. Without the server
 // (no key, signed out, offline) the simple asks still work: workouts by body part and quick logs.
+import { nextUp } from "./suggest";
 import { addSection, cardioBlock, removeExtras, removeSection, setExtras, swapExtras, swapSection } from "./sections";
 import { api } from "./api";
 import { exerciseById, focusOf, itemFor, options, pickItems, countFor, toWorkoutFromPlan, dayName, type CoachAnswers, type CoachGoal, type Item } from "./coach";
@@ -307,6 +308,9 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     activePlan: d.programs.find((r) => r.status === "active")?.name ?? null,
     screen: whereAmI(),
     comeback: comeback(d),
+    foodAvoid: d.foodAvoid ?? [],
+    // A suggestion Gid can offer when it fits (lib/suggest): from this person's own pattern only.
+    nextUp: nextUp(d)?.text ?? null,
   };
   const res = await api<Partial<AiAnswer> & { message?: string }>("/api/assistant", {
     context, messages: history.slice(-12).map((m) => ({ role: m.role, text: m.text })),

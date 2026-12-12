@@ -2206,3 +2206,11 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .sec-card:has(.pop-menu) { overflow: visible; position: relative; z-index: 31; }
 .sec-card:has(.pop-menu) .sec-head { border-radius: 22px 22px 0 0; }
 .sec-card.closed:has(.pop-menu) .sec-head { border-radius: 22px; }
+/* Gid's ready suggestions (Dec 12) */
+.gid-suggest { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent-fill) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent-fill) 45%, var(--border)); }
+.gid-suggest-ic { font-size: 20px; width: 28px; text-align: center; }
+.gid-suggest-x { background: none; border: 0; color: var(--muted, #888); font-size: 20px; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; }
+.eat-picks { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 2px 34px; }
+.eat-pick { display: flex; align-items: center; gap: 8px; }
+.gid-suggest { padding: 10px 8px 10px 12px; }
+.gid-suggest b { font-size: 15px; line-height: 1.3; display: block; }

@@ -13,6 +13,8 @@ import { mealCatOf, saveLog } from "@/lib/assistant";
 import { openAssistant } from "./Assistant";
 import { LogSheetModal } from "./DayLog";
 import { OpenClose } from "./Icons";
+import { SuggestRow } from "./Suggest";
+import { eatPicks, hidden, nextUp } from "@/lib/suggest";
 
 const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", back: "↩", kcal: "🔥", stretch: "🤸", rest: "🧘" };
 
@@ -46,6 +48,10 @@ export function GidCoachCard({ d }: { d: Data }) {
   const [logging, setLogging] = useState(false);
   const [ahead, setAhead] = useState(false);
   const [stretchOpen, setStretchOpen] = useState(false);
+  const [eatOpen, setEatOpen] = useState(false);
+  const eat = eatPicks(d, today);
+  const nu = g.week[0].name ? null : nextUp(d, today);
+  const next = nu && !hidden(d, nu.key, today) ? nu : null;
   const addWater = (oz: number) => update((x) => {
     const j = (x.journal[today] ??= blankEntry(today));
     j.waterOz = (j.waterOz ?? Math.round((j.water ?? 0) * 8)) + oz;
@@ -61,7 +67,7 @@ export function GidCoachCard({ d }: { d: Data }) {
       return <button className="btn tiny primary" onClick={() => saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" })}>Ate it</button>;
     }
     if (t.k === "back") return <button className="btn tiny primary" onClick={() => openAssistant("I'm coming back after a break. Build me a comeback plan that gets me back to where I was and past it.", false, true)}>Build</button>;
-    if (t.k === "kcal") return <Link className="btn tiny" href="/food">See</Link>;
+    if (t.k === "kcal") return eat.picks.length ? <button className="btn tiny" aria-expanded={eatOpen} onClick={() => setEatOpen(!eatOpen)}>{eatOpen ? "Hide" : "What to eat?"}</button> : <Link className="btn tiny" href="/food">See</Link>;
     if (t.k === "stretch") return <button className="btn tiny" onClick={() => openAssistant("Add a 5-minute dynamic warm-up that fits today's workout to the start of it.", false, true)}>Add</button>;
     return <button className="btn tiny" aria-expanded={stretchOpen} onClick={() => setStretchOpen(!stretchOpen)}>{stretchOpen ? "Hide" : "Show me"}</button>;
   };
@@ -77,6 +83,7 @@ export function GidCoachCard({ d }: { d: Data }) {
         </div>
       )}
       <p className="gid-say">{g.say}</p>
+      {next && <SuggestRow s={next} />}
       <div className="gid-list">
         {g.tips.map((t) => (
           <Fragment key={t.k}>
@@ -86,6 +93,7 @@ export function GidCoachCard({ d }: { d: Data }) {
             {act(t)}
           </div>
           {t.k === "rest" && stretchOpen && <StretchPicks />}
+          {t.k === "kcal" && eatOpen && <EatPicks picks={eat.picks} />}
           </Fragment>
         ))}
       </div>
@@ -114,6 +122,21 @@ export function GidCoachCard({ d }: { d: Data }) {
       </>}
       {logging && <LogSheetModal d={d} k="meal" date={today} onClose={() => setLogging(false)} />}
     </section>
+  );
+}
+
+/** What should I eat? (owner, Dec 12): meals you've had before or from your plan that fit what's left. */
+function EatPicks({ picks }: { picks: ReturnType<typeof eatPicks>["picks"] }) {
+  return (
+    <div className="eat-picks">
+      {picks.map((m) => (
+        <div key={m.text} className="eat-pick">
+          <span className="grow" style={{ minWidth: 0 }}><b style={{ display: "block" }}>{m.text}</b><small className="muted">{m.kcal} cal · {m.protein}g protein · {m.from}</small></span>
+          <button className="btn tiny primary" onClick={() => saveLog({ meals: [{ text: m.text, kcal: m.kcal, protein: m.protein, cat: mealCatOf(["breakfast", "lunch", "dinner"][new Date().getHours() < 11 ? 0 : new Date().getHours() < 16 ? 1 : 2]) }], waterOz: 0, weightLb: 0, note: "" })}>Ate it</button>
+        </div>
+      ))}
+      <button className="link small" style={{ textAlign: "left" }} onClick={() => openAssistant("What should I eat next? Suggest 2–3 options that fit what I have left today.", false, true)}>Something else? Ask Gid</button>
+    </div>
   );
 }
 

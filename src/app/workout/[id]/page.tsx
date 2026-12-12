@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FoldChevron, useFolds } from "@/components/Fold";
-import { countSkipped, skippedSummary } from "@/lib/workouts";
+import { WARMUPS, countSkipped, skippedSummary } from "@/lib/workouts";
+import { SuggestRow } from "@/components/Suggest";
+import { afterWorkout, forWorkout, hidden, type Suggestion } from "@/lib/suggest";
 import { RepeatTimes } from "@/components/Icons";
 import { BackButton, Screen } from "@/components/Chrome";
 import { DotsIcon, PauseIcon, PlayIcon } from "@/components/Icons";
@@ -16,7 +18,7 @@ import { ExtrasCard } from "@/components/workout/ExtrasCard";
 import { SwapSheet } from "@/components/workout/SwapSheet";
 import { WaterNudge } from "@/components/workout/FeelCheck";
 import { CameraButton } from "@/components/CameraButton";
-import { CARDIO, addSection, moveSection, removeExtras, removeSection, sectionTitle, swapExtras, swapSection } from "@/lib/sections";
+import { CARDIO, COOLDOWNS, addSection, setExtras, moveSection, removeExtras, removeSection, sectionTitle, swapExtras, swapSection } from "@/lib/sections";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { ExerciseMedia, MediaStrip } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
@@ -151,6 +153,13 @@ function WorkoutView({ d }: { d: Data }) {
   const canEdit = editing || w.status === "planned" || w.status === "in_progress" || w.status === "paused";
   const mutate = (fn: (x: Workout) => void) => update((dd) => { const x = dd.workouts[id]; if (x) fn(x); });
   const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
+  // Gid's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
+  const sugg = ((x: Suggestion | null) => (x && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
+  const onSugg = (op: NonNullable<Suggestion["op"]>) => {
+    if (op === "warmup") { keepUndo("Warm-up added"); mutate((x) => setExtras(x, "warmup", [WARMUPS[0]])); }
+    if (op === "cooldown") { keepUndo("Stretch added at the end"); mutate((x) => setExtras(x, "after", [COOLDOWNS[0]])); }
+    if (op === "bump") { keepUndo("Up 5 lb on every weighted set"); mutate((x) => x.blocks.forEach((b) => b.exercises.forEach((e) => e.sets.forEach((st) => { const n = Number(st.weight); if (n > 0 && !st.done) st.weight = String(n + 5); })))); }
+  };
 
   const all = w.blocks.flatMap((b) => b.exercises);
   const total = countSets(w);
@@ -383,6 +392,7 @@ function WorkoutView({ d }: { d: Data }) {
         </div>
       )}
       {!editing && <WaterNudge d={d} w={w} />}
+      {!editing && w.status === "planned" && <SuggestRow s={sugg} onOp={onSugg} />}
       {/* One clean row (owner, Dec 12): Switch and Share; the rest (open all, delete) sits behind ⋯. */}
       {!editing && !(w.status === "in_progress" || w.status === "paused") && (
         <div className="row" style={{ gap: 8, position: "relative" }}>
@@ -663,6 +673,7 @@ function WorkoutView({ d }: { d: Data }) {
             <span className="small muted">Saves to your journal when you finish.</span>
           )}
         </section>}
+        {w.status === "completed" && <SuggestRow s={sugg} />}
         </>
       )}
 
