@@ -274,7 +274,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     liveWorkout: liveOf(d) ? workoutBrief(liveOf(d)!) : null,
     // What a trainer who knows you remembers (owner, Dec 12): your last sessions and the weights you used.
     recent: Object.values(d.workouts).filter((w) => w.status === "completed").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6)
-      .map((w) => `${w.date} ${w.name} (${[...new Set(w.blocks.map((b) => b.part))].join(", ")})${w.noWarmup ? ", skipped warm-up" : ""}${w.note ? `: "${w.note.slice(0, 80)}"` : ""}`),
+      .map((w) => `${w.date} ${w.name} (${[...new Set(w.blocks.map((b) => b.part))].join(", ")})${w.noWarmup ? ", skipped warm-up" : ""}${w.effort ? `, felt ${w.effort === "right" ? "just right" : w.effort}` : ""}${w.note ? `: "${w.note.slice(0, 80)}"` : ""}`),
     runs: runsOf(d).slice(0, 3).map((r) => `${new Date(r.startedAt).toISOString().slice(0, 10)} ${r.kind} ${r.miles.toFixed(1)} mi${r.incline ? ` at ${r.incline}% incline` : ""}${r.note ? `: "${r.note.slice(0, 60)}"` : ""}`),
     todayNote: (e?.notes ?? "").slice(0, 200),
     fuelAhead: gidWeek(d).map((x) => ({ when: whenWord(x.offset), workout: x.name ?? "rest", kcalEstimate: x.kcal, protein: x.protein })),

@@ -2,7 +2,6 @@
 
 import { blockTint } from "@/lib/parts";
 import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
-import { blankEntry } from "@/lib/journal";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +14,7 @@ import { MicButton } from "@/components/MicButton";
 import { ExerciseCard, type SetRun } from "@/components/workout/ExerciseCard";
 import { ExtrasCard } from "@/components/workout/ExtrasCard";
 import { SwapSheet } from "@/components/workout/SwapSheet";
-import { FeelCheck } from "@/components/workout/FeelCheck";
+import { WaterNudge } from "@/components/workout/FeelCheck";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { ExerciseMedia, MediaStrip } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
@@ -45,13 +44,11 @@ export default function WorkoutPage() {
   return <Screen>{(d) => <WorkoutView d={d} />}</Screen>;
 }
 
-const FEELINGS = [
-  { v: 1, e: "😫", t: "Rough" },
-  { v: 2, e: "😕", t: "Meh" },
-  { v: 3, e: "🙂", t: "Okay" },
-  { v: 4, e: "💪", t: "Strong" },
-  { v: 5, e: "🔥", t: "On fire" },
-];
+const EFFORT = [
+  { v: "easy", e: "😎", t: "Easy", next: "Nice. Next time, go up a little: 5 lb more or a couple more reps." },
+  { v: "right", e: "💪", t: "Just right", next: "Right where you should be. Keep pushing." },
+  { v: "tough", e: "🔥", t: "Tough", next: "That's how you get better. Same again next time and own it." },
+] as const;
 const PRESETS = [30, 45, 60, 90, 120, 180, 300];
 
 function WorkoutView({ d }: { d: Data }) {
@@ -249,8 +246,6 @@ function WorkoutView({ d }: { d: Data }) {
       x.status = "completed";
       x.finishedAt = Date.now();
       countRoutineUse(dd, x);
-      // "How did it go?" is also today's journal mood, so the journal doesn't ask twice (owner, Dec 9).
-      if (x.feeling) { const j = (dd.journal[x.date] ??= blankEntry(x.date)); j.mood ??= x.feeling; }
     });
     setTimer(null); setRun(null); setConfirm(null); setJustDone(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -383,7 +378,7 @@ function WorkoutView({ d }: { d: Data }) {
           <button className="btn small" style={{ color: "var(--danger-text)" }} onClick={() => { setMore(false); setConfirm("delete"); }}>Delete…</button>
         </div>
       )}
-      {!editing && <FeelCheck d={d} w={w} />}
+      {!editing && <WaterNudge d={d} w={w} />}
       {/* One clean row (owner, Dec 12): Switch and Share; the rest (open all, delete) sits behind ⋯. */}
       {!editing && !(w.status === "in_progress" || w.status === "paused") && (
         <div className="row" style={{ gap: 8, position: "relative" }}>
@@ -615,21 +610,19 @@ function WorkoutView({ d }: { d: Data }) {
         })()}
 
         {w.status !== "planned" && <section className="card journal">
-          <span className="card-title">How did it go?</span>
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            {FEELINGS.map((f) => (
-              <button
-                key={f.v}
-                className="stack-sm"
-                style={{ alignItems: "center", gap: 2, background: w.feeling === f.v ? "var(--surface-3)" : "transparent", border: 0, borderRadius: 12, padding: "6px 4px", width: 60 }}
-                aria-pressed={w.feeling === f.v}
-                onClick={() => mutate((x) => { x.feeling = x.feeling === f.v ? undefined : f.v; })}
-              >
-                <span style={{ fontSize: 24 }} aria-hidden>{f.e}</span>
-                <span className="small">{f.t}</span>
+          {/* After the workout (owner, Dec 12): no mood check. A proud word, and one tap on how hard it was, used
+              only so next time can move you up (Easy → a little more). It never makes a workout easier. */}
+          <span className="card-title">{w.status === "completed" ? "You showed up. Be proud of that." : "How hard was that?"}</span>
+          {w.status === "completed" && <span className="small muted">How hard was that?</span>}
+          <div className="feel-row">
+            {EFFORT.map((f) => (
+              <button key={f.v} className={`feel-btn ${w.effort === f.v ? "on" : ""}`} aria-pressed={w.effort === f.v}
+                onClick={() => mutate((x) => { x.effort = x.effort === f.v ? undefined : f.v; })}>
+                <span aria-hidden>{f.e}</span><small>{f.t}</small>
               </button>
             ))}
           </div>
+          {w.effort && <span className="small">{EFFORT.find((f) => f.v === w.effort)!.next}</span>}
           <textarea className="textarea" placeholder="Notes: what felt good, what to change next time" value={w.note} onChange={(e) => mutate((x) => { x.note = e.target.value; })} aria-label="Workout notes" />
           <MicButton label="Speak a note" onText={(t) => mutate((x) => { x.note = x.note ? `${x.note.trimEnd()} ${t}` : t; })} />
           {w.status === "completed" && (w.note.trim() || w.feeling) ? (

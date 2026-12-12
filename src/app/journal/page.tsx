@@ -30,7 +30,7 @@ function Body({ d }: { d: Data }) {
   const today = todayKey();
   const date = params.get("date") || today;
   const [tab, setTab] = useState<"entry" | "all">(params.get("tab") === "all" ? "all" : "entry");
-  const workoutDays = new Set(sortedWorkouts(d).filter((w) => w.status === "completed" && (w.note.trim() || w.feeling)).map((w) => w.date));
+  const workoutDays = new Set(sortedWorkouts(d).filter((w) => w.status === "completed" && (w.note.trim() || w.feeling || w.effort)).map((w) => w.date));
   const days = [...new Set([...Object.values(d.journal).filter(hasContent).map((e) => e.date), ...workoutDays])].sort().reverse();
 
   return (

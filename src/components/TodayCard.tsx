@@ -2,7 +2,7 @@
 
 // Today's card (Home 3.1, and the Train page since Dec 10): a workout in progress → Continue; planned today → Start;
 // a routine today → Open; done today → Done ✓ and Do this again; nothing on today → no card.
-import { FeelCheck } from "./workout/FeelCheck";
+import { WaterNudge } from "./workout/FeelCheck";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -74,7 +74,7 @@ export function TodayCard({ d, all, today }: { d: Data; all: Workout[]; today: s
         </div>
         {more > 0 && <Link className="link small" href="/progress">+{more} more planned today ›</Link>}
       </section>
-      <FeelCheck d={d} w={next} />
+      <WaterNudge d={d} w={next} />
       </>
     );
   }
