@@ -439,8 +439,9 @@ function Builder({ d }: { d: Data }) {
 
       <div className="bottombar">
         <div className="between small">
-          <span><b>{nEx} exercise{nEx === 1 ? "" : "s"}</b> · {nSets} set{nSets === 1 ? "" : "s"}{nMore ? <span className="accent"> · +{nMore} day{nMore === 1 ? "" : "s"}</span> : null}</span>
-          <span className="muted">{finalKind ? `${finalKind} · ` : ""}{nEx ? `about ${duration(est)} with rests` : "add an exercise to start"}</span>
+          {/* Same words as the bag bar you tapped to get here (owner, Dec 12: two bars, one meaning; only one shows at a time). */}
+          <span><b>{nEx} move{nEx === 1 ? "" : "s"}</b> · {nSets} set{nSets === 1 ? "" : "s"}{nMore ? <span className="accent"> · +{nMore} day{nMore === 1 ? "" : "s"}</span> : null}</span>
+          <span className="muted">{finalKind ? `${finalKind} · ` : ""}{nEx ? `~${duration(est)} with rests` : "add a move to start"}</span>
         </div>
         <div className="row">
           {date === today ? (
