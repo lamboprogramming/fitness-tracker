@@ -5,7 +5,8 @@
 import Link from "next/link";
 import { PRESETS } from "@/lib/content/programs";
 import type { CSSProperties, ReactNode } from "react";
-import { CATEGORIES, category,  type Fit, type LibWorkout } from "@/lib/library";
+import { CATEGORIES, LIBRARY, category, type Fit, type LibWorkout } from "@/lib/library";
+import { fitsFirst, fitsMe, myLimits } from "@/lib/limits";
 import { todayKey } from "@/lib/dates";
 import { ChevronRight } from "./Icons";
 import { BodyFigure } from "./BodyFigure";
@@ -44,7 +45,7 @@ export function ShelfCard({ w, sub }: { w: LibWorkout; fit?: Fit; sub?: string }
 
 export { weekNumber } from "@/lib/shelves";
 
-const SHORT: Record<string, string> = { mobility: "Mobility", cross: "Cross", running: "Running" };
+const SHORT: Record<string, string> = { mobility: "Stretch", cross: "Cross", running: "Running", rehab: "Rehab", seated: "Seated", plyo: "Plyo" };
 
 /** What's in it, for the line under a card (owner, Dec 10): "Gym · Legs · Core", "Yoga · Hips · Spine". */
 export function cardTags(w: LibWorkout): string[] {
@@ -153,7 +154,9 @@ export function PartShelfRow({ d, limit = 4 }: { d: Data; limit?: number }) {
 
 /** A shelf by its rule (lib/shelves.ts): the first 4, then Show all; "›" opens every match. */
 export function ShelfFor({ k, d, fit, sub, limit = 4, title, line, top }: { k: ShelfKey; d: Data; fit: Fit; sub?: string; limit?: number; title?: string; line?: string; top?: ReactNode }) {
-  const list = shelfList(k, d, fit);
+  // Injuries & limits (owner, Dec 12): "Workouts for you" only shows what fits; other rows put what fits first.
+  const all = fitsFirst(d, shelfList(k, d, fit));
+  const list = k === "level" && myLimits(d).length ? forMyLimits(d, all) : all;
   if (!list.length) return null;
   const f = shelfFit(k, fit);
   const href = `/workout/browse?shelf=${k}`;
@@ -163,4 +166,12 @@ export function ShelfFor({ k, d, fit, sub, limit = 4, title, line, top }: { k: S
       {list.length > limit && <ShowAllCard href={href} n={list.length} />}
     </Shelf>
   );
+}
+
+/** Workouts for you with limits set: only ones that fit; seated people get Seated & Adaptive first. */
+function forMyLimits(d: Data, list: LibWorkout[]): LibWorkout[] {
+  const fit = list.filter((w) => fitsMe(d, w));
+  if (fit.length >= 4) return fit.slice(0, 9);
+  const more = LIBRARY.filter((w) => fitsMe(d, w) && !fit.includes(w) && w.cat !== "rehab");
+  return [...fit, ...more].slice(0, 9);
 }

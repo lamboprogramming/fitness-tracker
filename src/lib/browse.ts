@@ -1,7 +1,7 @@
 // Filtering and sorting ready-made workouts (owner, Dec 9): the groups for the Filter sheet, "Only what I have"
 // (every move needs only your equipment, before any swaps), and the sorts.
 import type { Group, Pick } from "@/components/FilterSheet";
-import { CATEGORIES, GOAL_FILTERS, placesOf, plan, type Fit, type LibWorkout } from "./library";
+import { CATEGORIES, GOAL_FILTERS, fitsCategory, placesOf, plan, type Fit, type LibWorkout } from "./library";
 import { matchExercise, parseMove } from "./moves";
 import { PARTS, workoutsFor } from "./parts";
 import type { BodyPart, Data, Exercise } from "./types";
@@ -45,7 +45,7 @@ export function filterWorkouts(list: LibWorkout[], p: Pick, fit: Fit, d: Data): 
   const goalCats = new Set(GOAL_FILTERS.filter((g) => (s.goals ?? []).includes(g.key)).flatMap((g) => g.cats));
   const places = placesOf(d).filter((pl) => (s.place ?? []).includes(pl.id));
   const out = list.filter((w) => {
-    if (s.cats?.length && !s.cats.includes(w.cat)) return false;
+    if (s.cats?.length && !s.cats.some((c) => fitsCategory(w, c))) return false;
     if (partSets.length && !partSets.some((ps) => ps.has(w.key))) return false;
     if (s.goals?.length && !goalCats.has(w.cat)) return false;
     if (s.more?.includes("low") && w.impact !== "low") return false;

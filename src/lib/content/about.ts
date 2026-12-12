@@ -39,9 +39,24 @@ export const CATEGORY_ABOUT: Record<string, About> = {
     good: "A strong middle, better posture and a healthier back. Gentle on the joints.",
   },
   mobility: {
-    what: "Moving your joints through their full range and helping your body recover, including comeback plans after an injury.",
+    what: "Stretching and moving your joints through their full range, so you feel loose and move better.",
     session: "Easy stretches and gentle movements, each held or repeated slowly. Nothing should hurt. 10–25 minutes.",
-    good: "Rest days, stiffness from sitting, feeling loose before or after training, and rebuilding after a strain.",
+    good: "Stiffness from sitting, feeling loose before or after training, and any day you want something easy.",
+  },
+  rehab: {
+    what: "Rest days done right, easy recovery, and step-by-step plans to rebuild after an injury.",
+    session: "Gentle movement, light bands or weights, and stretches. Rebuild plans come in 3 phases: pick yours with the Level button. 10–30 minutes.",
+    good: "Coming back from a strain, an achy joint, or a rest day that still helps you recover. Check with a doctor or physio for a new or serious injury.",
+  },
+  plyo: {
+    what: "Plyometrics: jumps, bounds, hops and fast throws that teach your muscles to be quick and powerful.",
+    session: "A good warm-up, then short sets of fast moves with full rest between them. Quality over quantity. 15–30 minutes.",
+    good: "Speed, power and springy legs for any sport. Start with the basics to learn soft landings.",
+  },
+  seated: {
+    what: "Workouts done fully sitting, in a chair or a wheelchair: strength, cardio, boxing, core and stretching.",
+    session: "A seated warm-up, then rounds of upper-body and core moves. Anything that uses your legs says \"if you can\" and can be skipped. 10–30 minutes.",
+    good: "Anyone who can't stand to train, is recovering from a leg injury, or wants a workout at a desk.",
   },
 };
 

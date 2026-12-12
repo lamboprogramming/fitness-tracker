@@ -4,6 +4,7 @@ import { HELP, giddOn, helpList, type Help } from "@/lib/helpWith";
 import { todaysPick } from "@/lib/library";
 import { todayKey } from "@/lib/dates";
 import { HelpWithPicker } from "@/components/HelpWith";
+import { LimitsPicker } from "@/components/LimitsPicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,7 +25,7 @@ const OFTEN: { v: Profile["workoutsAWeek"]; t: "new" | "some" | "exp"; title: st
 const GOALS = ["Build muscle", "Lose fat", "Get stronger", "Tone up", "Move more", "Learn the basics"];
 const STEPS = 3;
 const DONE = 4;
-const ENJOYS = ["Lifting", "HIIT", "Pilates", "Yoga + stretch", "Boxing", "Cardio", "Not sure yet"];
+const ENJOYS = ["Lifting", "HIIT", "Pilates", "Yoga + stretch", "Boxing", "Cardio", "Plyometrics", "Seated", "Not sure yet"];
 
 export default function Welcome() {
   return <Screen tabs={false} needsProfile={false}>{(d) => <WelcomeSteps existing={d.profile} />}</Screen>;
@@ -42,6 +43,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
   const [enjoys, setEnjoys] = useState<string[]>(existing?.enjoys ?? []);
   const [help, setHelp] = useState<Help[]>(() => (existing ? helpList(getData()) : HELP.map((h) => h.k)));
   const [helpOpen, setHelpOpen] = useState(false);
+  const [limits, setLimits] = useState<string[]>(() => (existing ? getData().limits ?? [] : []));
   const [body, setBody] = useState<"male" | "female" | null>(() => (existing ? getData().mapBody ?? "male" : null));
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
@@ -57,6 +59,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
       d.mapBody = body ?? "male";
       d.track = o.t;
       d.helpWith = help;
+      d.limits = limits;
     });
     setStep(DONE);
   };
@@ -133,6 +136,8 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
               <button key={g} className={`chip ${enjoys.includes(g) ? "on" : ""}`} aria-pressed={enjoys.includes(g)} onClick={() => toggle(enjoys, setEnjoys, g)}>{g}</button>
             ))}
           </div>
+          <span className="label" style={{ marginTop: 8 }}>Anything to work around? · optional</span>
+          <LimitsPicker on={limits} onChange={setLimits} />
           <button className="wel-fold" style={{ marginTop: 10 }} onClick={() => setHelpOpen(!helpOpen)} aria-expanded={helpOpen}>
             <span className="grow" style={{ textAlign: "left" }}><b>What shows up</b><span className="small muted" style={{ display: "block" }}>{help.length === HELP.length ? "Food, water, photos and tips are all on" : `${help.length} of ${HELP.length} on`}</span></span>
             <span className="wel-pm" aria-hidden>{helpOpen ? "−" : "+"}</span>

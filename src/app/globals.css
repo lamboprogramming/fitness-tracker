@@ -2274,3 +2274,9 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .ck-rest-in button.x { width: 32px; padding: 0; display: grid; place-items: center; color: #be123c; }
 .ck-rest-in.up { background: #b8f227; }
 .ck-sets > .ck-rest-in { margin-top: 0; }
+
+/* Injuries & limits (Dec 12) */
+.li-txt .li-limit { color: #b45309; font-size: 13.5px; font-weight: 600; }
+:root[data-mode="dark"] .li-txt .li-limit { color: #fbbf24; }
+.li-txt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.limit-note { display: flex; flex-direction: column; gap: 4px; border-left: 4px solid #f59e0b; }

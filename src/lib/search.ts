@@ -11,12 +11,15 @@ export type Hit = { title: string; sub: string; href: string };
 export type Group = { key: string; label: string; hits: Hit[] };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
-// Words people use for what the app calls something else ("stretch" → the Mobility & Recovery workouts).
+// Words people use for what the app calls something else ("stretch" → Stretch & Mobility, "wheelchair" → Seated & Adaptive).
 const SYN: Record<string, string[]> = {
   stretch: ["stretch", "mobility", "flexibility"], stretching: ["stretch", "mobility", "flexibility"],
   cardio: ["cardio", "hiit", "running", "run", "conditioning"], abs: ["abs", "core"], booty: ["glute", "booty"],
   injury: ["rebuild", "injury", "rehab", "pain"], hurt: ["rebuild", "injury", "pain"], sore: ["recovery", "soreness", "foam"],
   program: ["plan", "program"], plans: ["plan", "program"],
+  wheelchair: ["seated", "chair", "adaptive"], chair: ["seated", "chair"], sitting: ["seated", "chair"], adaptive: ["seated", "adaptive"],
+  plyo: ["plyo", "jump", "bound"], plyos: ["plyo", "jump", "bound"], jumps: ["jump", "plyo"], jumping: ["jump", "plyo"],
+  rest: ["rest", "recovery"], recover: ["recovery", "rehab", "rebuild"], rehab: ["rehab", "rebuild", "recovery"],
 };
 // Words that don't narrow anything down ("a 10 minute stretch for my week").
 const STOP = new Set(["a", "an", "the", "for", "my", "me", "and", "or", "to", "of", "in", "on", "with", "some", "i", "want", "need", "minute", "minutes", "min", "mins", "week", "weeks", "day", "days", "workout", "workouts", "quick", "good", "best", "show", "find", "something"]);
@@ -34,7 +37,7 @@ export function searchAll(d: Data, q: string): Group[] {
   const groups: Group[] = [];
   const add = (key: string, label: string, hits: Hit[]) => { if (hits.length) groups.push({ key, label, hits }); };
 
-  add("workouts", "Workouts", LIBRARY.filter((w) => matches(`${w.name} ${w.focus} ${w.cat} ${catText(w.cat)} ${w.format} ${w.equipment}`, q))
+  add("workouts", "Workouts", LIBRARY.filter((w) => matches(`${w.name} ${w.focus} ${w.cat} ${catText(w.cat)} ${(w.also ?? []).map(catText).join(" ")} ${w.format} ${w.equipment}`, q))
     .map((w) => ({ title: w.name, sub: w.focus, href: `/workout/browse/${w.key}` })));
 
   add("exercises", "Exercises", allExercises(d).filter((e) => matches(`${e.name} ${e.body_part} ${e.target} ${e.secondary.join(" ")} ${e.equipment}`, q))

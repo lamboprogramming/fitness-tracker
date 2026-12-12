@@ -46,7 +46,7 @@ export function shelfList(key: ShelfKey, d: Data, fit: Fit): LibWorkout[] {
   const mins = (w: LibWorkout) => plan(w, f).minutes;
   switch (key) {
     case "quick": return mix(LIBRARY.filter((w) => mins(w) <= 20).sort((a, b) => mins(a) - mins(b)));
-    case "calm": return LIBRARY.filter((w) => w.cat === "pilates" || w.cat === "yoga" || w.cat === "mobility");
+    case "calm": return LIBRARY.filter((w) => w.cat === "pilates" || w.cat === "yoga" || w.cat === "mobility" || w.cat === "rehab");
     case "start": return LIBRARY.filter((w) => mins(w) <= 25).sort((a, b) => (a.impact === "low" ? 0 : 1) - (b.impact === "low" ? 0 : 1) || mins(a) - mins(b));
     case "basics": {
       const order = ["mobility", "yoga", "pilates", "strength", "hiit", "running", "cross", "gym"];

@@ -3,6 +3,7 @@
 import { giddOn, helpList } from "@/lib/helpWith";
 import { HelpWithPicker } from "@/components/HelpWith";
 import { GiddSwitch } from "@/components/GiddSwitch";
+import { LimitsPicker } from "@/components/LimitsPicker";
 import { startFullTour } from "@/components/Tour";
 
 import Link from "next/link";
@@ -118,6 +119,13 @@ function Profile({ d }: { d: Data }) {
         <span className="sec-label">What do you want help with?</span>
         <span className="small muted">Anything off disappears from the app and from GIDD&apos;s nudges.</span>
         <HelpWithPicker on={helpList(d)} onChange={(v) => update((x) => { x.helpWith = v; })} />
+      </section>
+
+      {/* Injuries & limits (owner, Dec 12). */}
+      <section className="card stack-sm">
+        <span className="sec-label">Injuries &amp; limits</span>
+        <span className="small muted">Tap anything to work around. Workouts picked for you will fit, and others show a heads up. Not medical advice.</span>
+        <LimitsPicker on={d.limits ?? []} onChange={(v) => update((x) => { x.limits = v; })} />
       </section>
 
       {/* Look (Dec 12): Light / Gym Dark and the app colour, here in Settings with everything else. */}

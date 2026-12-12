@@ -3,6 +3,7 @@
 // Ready-made workout pieces (3.4, Dec 9): big category cards, workout rows with a thumbnail, the bookmark.
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { clashLine, clashes } from "@/lib/limits";
 import { AREAS, CATEGORIES, category, inCategory, plan, type Fit, type LibWorkout } from "@/lib/library";
 import { isSaved, toggleSaved } from "@/lib/routines";
 import type { Data } from "@/lib/types";
@@ -85,12 +86,14 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
   const c = category(w.cat)!;
   const gear = w.gear === "none" ? "No equipment" : w.gear === "gym" ? "Full gym" : w.equipment.split(",")[0];
   const saved = isSaved(d, `l:${w.key}`);
+  const hit = clashes(d, w);
   return (
     <div className="list-item">
       <Link href={`/workout/browse/${w.key}`} className="li-art lg" aria-hidden tabIndex={-1} style={wash(c)}><MinArt w={w} /></Link>
       <Link href={`/workout/browse/${w.key}`} className="li-txt">
         <b>{w.name}{saved && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
         <span className="num">{[showCat ? c.name : null, levelWord(fit), gear, w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
+        {hit.length > 0 && <span className="li-limit">⚠ {clashLine(hit)}</span>}
       </Link>
       <WorkoutMenu d={d} w={w} />
     </div>
@@ -100,7 +103,7 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
 /** Text instead of a figure (owner, Dec 10: "just the text and the nice card backgrounds"): the minutes, big. */
 export function MinArt({ w, fit }: { w: LibWorkout; fit?: Fit }) {
   const m = fit ? plan(w, fit).minutes : null;
-  return <span className="min-art num">{m !== null ? <><b>{m}</b><small>min</small></> : <b className="cat-word">{({ mobility: "Mobility", cross: "Cross", running: "Running" } as Record<string, string>)[w.cat] ?? category(w.cat)?.name}</b>}</span>;
+  return <span className="min-art num">{m !== null ? <><b>{m}</b><small>min</small></> : <b className="cat-word">{({ mobility: "Stretch", cross: "Cross", running: "Running", rehab: "Rehab", seated: "Seated", plyo: "Plyo" } as Record<string, string>)[w.cat] ?? category(w.cat)?.name}</b>}</span>;
 }
 
 export { CATEGORIES };

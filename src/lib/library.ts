@@ -8,6 +8,7 @@ import { swapOptions } from "./swap";
 import { uid, update } from "./store";
 import { STARTER_BY_ID, STARTER_BY_NAME, estimateSeconds } from "./workouts";
 import { todayKey } from "./dates";
+import { fitsMe } from "./limits";
 import type { Block, BodyPart, Data, Equipment, Extra, Profile, Workout } from "./types";
 
 export { CATEGORIES, LIBRARY };
@@ -27,9 +28,11 @@ export function category(key: string) {
 export function libWorkout(key: string) {
   return LIBRARY.find((w) => w.key === key);
 }
+/** A category's workouts: its own first, then ones from other categories that also fit it (owner, Dec 12). */
 export function inCategory(cat: CategoryKey) {
-  return LIBRARY.filter((w) => w.cat === cat);
+  return [...LIBRARY.filter((w) => w.cat === cat), ...LIBRARY.filter((w) => w.cat !== cat && w.also?.includes(cat))];
 }
+export const fitsCategory = (w: LibWorkout, cat: string) => w.cat === cat || !!w.also?.includes(cat as CategoryKey);
 
 export function ageOf(p: Profile | null): number | null {
   if (!p?.birthday) return null;
@@ -278,7 +281,7 @@ export function matches(w: LibWorkout, f: Filter, fit: Fit): boolean {
 }
 
 const FROM_ENJOYS: Record<string, CategoryKey[]> = {
-  Lifting: ["strength", "gym"], HIIT: ["hiit"], Pilates: ["pilates"], "Yoga + stretch": ["yoga", "mobility"], Boxing: ["cross"], Cardio: ["running", "hiit"],
+  Lifting: ["strength", "gym"], HIIT: ["hiit"], Pilates: ["pilates"], "Yoga + stretch": ["yoga", "mobility"], Plyometrics: ["plyo"], Seated: ["seated"], Boxing: ["cross"], Cardio: ["running", "hiit"],
 };
 const FIRSTS = ["str-full-body-db", "hiit-low-impact", "run-walk-starter", "pil-core-foundations", "yoga-morning", "cross-boxing", "gym-home-total"];
 const FROM_GOALS: Record<string, CategoryKey[]> = {
@@ -300,8 +303,11 @@ export function todaysPick(d: Data, today: string): LibWorkout {
   const hardYesterday = last && last.date >= addDaysKey(today, -1) && done.filter((w) => w.date >= addDaysKey(today, -3)).length >= 3;
   let pool = LIBRARY.filter((w) => (hardYesterday ? w.cat === "mobility" || w.cat === "yoga" : want.has(w.cat) && w.cat !== lastCat));
   if (!pool.length) pool = LIBRARY.filter((w) => want.has(w.cat));
+  // Injuries & limits (owner, Dec 12): only pick what fits; seated people get Seated & Adaptive.
+  const lim = (d.limits ?? []) as string[];
+  if (lim.length) { const ok = pool.filter((w) => fitsMe(d, w)); pool = ok.length ? ok : LIBRARY.filter((w) => fitsMe(d, w) && w.cat !== "rehab"); if (!pool.length) pool = LIBRARY.filter((w) => w.cat === "rehab"); }
   // Never trained here yet: a real first workout that fits what they want (owner, Dec 9), not a stretch session.
-  if (!done.length) { const first = pool.filter((w) => FIRSTS.includes(w.key)); if (first.length) pool = first; }
+  if (!done.length && !lim.length) { const first = pool.filter((w) => FIRSTS.includes(w.key)); if (first.length) pool = first; }
   const times = (k: string) => done.filter((w) => w.libraryId === k).length;
   const least = Math.min(...pool.map((w) => times(w.key)));
   pool = pool.filter((w) => times(w.key) === least);

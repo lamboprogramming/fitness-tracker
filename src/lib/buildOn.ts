@@ -18,6 +18,7 @@ export const SPANS: { key: Span; title: string; line: string }[] = [
 const PARTNER: Record<CategoryKey, CategoryKey[]> = {
   strength: ["mobility", "hiit"], gym: ["mobility", "hiit"], hiit: ["strength", "mobility"], running: ["strength", "mobility"],
   cross: ["strength", "mobility"], pilates: ["strength", "yoga"], yoga: ["strength", "pilates"], mobility: ["strength", "pilates"],
+  plyo: ["strength", "mobility"], rehab: ["mobility", "yoga"], seated: ["seated"],
 };
 const WHY_PARTNER: Record<CategoryKey, string> = {
   strength: "Strength days pair with mobility so muscles recover and joints stay loose.",
@@ -28,6 +29,9 @@ const WHY_PARTNER: Record<CategoryKey, string> = {
   pilates: "Pilates pairs with strength: a strong core plus stronger legs and arms.",
   yoga: "Yoga pairs with strength so flexibility comes with muscle to control it.",
   mobility: "Moving well comes first; a light strength day makes it stick.",
+  plyo: "Jump days pair with strength and stretching: strong legs land safer.",
+  rehab: "Rebuilding goes best with easy mobility and calm days in between.",
+  seated: "Mix seated strength, cardio and stretching through your week.",
 };
 
 /** A partner workout that balances this one: similar length and kit, different kind. n picks the 1st, 2nd… choice. */

@@ -1,5 +1,7 @@
 "use client";
 
+import { clashLine, clashes, insteadFor } from "@/lib/limits";
+
 // A ready-made workout (3.4, Dec 9): title, time / focus / equipment / format, what it's for, then every section
 // (Prep, the circuits with their rounds, Cooldown). Three chips fit it to you: Level (+ easy on joints), Time, Place.
 // Any move can be swapped before you start (⇄).
@@ -66,6 +68,7 @@ function Body({ d }: { d: Data }) {
     setFit({ ...fit, have: id ? places.find((pl) => pl.id === id)?.equipment : undefined });
   };
   const changed = swappedCount(p);
+  const hit = clashes(d, w);
   const planSecs = [
     ...(p.prep.length ? [{ name: "Warm-up", rounds: 1, rest: 0, lines: p.prep }] : []),
     ...p.blocks,
@@ -102,6 +105,14 @@ function Body({ d }: { d: Data }) {
         {/* Why, in one line (owner, Dec 12: say what it's for; the rest is in More info). */}
         <p className="why-line"><b>Why:</b> {firstSentence(CATEGORY_ABOUT[w.cat]?.good ?? "") || `${w.focus}.`}</p>
       </div>
+      {hit.length > 0 && (
+        // Injuries & limits (owner, Dec 12): say it once, offer a better fit, never block it.
+        <div className="card limit-note" role="note">
+          <b>Heads up: {clashLine(hit).toLowerCase()}</b>
+          <span className="small muted">You told us to go easy there. Do what feels okay, or try this instead.</span>
+          <Link className="link small" href={insteadFor(hit).href}>{insteadFor(hit).label} ›</Link>
+        </div>
+      )}
 
       <div className="stat-strip">
         <div className="stat"><span className="v">{p.minutes} min</span><span className="k">{fit.mins ? "Fitted time" : "Time"}</span></div>

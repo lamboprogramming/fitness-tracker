@@ -73,6 +73,27 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M6 40c6 3 30 3 36 0" />
     </g>
   ),
+  plyo: (
+    <g {...S}>
+      <path d="M24 30V8M16 16l8-8 8 8" />
+      <path d="M8 40h32" />
+      <path d="M14 35l4-4M34 35l-4-4" opacity=".55" />
+    </g>
+  ),
+  rehab: (
+    <g {...S}>
+      <rect x="8" y="8" width="32" height="32" rx="9" />
+      <path d="M24 16v16M16 24h16" />
+    </g>
+  ),
+  seated: (
+    <g {...S}>
+      <circle cx="22" cy="9" r="3" fill="currentColor" stroke="none" />
+      <path d="M21 14v12h12l4 9" />
+      <path d="M21 20h9" />
+      <circle cx="20" cy="33" r="8" />
+    </g>
+  ),
   // Body parts (owner, Dec 10): same emblem treatment as the categories.
   "part:Chest": (
     <g {...S}>

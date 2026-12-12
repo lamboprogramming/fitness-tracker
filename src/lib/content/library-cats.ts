@@ -222,9 +222,9 @@ export const CATS: LibWorkout[] = [
     cool: [["Corpse pose", "4min"]],
   },
   {
-    key: "yoga-chair", cat: "yoga", name: "Chair Yoga", focus: "Mobility, Balance, Gentle Strength", equipment: "A sturdy chair", gear: "none", impact: "low",
+    key: "yoga-chair", cat: "yoga", also: ["seated", "rehab"], seated: true, name: "Chair Yoga", focus: "Mobility, Balance, Gentle Strength", equipment: "A sturdy chair", gear: "none", impact: "low",
     format: "Seated + standing", fig: "0405", parts: ["Full body"],
-    desc: "All the benefits without getting down on the floor. Great for beginners, older adults, desk breaks or sore knees.",
+    desc: "All the benefits without getting down on the floor. Great for beginners, older adults, desk breaks or sore knees. The standing part is optional: stay seated if you need to.",
     prep: [["Seated breathing", "60s"], ["Neck rolls", "30s"]],
     blocks: [
       { name: "Seated", rounds: 1, rest: 0, part: "Full body", items: [["Seated cat-cow", 8], ["Seated side bend", "30s", "Each side"], ["Seated twist", "30s", "Each side"], ["Seated figure-4 stretch", "45s", "Each side"]] },
@@ -446,7 +446,7 @@ export const CATS: LibWorkout[] = [
     cool: [["Deep breathing, standing", "60s"]],
   },
   {
-    key: "mob-knees-ankles", cat: "mobility", name: "Knees & Ankles", focus: "Ankles, Knees, Hips", equipment: "Wall, Step", gear: "none", impact: "low",
+    key: "mob-knees-ankles", cat: "mobility", also: ["rehab"], name: "Knees & Ankles", focus: "Ankles, Knees, Hips", equipment: "Wall, Step", gear: "none", impact: "low",
     format: "Follow along", fig: "0417", parts: ["Legs"],
     desc: "Happy knees need moving ankles and strong hips. Better squats, easier stairs and fewer aches, especially for runners and older joints.",
     prep: [["Ankle circles", "30s", "Each foot"]],
@@ -461,7 +461,7 @@ export const CATS: LibWorkout[] = [
     cool: [["Calf stretch on a wall", "30s", "Each side"], ["Quad stretch", "30s", "Each side"]],
   },
   {
-    key: "mob-foam-roll", cat: "mobility", name: "Foam Roll Recovery", focus: "Recovery, Soreness", equipment: "Foam roller", gear: "home", impact: "low",
+    key: "mob-foam-roll", cat: "mobility", also: ["rehab"], name: "Foam Roll Recovery", focus: "Recovery, Soreness", equipment: "Foam roller", gear: "home", impact: "low",
     format: "Self-massage + stretch", fig: "3013", parts: ["Legs", "Back"],
     desc: "Roll slowly, pause on the tender spots for 20–30 s, breathe, then stretch. Helps sore muscles after hard days. Never roll on joints or the low back.",
     prep: [],
@@ -493,7 +493,7 @@ export const CATS: LibWorkout[] = [
     cool: [],
   },
   {
-    key: "mob-full-stretch", cat: "mobility", name: "Full Body Stretch", focus: "Flexibility, Every Major Muscle", equipment: "Mat", gear: "none", impact: "low",
+    key: "mob-full-stretch", cat: "mobility", also: ["rehab"], name: "Full Body Stretch", focus: "Flexibility, Every Major Muscle", equipment: "Mat", gear: "none", impact: "low",
     format: "Holds, 30 s", fig: "2368", parts: ["Full body"],
     desc: "Head to toe, every big muscle held 30 seconds (the trainer's rule for a stretch that lasts). Perfect after any workout.",
     prep: [BREATHE],
@@ -586,7 +586,7 @@ export const CATS: LibWorkout[] = [
     cool: RUN_COOL,
   },
   {
-    key: "track-plyo", cat: "running", name: "Plyometrics for Speed", focus: "Power, Elastic Speed", equipment: "Open space, Box or step (optional)", gear: "none", impact: "high",
+    key: "track-plyo", cat: "running", also: ["plyo"], name: "Plyometrics for Speed", focus: "Power, Elastic Speed", equipment: "Open space, Box or step (optional)", gear: "none", impact: "high",
     format: "Jumps", fig: "0685", parts: ["Legs", "Glutes"],
     desc: "Springy legs: pogo hops, jumps and bounds teach your feet to spend less time on the ground. Land soft; quality over quantity.",
     prep: [["Jog easy", "3min"], ["A-skips", "30s"], ["Bodyweight squat", 10], ["Ankle hops in place", "20s"]],

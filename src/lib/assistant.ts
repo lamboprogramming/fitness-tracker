@@ -297,6 +297,8 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   const context = {
     // What they want help with (everything optional, Dec 12). First, so it's never cut off.
     helpWith: helpList(d),
+    // Injuries & limits (owner, Dec 12): what to work around in every workout and swap.
+    limits: d.limits ?? [],
     name: d.profile?.firstName ?? "", level: ["beginner", "intermediate", "advanced"][d.profile?.level ?? 0], goals: d.profile?.goals ?? [],
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
     liveWorkout: targetOf(d) ? { ...workoutBrief(targetOf(d)!), sections: sectionsOf(targetOf(d)!) } : null,

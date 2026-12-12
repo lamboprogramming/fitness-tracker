@@ -17,7 +17,7 @@ const fits: Fit[] = ([0, 1, 2] as Level[]).flatMap((level) => [false, true].map(
 for (const f of fits) {
   for (const w of shelfList("quick", d, f)) ok(plan(w, f).minutes <= 20, `Quick hits: ${w.name} is ${plan(w, f).minutes} min at level ${f.level}${f.joints ? " joints" : ""}`);
   for (const w of shelfList("start", d, f)) ok(plan(w, { ...f, level: 0 }).minutes <= 25, `Start here: ${w.name} is ${plan(w, { ...f, level: 0 }).minutes} min`);
-  for (const w of shelfList("calm", d, f)) ok(["pilates", "yoga", "mobility"].includes(w.cat), `Calm shelf has ${w.name} (${w.cat})`);
+  for (const w of shelfList("calm", d, f)) ok(["pilates", "yoga", "mobility", "rehab"].includes(w.cat), `Calm shelf has ${w.name} (${w.cat})`);
 }
 for (const k of Object.keys(SHELVES) as ShelfKey[]) ok(!!SHELVES[k].title, `shelf ${k} has a title`);
 
@@ -99,6 +99,21 @@ ok(balanceText(STARTER.filter((e) => ["Arms", "Legs"].includes(e.body_part)).sli
   ok(e.weight === 184.2 && logsOf(e, "weight").length === 1, "weight: one number for the day, replaced when changed");
   setValue(e, "steps", 0);
   ok(e.steps === undefined, "steps: clearing removes today's number");
+}
+
+// Categories for every need (owner, Dec 12): each stands on its own; limits are respected.
+{
+  const { CATEGORIES } = require("../src/lib/content/library") as typeof import("../src/lib/content/library");
+  const { inCategory, todaysPick } = require("../src/lib/library") as typeof import("../src/lib/library");
+  const { workoutLoads, fitsMe } = require("../src/lib/limits") as typeof import("../src/lib/limits");
+  for (const c of CATEGORIES) ok(inCategory(c.key).length >= 5, `category ${c.key} has ${inCategory(c.key).length} workouts`);
+  for (const w of LIBRARY.filter((x) => x.cat === "seated")) ok(!workoutLoads(w).includes("seated") && w.seated === true, `seated workout ${w.key} is done sitting`);
+  for (const w of LIBRARY.filter((x) => !x.seated)) ok(workoutLoads(w).includes("seated"), `${w.key} is flagged as standing`);
+  const seatedUser = { ...d, limits: ["seated"] } as Data;
+  for (let i = 0; i < 20; i++) { const day = `2026-12-${String(i + 1).padStart(2, "0")}`; const w = todaysPick(seatedUser, day); ok(fitsMe(seatedUser, w), `seated pick ${w.key} on ${day}`); }
+  const kneeUser = { ...d, limits: ["knees", "impact"] } as Data;
+  for (let i = 0; i < 20; i++) { const day = `2026-11-${String(i + 1).padStart(2, "0")}`; const w = todaysPick(kneeUser, day); ok(fitsMe(kneeUser, w), `knee pick ${w.key} on ${day}`); }
+  ok(workoutLoads(LIBRARY.find((x) => x.key === "plyo-basics")!).includes("impact"), "plyo basics has jumping");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

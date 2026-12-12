@@ -12,7 +12,7 @@ export type Amount = number | string;
 export type LibItem = [move: Three<string>, amount: Three<Amount>, note?: string];
 export type LibBlock = { name: string; rounds: Three<number>; rest: number; items: LibItem[]; part?: "Chest" | "Back" | "Shoulders" | "Arms" | "Legs" | "Glutes" | "Core" | "Full body" | "HIIT" };
 
-export type CategoryKey = "hiit" | "strength" | "gym" | "running" | "cross" | "yoga" | "pilates" | "mobility";
+export type CategoryKey = "hiit" | "strength" | "gym" | "plyo" | "running" | "cross" | "yoga" | "pilates" | "mobility" | "rehab" | "seated";
 export type Gear = "none" | "home" | "gym";
 
 export type LibWorkout = {
@@ -29,6 +29,10 @@ export type LibWorkout = {
   prep: LibItem[];
   blocks: LibBlock[];
   cool: LibItem[];
+  /** Other categories it also fits (owner, Dec 12): one home, shown everywhere it makes sense. */
+  also?: CategoryKey[];
+  /** Done fully sitting, chair or wheelchair (Seated & Adaptive). */
+  seated?: boolean;
   /** Body parts it counts for on the body part pages, on top of what its moves work (owner, Dec 9: 10 per part). */
   parts?: ("Chest" | "Back" | "Shoulders" | "Arms" | "Legs" | "Glutes" | "Core" | "Full body")[];
 };
@@ -40,11 +44,14 @@ export const CATEGORIES: Category[] = [
   { key: "hiit", name: "HIIT", line: "Short, hard intervals. Big sweat, little time.", fig: "1160", from: "#ff6a3d", to: "#5a1606" },
   { key: "strength", name: "Strength", line: "Dumbbells, kettlebells, bands, dip bars or just you.", fig: "1760", from: "#7fae1f", to: "#1b2a05" },
   { key: "gym", name: "Gym", line: "Barbells, racks, cables and machines.", fig: "0043", from: "#8a4fd8", to: "#220b44" },
+  { key: "plyo", name: "Plyometrics", line: "Jumps, bounds and fast feet for power and speed.", fig: "0685", from: "#ffb020", to: "#4a2a00" },
   { key: "running", name: "Running", line: "First run to faster miles, plus runner's strength.", fig: "0685", from: "#2f8cff", to: "#06204a" },
   { key: "cross", name: "Cross-Training", line: "Boxing, kickboxing, athletic drills and engine work.", fig: "2612", from: "#e8364a", to: "#4a0710" },
   { key: "yoga", name: "Yoga", line: "Flows for strength, balance and calm.", fig: "2368", from: "#18b6a4", to: "#03332e" },
   { key: "pilates", name: "Pilates", line: "Core control, glutes and posture on the mat.", fig: "3544", from: "#e267b8", to: "#43103a" },
-  { key: "mobility", name: "Mobility & Recovery", line: "Loosen up, recover, and rebuild after an injury.", fig: "3013", from: "#f0a830", to: "#4a2c02" },
+  { key: "mobility", name: "Stretch & Mobility", line: "Loosen up, move better, feel less stiff.", fig: "3013", from: "#f0a830", to: "#4a2c02" },
+  { key: "rehab", name: "Rehab & Recovery", line: "Rest days and rebuilding after an injury.", fig: "3013", from: "#ff7a7a", to: "#4a0e0e" },
+  { key: "seated", name: "Seated & Adaptive", line: "Every move done sitting. Chair or wheelchair.", fig: "1760", from: "#5b8def", to: "#0d1f4a" },
 ];
 
 // Home versions of the ladders: dumbbells all the way up (the program ladders end on barbells and machines).
@@ -78,6 +85,7 @@ const SLOW = "Beginner: 4 s down, 2 s hold, 1 s up";
 import { CATS } from "./library-cats";
 import { REHAB } from "./library-rehab";
 import { MORE } from "./library-more";
+import { ADAPTIVE } from "./library-adaptive";
 
 export const LIBRARY: LibWorkout[] = [
   // ---------- HIIT: big effort, short time (zone 3) ----------
@@ -243,7 +251,7 @@ export const LIBRARY: LibWorkout[] = [
     cool: [["Cross-body shoulder stretch", "30s", "Each side"], ["Hip flexor stretch", "30s", "Each side"], BREATHE],
   },
   {
-    key: "cross-athletic", cat: "cross", name: "Athletic Conditioning", focus: "Power, Agility, Balance", equipment: "Box or step, Medicine ball (optional)", gear: "home", impact: "high",
+    key: "cross-athletic", cat: "cross", also: ["plyo"], name: "Athletic Conditioning", focus: "Power, Agility, Balance", equipment: "Box or step, Medicine ball (optional)", gear: "home", impact: "high",
     format: "Strength + power pairs", fig: "1160",
     desc: "Train like an athlete: balance and landing control first (beginner), repeated jumps next, then strength paired with fast power moves (advanced).",
     prep: [["Jumping jacks", "45s"], ["Walking lunge", 8, "Each side"], ["A-skips", "30s"], ["Inchworm", 4]],
@@ -292,7 +300,7 @@ export const LIBRARY: LibWorkout[] = [
     cool: [["@y5", "45s"], ["Child's pose", "60s"], ["Corpse pose", "2min"]],
   },
   {
-    key: "yoga-wind-down", cat: "yoga", name: "Wind-Down Stretch", focus: "Flexibility, Sleep, Stress", equipment: "Mat", gear: "none", impact: "low",
+    key: "yoga-wind-down", cat: "yoga", also: ["mobility", "rehab"], name: "Wind-Down Stretch", focus: "Flexibility, Sleep, Stress", equipment: "Mat", gear: "none", impact: "low",
     format: "Long holds", fig: "3013",
     desc: "Slow floor stretches held 30 s or more to let go of the day. Great before bed or after a hard training day.",
     prep: [BREATHE],
@@ -350,7 +358,7 @@ export const LIBRARY: LibWorkout[] = [
     cool: [["Child's pose", "60s"]],
   },
   {
-    key: "mob-recovery", cat: "mobility", name: "Recovery Day", focus: "Blood Flow, Recovery", equipment: "None", gear: "none", impact: "low",
+    key: "mob-recovery", cat: "rehab", name: "Recovery Day", focus: "Blood Flow, Recovery", equipment: "None", gear: "none", impact: "low",
     format: "Easy movement", fig: "0798",
     desc: "Easy zone 1 cardio and long stretches. Muscles grow while you rest; this helps them do it.",
     prep: [],
@@ -363,4 +371,5 @@ export const LIBRARY: LibWorkout[] = [
   ...MORE,
   ...CATS,
   ...REHAB,
+  ...ADAPTIVE,
 ];

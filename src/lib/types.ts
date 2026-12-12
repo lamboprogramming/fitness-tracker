@@ -12,12 +12,12 @@ export type Equipment = (typeof EQUIPMENT)[number];
 export const KINDS_OF_DAY = [
   "Leg day", "Push day", "Pull day", "Upper body", "Full body", "Arms", "Glutes", "Core",
   "HIIT", "Cardio", "Running", "Boxing", "Yoga", "Pilates",
-  "Stretch & mobility", "Rest & recovery", "Rehab",
+  "Stretch & mobility", "Rest & recovery", "Rehab", "Plyometrics", "Seated",
 ];
 /** Kinds of day that have ready-made workouts to start from (Builder shows a link). */
 export const KIND_TO_CATEGORY: Record<string, string> = {
   HIIT: "hiit", Cardio: "running", Running: "running", Boxing: "cross", Yoga: "yoga", Pilates: "pilates",
-  "Stretch & mobility": "mobility", "Rest & recovery": "mobility", Rehab: "mobility",
+  "Stretch & mobility": "mobility", "Rest & recovery": "rehab", Rehab: "rehab", Plyometrics: "plyo", Seated: "seated",
 };
 
 export type Exercise = {
@@ -260,6 +260,7 @@ export type Data = {
   giddOn?: boolean; // GIDD Trainer switched on (unset) or off (false): free, do-it-yourself mode
   helpWith?: ("food" | "water" | "photos" | "tips")[]; // what this person wants help with (everything optional, Dec 12); unset = all
   foodAvoid?: string[]; // foods I avoid (allergies, dislikes): GIDD's meal picks and plans leave them out
+  limits?: string[]; // injuries and limits (lib/limits.ts): knees, back, shoulders, wrists, ankles, impact, seated
   runs?: Run[]; // finished runs, outdoor (GPS route) or treadmill (owner, Dec 12)
   foodBank?: { name: string; portion: string; kcal: number; protein: number; cat: "Proteins" | "Carbs" | "Fats & Produce" }[]; // your own foods for the Journal food bank // daily water goal in oz (Fuel & Hydration card); unset = 100
 };
