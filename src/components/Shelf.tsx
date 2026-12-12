@@ -77,8 +77,8 @@ export function CategoryCard({ c }: { c: (typeof CATEGORIES)[number] }) {
   return (
     <Link href={`/workout/browse?c=${c.key}`} className="shelf-card">
       <span className="shelf-art" style={{ "--from": c.from, "--to": c.to } as CSSProperties}>
+        {/* Icon only (owner, Dec 12): the name sits under the card, so it isn't printed twice or over the icon. */}
         <span className="shelf-icon"><CategoryIcon k={c.key} size={72} /></span>
-        <span className="shelf-word sm">{c.name}</span>
       </span>
       <span className="shelf-name">{c.name}</span>
       <span className="shelf-sub">{c.line}</span>

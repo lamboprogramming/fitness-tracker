@@ -166,21 +166,24 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
 
 
       <section className="card ck-ex" aria-label={e.name}>
-        <div className="between" style={{ alignItems: "flex-start", gap: 8 }}>
+        {/* Room to breathe (owner, Dec 12): the label gets its own line with Swap; the small tools sit by the sets line. */}
+        <div className="between" style={{ alignItems: "center", gap: 10 }}>
           <span className="ck-head">{head}</span>
-          <span className="row" style={{ gap: 6 }}>
-            {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} className="ck-ic" />}
-            {!timer && <button className="ck-ic" onClick={() => setTimer(countDown(e.rest || 90, `Rest · ${e.name}`))} aria-label="Start a rest timer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg></button>}
-            <button className="ck-ic" aria-label="How to do it" aria-expanded={info} onClick={() => setInfo(!info)}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" strokeLinecap="round" /></svg>
-            </button>
             <button className="ck-swap" onClick={() => onSwap(e.uid)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 9h14l-3-3M20 15H6l3 3" /></svg>Swap
             </button>
-          </span>
         </div>
         <h2 className="ck-name-h">{e.name}</h2>
-        <span className="ck-scheme num">{scheme}{lastSet ? ` · Last: ${lastSet.weight ? `${lastSet.weight} lb × ` : ""}${lastSet.target}${timed ? "s" : ""}` : ""}</span>
+        <div className="between" style={{ alignItems: "center", gap: 10 }}>
+          <span className="ck-scheme num">{scheme}{lastSet ? ` · Last: ${lastSet.weight ? `${lastSet.weight} lb × ` : ""}${lastSet.target}${timed ? "s" : ""}` : ""}</span>
+          <span className="row" style={{ gap: 6, flex: "none" }}>
+              {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} className="ck-ic" />}
+              {!timer && <button className="ck-ic" onClick={() => setTimer(countDown(e.rest || 90, `Rest · ${e.name}`))} aria-label="Start a rest timer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg></button>}
+              <button className="ck-ic" aria-label="How to do it" aria-expanded={info} onClick={() => setInfo(!info)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" strokeLinecap="round" /></svg>
+              </button>
+          </span>
+        </div>
         {info && <span className="small muted">{e.exerciseId.startsWith("move:") ? "Move from a ready-made workout." : <Link className="link" href={howtoHref(e.name, e.exerciseId)}>See how to do it ›</Link>}</span>}
 
         <div className="ck-sets">

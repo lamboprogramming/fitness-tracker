@@ -63,7 +63,7 @@ export function Assistant({ d }: { d: Data; fab?: boolean }) {
       {/* GIDD lives at the top only (owner, Dec 12: "top header only"). Pages with the app header already have his
           button; every other page (details, builders) gets the same button pinned top right. Mid-workout, it sits in
           the workout's own top bar. */}
-      {path !== "/welcome" && giddOn(d) && <button className="hdr-git gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask GIDD, your trainer" aria-haspopup="dialog"><Sparkle size={17} /><b>GIDD</b></button>}
+      {path !== "/welcome" && path !== "/gidd" && giddOn(d) && <button className="hdr-git gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask GIDD, your trainer" aria-haspopup="dialog"><Sparkle size={17} /><b>GIDD</b></button>}
       {open && <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} />}
     </>
   );

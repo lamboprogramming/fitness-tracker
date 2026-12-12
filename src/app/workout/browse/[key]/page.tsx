@@ -6,6 +6,7 @@ import { clashLine, clashes, insteadFor } from "@/lib/limits";
 // (Prep, the circuits with their rounds, Cooldown). Three chips fit it to you: Level (+ easy on joints), Time, Place.
 // Any move can be swapped before you start (⇄).
 import Link from "next/link";
+import { CategoryIcon } from "@/components/CategoryIcons";
 import { placeSummary } from "@/lib/places";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -91,11 +92,11 @@ function Body({ d }: { d: Data }) {
   return (
     <>
       <div className="cat-card cat-hero" style={{ "--from": c.from, "--to": c.to, height: 150 } as React.CSSProperties}>
-        <span className="hero-word">{c.name}</span>
+        <span className="cat-emblem mid" aria-hidden><CategoryIcon k={w.cat} size={48} /></span>
       </div>
       <div className="float-top" style={{ right: 14, display: "flex", justifyContent: "space-between" }}>
         <BackButton />
-        <span style={{ background: "var(--surface)", borderRadius: "50%" }}><SaveButton d={d} k={`l:${w.key}`} name={w.name} /></span>
+        <span className="float-circle"><SaveButton d={d} k={`l:${w.key}`} name={w.name} /></span>
       </div>
 
       <div className="stack-sm">

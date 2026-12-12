@@ -73,7 +73,7 @@ function Body({ d }: { d: Data }) {
         </>
       ) : shelf ? (
         <div className="stack-sm" style={{ gap: 4 }}>
-          <div className="row" style={{ gap: 8 }}>
+          <div className="row pin-room" style={{ gap: 8 }}>
             <BackButton />
             <h1 className="title" style={{ fontSize: 24 }}>{shelf.title}</h1>
           </div>
