@@ -138,7 +138,7 @@ function Body({ d }: { d: Data }) {
             <li>Pick a weight you could lift 2 more times at the end of each set. When the last set feels easy, go up next time.</li>
             <li>Circuits: do each move once, back to back, then rest and repeat for the rounds shown.</li>
             <li>Sharp pain means stop. Burning muscles are fine; hurting joints are not. Turn on <b>Easy on joints</b> any time.</li>
-            <li>New to a move? Tap it during the workout to see the 3D how-to.</li>
+            <li>New to a move? Tap it during the workout for the how-to steps and a YouTube video.</li>
           </ul>
         )}
       </section>

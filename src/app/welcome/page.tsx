@@ -88,7 +88,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
                 <button key={b} className={body === b ? "on" : ""} aria-pressed={body === b} onClick={() => setBody(b)}>{b === "male" ? "Man's body" : "Woman's body"}</button>
               ))}
             </div>
-            <span className="small muted">The 3D figures and muscle maps match it. Change it any time in Profile.</span>
+            <span className="small muted">The muscle maps match it. Change it any time in Profile.</span>
           </div>
           <label className="field"><span className="label">Last name · optional</span>
             <input className="input" value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" /></label>

@@ -102,19 +102,26 @@ function Body({ d }: { d: Data }) {
         <BackButton />
         <div className="grow">
           <h1 className="title">Pick for me</h1>
-          <span className="small muted">Tell me what you want to work on. I&apos;ll pick balanced moves and put them in your workout, where you can change anything.</span>
+          <span className="small muted">Two taps: what and how long. Change anything after.</span>
         </div>
       </div>
 
       <section className="card">
-        <span className="card-title">1. What do you want to work on?</span>
-        <PickField label="Body parts" multi placeholder="Tap to pick one or more" value={a.parts} options={BODY_PARTS.map((p) => [p, p])} onChange={(v) => set({ parts: v as BodyPart[] })} />
-        <span className="small muted">Pick one or more. {a.parts.length === 1 && a.parts[0] !== "Full body" ? `I'll mix ${FOCUSES[a.parts[0]].join(", ").toLowerCase()}.` : ""}</span>
-        {a.parts.length === 1 && <Link className="link small" href={`/workout/browse?part=${encodeURIComponent(a.parts[0])}`}>Or see ready-made {a.parts[0].toLowerCase()} workouts ›</Link>}
+        <span className="card-title">What do you want to work on?</span>
+        <div className="pick-parts">
+          {BODY_PARTS.map((p) => chip(a.parts.includes(p), () => set({ parts: a.parts.includes(p) ? a.parts.filter((x) => x !== p) : [...a.parts, p] }), p, p))}
+        </div>
+        {a.parts.length === 1 && a.parts[0] !== "Full body" && <span className="small muted">I&apos;ll mix {FOCUSES[a.parts[0]].join(", ").toLowerCase()}.</span>}
       </section>
 
       <section className="card">
-        <span className="card-title">2. When?</span>
+        <span className="card-title">How long{a.span === "week" ? " each day" : ""}?</span>
+        <div className="chips">{[20, 30, 45, 60].map((m) => chip(a.mins === m, () => set({ mins: m, count: null }), `${m} min`, String(m)))}</div>
+      </section>
+      <details className="card more-opts">
+        <summary>More options <span className="small muted">· when, equipment, level, warm-up</span></summary>
+      <div className="stack-sm">
+        <span className="card-title">When?</span>
         <div className="chips">
           {Array.from({ length: 7 }, (_, i) => addDays(realToday, i)).map((k, i) => chip(a.span === "day" && day === k, () => { setDay(k); const next = { ...a, span: "day" as const }; setA(next); setPlan(buildPlan(next, k, monday)); setSaved(null); },
             i === 0 ? "Today" : i === 1 ? "Tomorrow" : shortDate(k).replace(/,.*$/, "") + " " + Number(k.slice(8)), k))}
@@ -131,11 +138,8 @@ function Body({ d }: { d: Data }) {
             </div>
           </>
         )}
-      </section>
-
-      <section className="card">
-        <span className="card-title">3. How long{a.span === "week" ? " each day" : ""}?</span>
-        <div className="chips">{[20, 30, 45, 60].map((m) => chip(a.mins === m, () => set({ mins: m, count: null }), `${m} min`, String(m)))}</div>
+      </div>
+      <div className="stack-sm">
         <div className="between">
           <span className="small">How many exercises{a.parts.length > 1 ? " in all" : ""}?</span>
           <div className="row" style={{ gap: 8, alignItems: "center" }}>
@@ -145,10 +149,9 @@ function Body({ d }: { d: Data }) {
           </div>
         </div>
         <span className="small muted">{a.count === null ? `${autoCount} fit in ${a.mins} min.` : <>You picked {count}. <button className="link small" onClick={() => set({ count: null })}>Use {autoCount} (fits {a.mins} min)</button></>}</span>
-      </section>
-
-      <section className="card">
-        <span className="card-title">4. Equipment</span>
+      </div>
+      <div className="stack-sm">
+        <span className="card-title">Equipment</span>
         <GearPicker items={a.place?.items ?? []} onChange={(items) => { const pl = gearPlace(items, usual.custom); set({ equipment: pl.equipment, place: pl }); setGearSaved(false); }} />
         {(() => {
           const cur = a.place?.items ?? [];
@@ -159,10 +162,10 @@ function Body({ d }: { d: Data }) {
             </button>
           );
         })()}
-      </section>
+      </div>
 
-      <section className="card">
-        <span className="card-title">5. Heaviest weight you&apos;d use?</span>
+      <div className="stack-sm">
+        <span className="card-title">Heaviest weight you&apos;d use?</span>
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
           <div className="step-row" style={{ width: 170 }}>
             <button aria-label="Less weight" onClick={() => set({ max: a.max === null ? null : a.max <= 5 ? null : a.max - 5 })}>−</button>
@@ -172,10 +175,10 @@ function Body({ d }: { d: Data }) {
           {a.max !== null && <button className="link small" onClick={() => set({ max: null })}>No limit</button>}
         </div>
         <span className="small muted">I won&apos;t suggest more than this.</span>
-      </section>
+      </div>
 
-      <section className="card">
-        <span className="card-title">6. What&apos;s it for?</span>
+      <div className="stack-sm">
+        <span className="card-title">What&apos;s it for?</span>
         <div className="stack-sm">
           {COACH_GOALS.map((g) => (
             <button key={g.key} style={card(a.goal === g.key)} aria-pressed={a.goal === g.key} onClick={() => set({ goal: g.key, count: null })}>
@@ -186,13 +189,15 @@ function Body({ d }: { d: Data }) {
         <div className="seg full" role="group" aria-label="Your level">
           {LEVEL_NAMES.map((n, i) => <button key={n} className={a.level === i ? "on" : ""} aria-pressed={a.level === i} onClick={() => set({ level: i as 0 | 1 | 2 })}>{n}</button>)}
         </div>
-      </section>
+      </div>
 
-      <section className="card">
-        <span className="card-title">7. Warm-up?</span>
+      <div className="stack-sm">
+        <span className="card-title">Warm-up?</span>
         <PickField label="Warm-up" multi emptyLabel="None" value={a.warmup} options={WARMUPS.map((x) => [x.name, x.name])} onChange={(v) => set({ warmup: v })} />
         <span className="small muted">{a.warmup.length ? a.warmup.map((n) => WARMUPS.find((x) => x.name === n)!.details).join(" · ") : "Skip it, or add one later on the workout screen."}</span>
-      </section>
+      </div>
+
+      </details>
 
       {!ready ? (
         <div className="panel small muted">Pick at least one body part above and your {a.span === "day" ? "workout" : "week"} builds here.</div>
@@ -206,7 +211,10 @@ function Body({ d }: { d: Data }) {
           {plan.map((p, i) => <DayCard key={p.date + i} p={p} a={a} week={a.span === "week"} onChange={(fn) => editDay(i, fn)} />)}
 
           {a.span === "day" ? (
-            <button className="btn primary block big" onClick={useMoves} disabled={!plan[0]?.items.length}>Use these moves →</button>
+            <>
+              <button className="btn primary block big" onClick={putOnCalendar} disabled={!plan[0]?.items.length}>Go to this workout</button>
+              <button className="btn block" onClick={useMoves} disabled={!plan[0]?.items.length}>Change the moves first</button>
+            </>
           ) : (
             <>
               <button className="btn primary block" onClick={putOnCalendar} disabled={!!saved}>{saved ?? "Put my week on the calendar"}</button>

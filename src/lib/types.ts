@@ -218,7 +218,8 @@ export type Data = {
   picks: string[]; // exercises picked in the library, waiting for the builder (the workout queue, lib/queue.ts)
   queueRounds?: Record<string, number>;
   /** The one workout being built (owner, Dec 10: one builder). Kept between visits, so + anywhere adds to it. */
-  foodGoal?: { kcal?: number; protein?: number }; // daily food goal (owner, Dec 10)
+  foodGoal?: FoodGoal; // daily food goal (owner, Dec 10; macros and aim Dec 12)
+  recentFoods?: SavedFood[]; // foods you've logged from search or scan, newest first (Food tab)
   draft?: Draft; // queue: sets for every move of a body part ("⟳ 3x" on its card); unset = 3
   mapBody?: "male" | "female"; // muscle map shape (3.3), remembered
   routines: Record<string, Routine>;
@@ -253,7 +254,12 @@ export type Data = {
 
 /** A plan built for someone else (Master UI, Dec 12): a workout and a meal plan fitted to them, shared as a
  * Guided Answers link (/guided#…) that shows exact weights, reps and food portions. */
-export type MealPlan = { createdAt: number; days: number; meals: { label: string; items: string; kcal: number; protein: number }[]; shopping: { aisle: string; items: string[] }[] };
+export type FoodGoal = { kcal?: number; protein?: number; carbs?: number; fat?: number; aim?: "lose" | "maintain" | "gain"; rate?: number; auto?: boolean };
+/** A food with its numbers for one serving (search, scan, or typed). */
+export type SavedFood = { name: string; brand?: string; serving: string; kcal: number; protein: number; carbs: number; fat: number; code?: string };
+export type PlanMeal = { label: string; items: string; kcal: number; protein: number; carbs?: number; fat?: number };
+/** A meal plan: one day of meals you repeat for `days` days. Built by you, or by the assistant and then edited. */
+export type MealPlan = { createdAt: number; days: number; name?: string; meals: PlanMeal[]; shopping: { aisle: string; items: string[] }[]; by?: "ai" | "me" };
 
 export type SentPlan = {
   id: string;

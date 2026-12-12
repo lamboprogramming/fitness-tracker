@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
-import { DailySummary, DateBar, FoodBank, MealDiary, Timeline, VoiceLog } from "@/components/JournalFuel";
+import { DailySummary, DateBar, FoodLink, Timeline, VoiceLog } from "@/components/JournalFuel";
 import { DayLog, type LogKind } from "@/components/DayLog";
 import { shortDate, todayKey } from "@/lib/dates";
 import { FEELINGS, MOODS, hasContent, workoutLength } from "@/lib/journal";
@@ -60,8 +60,7 @@ function Entry({ d, date }: { d: Data; date: string }) {
       <DateBar date={date} />
       <DailySummary d={d} date={date} />
       <VoiceLog d={d} date={date} />
-      <MealDiary d={d} date={date} />
-      <FoodBank d={d} date={date} />
+      <FoodLink d={d} date={date} />
       <Timeline d={d} date={date} />
       {workouts.map((w) => (
         <Link key={w.id} href={`/day/${w.id}`} className="card journal">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { BackButton, Screen } from "@/components/Chrome";
-import { ExerciseDemo, ExerciseThumb } from "@/components/ExerciseFigure";
+import { ExerciseThumb } from "@/components/ExerciseFigure";
 import { BookmarkIcon } from "@/components/LibraryCards";
 import { clock, shortDate } from "@/lib/dates";
 import { update } from "@/lib/store";
@@ -59,8 +59,7 @@ function Body({ d }: { d: Data }) {
         </button>
       </div>
 
-      <ExerciseDemo id={e.id} name={e.name} equipment={e.equipment} bodyPart={e.body_part} />
-      <a className="btn block" href={videoUrl(e.name)} target="_blank" rel="noopener noreferrer">▶ Watch a video on YouTube</a>
+      <a className="btn primary block big" href={videoUrl(e.name)} target="_blank" rel="noopener noreferrer">▶ Watch a video on YouTube</a>
 
       {mainMuscle(e) || helperMuscles(e).length ? (
         <MuscleMap main={mainMuscle(e)} helpers={helperMuscles(e)} equipment={e.equipment} body={d.mapBody ?? "male"} />

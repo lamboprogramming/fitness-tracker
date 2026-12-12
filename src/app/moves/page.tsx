@@ -1,15 +1,12 @@
 "use client";
 
 // How to do a named move (owner, Dec 9): the moves in workouts that aren't in the exercise library (yoga, Pilates,
-// stretches, drills, cardio). Steps, where to feel it, a mistake to avoid, a 3D figure when one fits, and a video.
+// stretches, drills, cardio). Steps, where to feel it, a mistake to avoid, and a YouTube video.
 // /moves?name=Tree%20pose%2C%20toe%20down
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
-import { ExerciseDemo } from "@/components/ExerciseFigure";
 import { howtoFor, videoUrl } from "@/lib/content/howto";
-import { figureKind } from "@/lib/figure3d";
-import { matchExercise } from "@/lib/moves";
 
 export default function MovePage() {
   return (
@@ -22,10 +19,6 @@ export default function MovePage() {
 function Body() {
   const name = useSearchParams().get("name") ?? "";
   const h = howtoFor(name);
-  const id = matchExercise(h?.name ?? name).id;
-  const ownId = matchExercise(name).id;
-  const figId = figureKind(ownId) ? ownId : figureKind(id) ? id : null;
-  const kind = figId ? figureKind(figId) : null;
 
   return (
     <>
@@ -38,12 +31,6 @@ function Body() {
         </div>
       </div>
 
-      {figId && (
-        <>
-          <ExerciseDemo id={figId} name={name} />
-          {kind === "close" && <span className="small faint" style={{ marginTop: -6 }}>Closest movement shown; the steps and video show the exact move.</span>}
-        </>
-      )}
 
       <a className="btn primary block big" href={videoUrl(name, h)} target="_blank" rel="noopener noreferrer">▶ Watch a video on YouTube</a>
 

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useData } from "@/lib/store";
 import type { Data, Workout } from "@/lib/types";
 import { elapsedSeconds } from "@/lib/workouts";
-import { ChartIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
+import { ChartIcon, ForkIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
 import { Assistant } from "./Assistant";
 import { MiniPlayer } from "./MiniPlayer";
 import { todayKey } from "@/lib/dates";
@@ -47,6 +47,7 @@ export function TabBar({ d }: { d: Data }) {
         <span className="train-ic">{t.w ? <><span className="live-dot" aria-hidden /><LiveClock w={t.w} /></> : <PlayIcon size={22} />}</span>
         <span className="train-label">{t.w ? (t.w.status === "paused" ? "Paused" : "Live") : t.label}</span>
       </Link>
+      {tab("/food", "Food", ForkIcon, path.startsWith("/food"))}
       {tab("/progress", "Progress", ChartIcon, PROGRESS.some((p) => path.startsWith(p)))}
     </nav>
   );

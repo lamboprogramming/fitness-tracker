@@ -3,6 +3,7 @@
 // Journal & Fuel (Master UI, Dec 12): the date bar shared with Home (‹ Thu, Dec 10 | Fri, Dec 11 (Today) ›), the
 // daily summary, hands-free voice & text entry (spoken meals, weigh-ins and soreness notes become timeline cards),
 // every entry editable and deletable, and a food bank: tick foods, Log Meal.
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ask, saveLog, localAnswer, type ChatMsg } from "@/lib/assistant";
@@ -94,6 +95,19 @@ type Row = { kind: "meal" | "note"; uid: string; time: string; title: string; te
 /** Food diary (Dec 12, from the owner's reference apps): meals grouped Breakfast / Lunch / Dinner / Snacks with a
  * total each, every food a clean row with its photo (or a food picture), portion and calories; tap a row to edit it,
  * add a photo, or remove it. "Goal − Food = Left" on top when there's a calorie goal. */
+/** On the Journal: the day's food in one line, opening the Food tab (where meals are logged and planned). */
+export function FoodLink({ d, date }: { d: Data; date: string }) {
+  const ms = (d.journal[date]?.meals ?? []).filter((m) => m.text.trim());
+  const t = totals(ms);
+  return (
+    <Link href={`/food${date !== todayKey() ? `?date=${date}` : ""}`} className="card food-link">
+      <span className="dc-ic" aria-hidden>🍽️</span>
+      <span className="grow"><b>Food</b><span className="small muted" style={{ display: "block" }}>{ms.length ? `${ms.length} logged · ${t.kcal.toLocaleString()} cal · ${t.protein}g protein` : "Nothing logged yet"}</span></span>
+      <span className="sec-link">Open ›</span>
+    </Link>
+  );
+}
+
 export function MealDiary({ d, date }: { d: Data; date: string }) {
   const e = d.journal[date];
   const meals = (e?.meals ?? []).filter((m) => m.text.trim());
@@ -131,7 +145,7 @@ export function MealDiary({ d, date }: { d: Data; date: string }) {
   );
 }
 
-function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
+export function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(false);
   const file = useRef<HTMLInputElement>(null);

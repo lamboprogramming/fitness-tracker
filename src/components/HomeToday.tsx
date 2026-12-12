@@ -276,10 +276,13 @@ export function MealPlanCard({ d }: { d: Data }) {
   return (
     <section className="card plan-meals" aria-label="Your meal plan">
       <div className="between">
-        <span className="sec-label">Your meal plan · {p.days} days</span>
+        <span className="sec-label">{p.name || "Your meal plan"} · {p.days} days</span>
+        <span className="row" style={{ gap: 12 }}>
+        {!sure && <Link className="link small" href="/food/plan">Edit</Link>}
         {sure
           ? <span className="row" style={{ gap: 6 }}><button className="btn tiny" onClick={() => setSure(false)}>Keep</button><button className="btn tiny danger" onClick={() => update((x) => { delete x.mealPlan; })}>Remove</button></span>
           : <button className="link small" onClick={() => setSure(true)}>Remove</button>}
+        </span>
       </div>
       <span className="small muted num">A day on the plan: {kcal.toLocaleString()} kcal · {protein}g protein</span>
       <div className="pm-list">
