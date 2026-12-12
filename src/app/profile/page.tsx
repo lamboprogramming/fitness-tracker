@@ -1,10 +1,13 @@
 "use client";
 
+import { startFullTour } from "@/components/Tour";
+
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
+import { ModeToggle } from "@/components/Brand";
 import { api } from "@/lib/api";
 import { badges, streaks } from "@/lib/achievements";
 import { removeLogin, signOut, useAccount } from "@/lib/account";
@@ -100,7 +103,14 @@ function Profile({ d }: { d: Data }) {
 
   return (
     <>
-      <div className="head"><BackButton /><h1 className="title grow">Profile</h1></div>
+      <div className="head"><BackButton href="/you#more" label="Back to You" /><h1 className="title grow">Settings</h1></div>
+
+      {/* Look (Dec 12): Light / Gym Dark and the app colour, here in Settings with everything else. */}
+      <section className="card stack-sm">
+        <span className="sec-label">Look</span>
+        <ModeToggle d={d} wide />
+        <Link href="/theme" className="set-link"><span className="grow"><b style={{ display: "block" }}>App colour</b><span className="small muted">The colour the whole app uses</span></span><span aria-hidden>›</span></Link>
+      </section>
 
       {/* 1. Who you are */}
       <section className="card" style={{ alignItems: "center", textAlign: "center" }}>
@@ -176,9 +186,17 @@ function Profile({ d }: { d: Data }) {
         <div className="field">
           <span style={{ fontWeight: 600 }}>My level</span>
           <div className="seg" style={{ alignSelf: "flex-start" }}>
-            {LEVELS.map((l, i) => <button key={l} className={p.level === i ? "on" : ""} onClick={() => setProfile((x) => { x.level = i as 0 | 1 | 2; })}>{l}</button>)}
+            {LEVELS.map((l, i) => <button key={l} className={p.level === i ? "on" : ""} onClick={() => { setProfile((x) => { x.level = i as 0 | 1 | 2; }); update((x) => { x.track = (["new", "some", "exp"] as const)[i]; }); }}>{l}</button>)}
           </div>
-          <span className="small muted">Used for suggestions and starting weights.</span>
+          <span className="small muted">Sets the workouts you see, Gid&apos;s suggestions and starting weights.</span>
+        </div>
+        <div className="between">
+          <span><b>Help Gid learn</b><span className="small muted" style={{ display: "block" }}>Shares anonymous patterns, like &ldquo;a beginner kept a 3-day plan for 6 weeks&rdquo;, so Gid gets better for everyone. Never your name, weight, notes or anything that points to you. Nobody else ever sees your details.</span></span>
+          <button role="switch" aria-checked={d.shareLearning !== false} aria-label="Help Gid learn" className={`switch ${d.shareLearning !== false ? "on" : ""}`} onClick={() => update((x) => { x.shareLearning = x.shareLearning === false; })}><i /></button>
+        </div>
+        <div className="between">
+          <span><b>Take the tour</b><span className="small muted" style={{ display: "block" }}>Gid walks you through every page: what&apos;s there and how to use it.</span></span>
+          <button className="btn small" onClick={() => startFullTour((h) => router.push(h))}>Start</button>
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Units</span>

@@ -3,6 +3,9 @@
 // Progress, Master UI (Dec 12): the 12-week program timeline (Month 1 Foundation → Month 2 Overload → Month 3 Peak)
 // and one row of unified metrics: weight trend, nutrition adherence and lift progression, all from what's logged.
 import Link from "next/link";
+import { useState } from "react";
+import { XIcon } from "@/components/Icons";
+import { STATUS_TEXT } from "@/lib/workouts";
 import { addDays, fromKey, shortDate, todayKey } from "@/lib/dates";
 import { totals } from "@/lib/food";
 import { weighIns } from "@/lib/journal";
@@ -11,9 +14,15 @@ import { update } from "@/lib/store";
 import type { Data } from "@/lib/types";
 
 const PHASES = [
-  { name: "Foundation", weeks: [1, 4], what: "Learn the moves, find your weights, 3 days a week." },
-  { name: "Overload", weeks: [5, 8], what: "Add 5 lb or a rep each week. Push the last set." },
-  { name: "Peak", weeks: [9, 12], what: "Heavier, fewer reps. Test your best lifts in week 12." },
+  { name: "Foundation", weeks: [1, 4], what: "Learn the moves, find your weights, 3 days a week.",
+    why: "Your muscles, tendons and nerves need a few weeks to learn each move. Good form now is what lets you add weight safely later. Leave 2–3 reps in the tank every set.",
+    how: ["3 workouts a week, a rest day between", "Pick weights you could lift 2–3 more times", "Write down what you used: next month starts from there"] },
+  { name: "Overload", weeks: [5, 8], what: "Add 5 lb or a rep each week. Push the last set.",
+    why: "Muscle and strength grow when you ask for a little more than last time. Small, steady jumps (5 lb or one rep) add up without getting hurt.",
+    how: ["Same moves as month 1, so progress is easy to see", "Add 5 lb or 1 rep when every set felt solid", "The last set should be hard, with clean form"] },
+  { name: "Peak", weeks: [9, 12], what: "Heavier, fewer reps. Test your best lifts in week 12.",
+    why: "Heavier sets with fewer reps teach your body to use the muscle you built. Week 12 shows you how far you came since week 1.",
+    how: ["Fewer reps (4–6), heavier weight, longer rests", "Keep 1 rep in the tank until week 12", "Week 12: test your best and compare with week 1"] },
 ] as const;
 
 const daysBetween = (a: string, b: string) => Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86400000);
@@ -38,6 +47,10 @@ export function ProgramTimeline({ d }: { d: Data }) {
   const done = new Set(Object.values(d.workouts).filter((w) => w.status === "completed").map((w) => w.date));
   const weekDone = (n: number) => { let c = 0; for (let i = 0; i < 7; i++) if (done.has(addDays(start, (n - 1) * 7 + i))) c++; return c; };
   const restart = () => update((x) => { x.programStart = today; });
+  // Tap to explore (owner, Dec 12): every week dot and month opens what it is, why, and its workouts.
+  const [open, setOpen] = useState<{ week: number } | { phase: number } | null>(null);
+  const phaseOf = (n: number) => PHASES.findIndex((p) => n >= p.weeks[0] && n <= p.weeks[1]);
+  const weekWorkouts = (n: number) => Object.values(d.workouts).filter((w) => w.date >= addDays(start, (n - 1) * 7) && w.date <= addDays(start, (n - 1) * 7 + 6)).sort((a, b) => (a.date < b.date ? -1 : 1));
   return (
     <section className="card program-card">
       <div className="between">
@@ -45,25 +58,58 @@ export function ProgramTimeline({ d }: { d: Data }) {
         <span className="small muted">Started {shortDate(start)}</span>
       </div>
       <b className="program-head">{over ? "12 weeks done 🎉" : <>Week {week} of 12 · <span className="accent">{PHASES[phase].name}</span></>}</b>
-      <div className="program-weeks" role="img" aria-label={`Week ${week} of 12`}>
+      <div className="program-weeks" role="group" aria-label={`Week ${week} of 12. Tap a week to open it`}>
         {Array.from({ length: 12 }, (_, i) => {
           const n = i + 1, c = weekDone(n);
-          return <span key={n} className={`pw ${n < week || over ? "past" : n === week ? "now" : ""} ${c >= 3 ? "full" : c > 0 ? "some" : ""}`} title={`Week ${n}: ${c} workouts`} />;
+          return <button key={n} className={`pw ${n < week || over ? "past" : n === week ? "now" : ""} ${c >= 3 ? "full" : c > 0 ? "some" : ""}`} aria-label={`Week ${n}: ${c} workouts`} onClick={() => setOpen({ week: n })} />;
         })}
       </div>
       <div className="program-phases">
         {PHASES.map((p, i) => (
-          <div key={p.name} className={`pp ${i === phase && !over ? "on" : ""}`}>
+          <button key={p.name} className={`pp ${i === phase && !over ? "on" : ""}`} onClick={() => setOpen({ phase: i })}>
             <span className="label">Month {i + 1}</span>
             <b>{p.name}</b>
-            <span className="small muted">{p.what}</span>
-          </div>
+          </button>
         ))}
       </div>
       <div className="between">
         <span className="small muted">{weekDone(week)} of 3 workouts this week</span>
         <button className="sec-link" style={{ background: "none", border: 0, padding: 0 }} onClick={restart}>{over ? "Start a new 12 weeks" : "Restart at week 1"}</button>
       </div>
+      {open && (() => {
+        const pi = "phase" in open ? open.phase : phaseOf(open.week);
+        const ph = PHASES[pi];
+        const weeks = "week" in open ? [open.week] : Array.from({ length: 4 }, (_, k) => ph.weeks[0] + k);
+        return (
+          <div className="sheet-back" onClick={() => setOpen(null)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label={"week" in open ? `Week ${open.week}` : ph.name} onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <div className="stack-sm" style={{ gap: 2 }}>
+                  <span className="label accent">Month {pi + 1} · {ph.name}</span>
+                  <h2 className="h2" style={{ margin: 0 }}>{"week" in open ? `Week ${open.week}${open.week === week && !over ? " · this week" : ""}` : `Weeks ${ph.weeks[0]}–${ph.weeks[1]}`}</h2>
+                </div>
+                <button className="icon-btn sm" aria-label="Close" onClick={() => setOpen(null)}><XIcon size={18} /></button>
+              </div>
+              <p style={{ margin: 0, lineHeight: 1.5 }}><b>Why: </b>{ph.why}</p>
+              <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>{ph.how.map((h) => <li key={h}>{h}</li>)}</ul>
+              {weeks.map((n) => {
+                const ws = weekWorkouts(n);
+                return (
+                  <div key={n} className="stack-sm" style={{ gap: 0 }}>
+                    {"phase" in open && <button className="between pt-week" onClick={() => setOpen({ week: n })}><b>Week {n}</b><span className="small muted">{weekDone(n)} of 3 done ›</span></button>}
+                    {"week" in open && (ws.length
+                      ? ws.map((w) => (
+                        <Link key={w.id} href={`/workout/${w.id}`} className="between pt-row" onClick={() => setOpen(null)}>
+                          <span className="grow"><b>{w.name}</b><span className="small muted" style={{ display: "block" }}>{shortDate(w.date)} · {STATUS_TEXT[w.status]}</span></span><span className="muted">›</span>
+                        </Link>))
+                      : <span className="small muted">No workouts {n < week ? "that week" : "planned yet"}. <Link className="link" href="/workout" onClick={() => setOpen(null)}>Pick one ›</Link></span>)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 }

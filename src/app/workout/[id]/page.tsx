@@ -30,7 +30,7 @@ import { defaultFit, libWorkout, placeOf, switchOptions, toWorkout } from "@/lib
 import { suggestWeight } from "@/lib/swap";
 import { JoinBlock, PartnerSets } from "@/components/workout/Together";
 import { newPartner } from "@/lib/together";
-import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, type Timer } from "@/components/workout/timer";
+import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useSharedTimer } from "@/components/workout/timer";
 import { clock, duration, labelDate, shortDate, todayKey } from "@/lib/dates";
 import { countRoutineUse } from "@/lib/routines";
 import { uid, update } from "@/lib/store";
@@ -61,7 +61,7 @@ function WorkoutView({ d }: { d: Data }) {
   const [confirm, setConfirm] = useState<null | "delete" | "incomplete" | "finish">(null);
   const [shared, setShared] = useState("");
   const [wrapOpen, setWrapOpen] = useState(false);
-  const [timer, setTimer] = useState<Timer | null>(null);
+  const [timer, setTimer] = useSharedTimer(id);
   const [timerPanel, setTimerPanel] = useState(false);
   const [panelMode, setPanelMode] = useState<"down" | "up">("down");
   const [preset, setPreset] = useState(90);
@@ -182,7 +182,8 @@ function WorkoutView({ d }: { d: Data }) {
           const next = nextAfter(euid, idx, x);
           // Supersets: rest after the last exercise of the pair, not between them.
           const partnerPending = e.superset && b.exercises.some((o) => o.uid !== e.uid && o.superset === e.superset && o.sets[idx] && !o.sets[idx].done);
-          if (next && e.rest > 0 && !partnerPending) restFor = { secs: e.rest, next };
+          const secs = e.sets[idx].rest ?? e.rest;
+          if (next && secs > 0 && !partnerPending) restFor = { secs, next };
         }
       }
     });
@@ -338,6 +339,8 @@ function WorkoutView({ d }: { d: Data }) {
           </span>
           <h1 className="title" style={{ fontSize: 24 }}>{w.name}</h1>
         </div>
+        {/* Music (owner, Dec 12): a small circle up top, always in reach mid-workout. */}
+        {(status === "in_progress" || status === "paused") && <MusicButton d={d} className="music-btn top" />}
       </div>
 
       {(status === "in_progress" || status === "paused") && listView && (
@@ -675,7 +678,6 @@ function WorkoutView({ d }: { d: Data }) {
         ) : w.status === "in_progress" || w.status === "paused" ? (
           <div className="row" style={{ gap: 10 }}>
             <button className="btn primary block grow" onClick={() => (doneSets >= total ? finish() : setConfirm("finish"))}>Finish workout</button>
-            <MusicButton d={d} />
           </div>
         ) : w.status === "completed" ? (
           <div className="row">

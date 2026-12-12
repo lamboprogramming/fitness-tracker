@@ -7,17 +7,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buildChatPlan, planWorkout } from "@/lib/assistant";
-import { dayName } from "@/lib/coach";
+import { mealCatOf, saveLog } from "@/lib/assistant";
 import { addDays, duration, shortDate, todayKey, nowHM } from "@/lib/dates";
 import { totals } from "@/lib/food";
 import { shortenWorkout } from "@/lib/improvise";
 import { MOODS, blankEntry } from "@/lib/journal";
 import { materialize, occurrences } from "@/lib/routines";
 import { uid, update } from "@/lib/store";
-import type { BodyPart, Data, Workout } from "@/lib/types";
+import type { Data, Workout } from "@/lib/types";
 import { elapsedSeconds, estimateSeconds, workoutsOn } from "@/lib/workouts";
-import { nextParts } from "./HomeCards";
 import { LogSheetModal, waterOz, hm } from "./DayLog";
 import { latestWeight, setWeight } from "./ProfileSheet";
 import { AddToDay } from "./AddToDay";
@@ -89,22 +87,8 @@ export function TodayHero({ d }: { d: Data }) {
       </section>
     );
   }
-  // Nothing on today: a prescribed pick so a beginner always has an answer (from what was trained last).
-  const pick = nextParts(d);
-  const name = pick.parts.length === 1 && pick.parts[0] === "Full body" ? "Full Body" : dayName(pick.parts as BodyPart[]);
-  return (
-    <section className="hero-card" aria-label="Today's workout">
-      <div className="between" style={{ alignItems: "flex-start" }}><span className="hero-label">Today&apos;s pick</span>{xBtn}</div>
-      <h2 className="hero-title">{name}</h2>
-      <span className="hero-tags">{pick.parts.join(" · ")} · ~{express ? 25 : 45} min</span>
-      <button className="hero-cta" onClick={() => {
-        const w = planWorkout(d, buildChatPlan(d, { name, parts: pick.parts as BodyPart[], minutes: express ? 25 : 45, goal: "muscle" }, 0), "in_progress");
-        update((x) => { x.workouts[w.id] = w; });
-        router.push(`/workout/${w.id}`);
-      }}><PlayIcon size={18} /> Start Workout</button>
-      <Link className="hero-switch" href="/train">Something else ›</Link>
-    </section>
-  );
+  // Nothing on today: no card (owner, Dec 12: "get rid of today's pick"). Gid's card up top covers what to do.
+  return null;
 }
 
 function Bar({ pct, color, track }: { pct: number; color: string; track?: string }) {
@@ -153,7 +137,7 @@ export function FuelCard({ d, date = todayKey() }: { d: Data; date?: string }) {
 }
 
 /** Weigh-in with ±0.2 steppers, and Journal / 12-week progress. */
-export function WeighStrip({ d }: { d: Data }) {
+export function WeighStrip({ d, href = "/progress", label = "View 12-Wk Progress ›" }: { d: Data; href?: string; label?: string }) {
   const today = todayKey();
   const lb = d.journal[today]?.weight ?? latestWeight(d);
   return (
@@ -161,7 +145,7 @@ export function WeighStrip({ d }: { d: Data }) {
       <button className="step-btn" aria-label="0.2 lb less" onClick={() => setWeight((lb ?? 160) - 0.2)}>−</button>
       <span className="weigh-val"><span className="label">Weigh-in</span><b className="num">{lb ? `${lb.toFixed(1)} lb` : "—"}</b></span>
       <button className="step-btn" aria-label="0.2 lb more" onClick={() => setWeight((lb ?? 160) + 0.2)}>+</button>
-      <Link className="sec-link grow" style={{ textAlign: "right" }} href="/progress">View 12-Wk Progress ›</Link>
+      <Link className="sec-link grow" style={{ textAlign: "right" }} href={href}>{label}</Link>
     </section>
   );
 }
@@ -262,3 +246,61 @@ export function FutureDay({ d, date, onToday }: { d: Data; date: string; onToday
     </>
   );
 }
+
+/** This week's meal plan (Dec 12, owner: "if they have a meal plan… I want that on the screen displayed nicely"):
+ * each meal with its numbers and a one-tap Log, the shopping list folded away, ⋯ to remove the plan. */
+export function MealPlanCard({ d }: { d: Data }) {
+  const p = d.mealPlan;
+  const [shop, setShop] = useState(false);
+  const [sure, setSure] = useState(false);
+  if (!p || !p.meals.length) return null;
+  const today = d.journal[todayKey()];
+  const logged = (items: string) => !!today?.meals.some((m) => m.text === items);
+  const kcal = p.meals.reduce((a, m) => a + m.kcal, 0), protein = p.meals.reduce((a, m) => a + m.protein, 0);
+  return (
+    <section className="card plan-meals" aria-label="Your meal plan">
+      <div className="between">
+        <span className="sec-label">{p.name || "Your meal plan"} · {p.days} days</span>
+        <span className="row" style={{ gap: 12 }}>
+        {!sure && <Link className="link small" href="/food/plan">Edit</Link>}
+        {sure
+          ? <span className="row" style={{ gap: 6 }}><button className="btn tiny" onClick={() => setSure(false)}>Keep</button><button className="btn tiny danger" onClick={() => update((x) => { delete x.mealPlan; })}>Remove</button></span>
+          : <button className="link small" onClick={() => setSure(true)}>Remove</button>}
+        </span>
+      </div>
+      <span className="small muted num">A day on the plan: {kcal.toLocaleString()} kcal · {protein}g protein</span>
+      <div className="pm-list">
+        {p.meals.map((m, i) => {
+          const done = logged(m.items);
+          return (
+            <div key={i} className="pm-row">
+              <span className="pm-ic" aria-hidden>{foodEmoji(`${m.label} ${m.items}`)}</span>
+              <span className="grow" style={{ minWidth: 0 }}>
+                <span className="label">{m.label}</span>
+                <b className="pm-items">{m.items}</b>
+                <span className="small muted num">{m.kcal} kcal · {m.protein}g P</span>
+              </span>
+              <button className={`btn tiny ${done ? "" : "primary"}`} disabled={done} onClick={() => saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" })}>{done ? "Logged ✓" : "Log"}</button>
+            </div>
+          );
+        })}
+      </div>
+      {p.shopping.length > 0 && (
+        <>
+          <button className="link small" style={{ alignSelf: "flex-start" }} aria-expanded={shop} onClick={() => setShop(!shop)}>{shop ? "Hide shopping list" : "Shopping list ›"}</button>
+          {shop && p.shopping.map((s) => <div key={s.aisle} className="small"><span className="label">{s.aisle}</span><div className="muted">{s.items.join(" · ")}</div></div>)}
+        </>
+      )}
+    </section>
+  );
+}
+
+const FOOD_EMOJI: [RegExp, string][] = [
+  [/egg/i, "🥚"], [/oat|porridge|cereal|granola/i, "🥣"], [/yog(h)?urt/i, "🥛"], [/shake|whey|smoothie|protein drink/i, "🥤"],
+  [/chicken|turkey/i, "🍗"], [/steak|beef|burger/i, "🥩"], [/salmon|tuna|fish|shrimp/i, "🐟"], [/rice|bowl/i, "🍚"],
+  [/pasta|noodle/i, "🍝"], [/salad|spinach|greens|broccoli|veg/i, "🥗"], [/avocado/i, "🥑"], [/banana/i, "🍌"],
+  [/apple/i, "🍎"], [/berr/i, "🫐"], [/bread|toast|sandwich|wrap|bagel/i, "🍞"], [/potato|fries/i, "🥔"],
+  [/coffee|latte/i, "☕"], [/water/i, "💧"], [/pizza/i, "🍕"], [/nut|almond|peanut/i, "🥜"], [/cheese/i, "🧀"],
+];
+/** A picture for a food when there's no photo: the first food it names. */
+export const foodEmoji = (text: string) => FOOD_EMOJI.find(([re]) => re.test(text))?.[1] ?? "🍽️";

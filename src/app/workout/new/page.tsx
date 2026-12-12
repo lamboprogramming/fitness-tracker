@@ -1,5 +1,6 @@
 "use client";
 
+import { openAssistant } from "@/components/Assistant";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { newPartner } from "@/lib/together";
@@ -188,7 +189,7 @@ function Builder({ d }: { d: Data }) {
 
   return (
     <>
-      <div className="head">
+      <div className="head build-head">
         <BackButton />
         <div className="grow stack-sm">
           <span className="label">{fromWorkout ? "REPEAT A DAY" : baseRoutine ? `FROM MY ROUTINE · ${baseRoutine.name.toUpperCase()}` : "BUILD A WORKOUT"}</span>
@@ -206,9 +207,9 @@ function Builder({ d }: { d: Data }) {
       {/* Three ways to fill it (owner, Dec 10): Pick for me, I'll pick, Start from. */}
       {nEx === 0 ? (
         <div className="fill-grid">
-          <Link className="fill-card hot" href={`/coach?into=draft&date=${date}`}>
-            <span className="fill-ic" aria-hidden>✦</span><b>Pick for me</b><span className="small">Tell me the body part and time. I&apos;ll pick balanced moves.</span>
-          </Link>
+          <button className="fill-card hot" onClick={() => openAssistant()}>
+            <span className="fill-ic" aria-hidden>✦</span><b>Ask Gid</b><span className="small">Tap the body part and time. Gid picks balanced moves.</span>
+          </button>
           <button className="fill-card" onClick={() => setPicking(true)}>
             <span className="fill-ic" aria-hidden>+</span><b>I&apos;ll pick</b><span className="small muted">Tick exercises by body part, or tap + on any exercise in Workouts.</span>
           </button>
@@ -220,7 +221,7 @@ function Builder({ d }: { d: Data }) {
         <>
           {/* Three tools as tiles (owner, Dec 10: cleaner, a little 3D when pressed). */}
           <div className="tool-row">
-            <Link className="tool-tile hot" href={`/coach?into=draft&date=${date}`}><span className="tool-ic" aria-hidden>✦</span><b>Pick for me</b></Link>
+            <button className="tool-tile hot" onClick={() => openAssistant()}><span className="tool-ic" aria-hidden>✦</span><b>Ask Gid</b></button>
             <button className="tool-tile" onClick={() => setPicking(true)}><span className="tool-ic" aria-hidden>+</span><b>Add moves</b></button>
             <button className="tool-tile" onClick={() => setFromSheet(true)}><span className="tool-ic" aria-hidden>↺</span><b>Start from…</b></button>
           </div>

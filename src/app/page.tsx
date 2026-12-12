@@ -1,13 +1,16 @@
 "use client";
 
+import { TourButton } from "@/components/Tour";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
-import { DayReceipt, FuelCard, FutureDay, TodayHero, WeighStrip } from "@/components/HomeToday";
-import { WhatsNew } from "@/components/WhatsNew";
-import { AlmostThere, FriendsToday, LearnCard } from "@/components/HomeCards";
+import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
+import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
+import { GidCoachCard } from "@/components/GidCoach";
+import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
 import { AddToDay } from "@/components/AddToDay";
@@ -40,6 +43,7 @@ function HomeBody({ d }: { d: Data }) {
   const all = sortedWorkouts(d);
 
   const [day, setDay] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   // Swipe the week (owner, Dec 10): left for next week, right for last week, as far as you like. ‹ › do the same.
   const [wk, setWk] = useState(0);
   const [slide, setSlide] = useState<"" | "next" | "prev">("");
@@ -56,20 +60,30 @@ function HomeBody({ d }: { d: Data }) {
     ...occurrences(d, addDays(today, 1), addDays(today, 7)).map((o) => ({ key: `${o.schedule.id}-${o.date}`, date: o.date, name: o.routine.name, look: lookOf(o.routine.blocks, o.routine.kind, o.routine.name), sub: "My routine", href: null, occ: o })),
   ].filter((c) => c.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date));
   const view = !day || day === today ? "today" : day < today ? "past" : "future";
+  const cards = homeCards(d);
+  // Home never looks empty (owner, Dec 12): with no plan yet, the goals card and a plan to try show even if you
+  // switched everything off.
+  const hasPlan = d.programs.some((r) => r.status === "active");
+  const bare = !cards.some((k) => ["week", "today", "fuel", "meals", "program", "weight", "runs", "journal", "records", "saved", "learn"].includes(k));
+  const show = (k: string) => (k === "goals" ? !hasPlan && (cards.includes(k) || bare) : cards.includes(k));
   return (
     <>
       <AppHeader d={d} />
 
       <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <h1 className="title" style={{ fontSize: 26 }}>{greeting()}{first ? `, ${first}` : ""}</h1>
+        <TourButton page="home" />
         {streak > 0 && (
           // Streak flame (owner, Dec 10): grows at 7, 14 and 30 days.
           <Link href="/achievements" className={`streak-flame s${streak >= 30 ? 3 : streak >= 14 ? 2 : streak >= 7 ? 1 : 0}`} aria-label={`${streak}-day streak`}><Gym name="flame" size={18} /><b className="num">{streak}</b></Link>
         )}
       </div>
 
+      {/* Gid calls the shots (owner, Dec 12): always first on Home, not an Edit Home switch. */}
+      {wk === 0 && !day && <GidCoachCard d={d} />}
+
       {/* Time-machine week (Master UI, Dec 12): tap a past day for its receipt, a future day for its plan. */}
-      <section className="card week-card" aria-label="Your week">
+      {show("week") && <section className="card week-card" aria-label="Your week">
         <div className="week-nav">
           <button className="week-arrow" aria-label="Last week" onClick={() => go(-1)}>‹</button>
           <span className="week-name" aria-live="polite">{weekName}{wk !== 0 && Math.abs(wk) === 1 ? <span className="muted"> · {range}</span> : null}</span>
@@ -96,22 +110,29 @@ function HomeBody({ d }: { d: Data }) {
             {coming.slice(0, 3).map((c) => <ComingRow key={c.key} c={c} />)}
           </div>
         )}
-      </section>
+      </section>}
       {adding && <AddToDay date={adding} onClose={() => setAdding(null)} />}
 
       {view === "today" && (
         <>
-          <TodayHero d={d} />
-          <FuelCard d={d} />
-          <WeighStrip d={d} />
-          <AlmostThere d={d} />
-          <WhatsNew d={d} />
-          <FriendsToday />
-          <LearnCard d={d} />
+          {show("today") && <TodayHero d={d} />}
+          {show("goals") && <GoalsCard />}
+          {show("try") && <TryPlanCard d={d} />}
+          {show("program") && <ProgramTimeline d={d} />}
+          {show("fuel") && <FuelCard d={d} />}
+          {show("meals") && <MealPlanCard d={d} />}
+          {show("weight") && <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />}
+          {show("runs") && <RunsCard d={d} />}
+          {show("journal") && <JournalCard d={d} today={today} />}
+          {show("records") && <RecordsCard d={d} />}
+          {show("saved") && <SavedCard d={d} />}
+          {show("learn") && <LearnCard />}
         </>
       )}
       {view === "past" && day && <DayReceipt d={d} date={day} onToday={() => go(0)} />}
       {view === "future" && day && <FutureDay d={d} date={day} onToday={() => go(0)} />}
+      <button className="btn ghost small edit-home" onClick={() => setEditing(true)}>✎ Edit Home</button>
+      {editing && <HomeEditSheet d={d} onClose={() => setEditing(false)} />}
     </>
   );
 }

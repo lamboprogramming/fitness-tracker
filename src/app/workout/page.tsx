@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,8 +11,9 @@ import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { QueueTray } from "@/components/QueueTray";
-import { ShelfFor } from "@/components/Shelf";
-import { FocusRow, QuickGrid, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
+import { PartShelfRow, PlanShelf, ShelfFor } from "@/components/Shelf";
+import { GidAskRow } from "@/components/GidCoach";
+import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
 import { allExercises } from "@/lib/workouts";
@@ -20,6 +22,7 @@ import { LIBRARY, category, defaultFit, libWorkout } from "@/lib/library";
 import { addDays, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences, routineParts, startRoutine } from "@/lib/routines";
 import type { Data } from "@/lib/types";
+import { update } from "@/lib/store";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
 import { STATUS_TEXT, sortedWorkouts } from "@/lib/workouts";
 
@@ -55,7 +58,6 @@ function Body({ d }: { d: Data }) {
 
   const first = (params.get("tab") as Tile | null) ?? (planned.length || upcoming.length ? "scheduled" : completed.length ? "completed" : "scheduled");
   const [tile, setTile] = useState<Tile | null>(params.get("tab") ? first : null);
-  const [, setShowAll] = useState(false);
   const [sort, setSort] = useState<Sort>("recent");
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"ex" | "w">("ex");
@@ -110,17 +112,10 @@ function Body({ d }: { d: Data }) {
   };
 
   const sent = d.sentPlans ?? [];
-  const filters: [Filter, string, number][] = [["all", "All", 0], ["plan", "My Plan", 0], ["saved", "Saved", 0], ["mine", "Made by me", 0], ["sent", "Sent & Shared", sent.length]];
   const planRows = tile === "scheduled" ? rows : [];
   return (
     <>
-      <div className="between">
-        <h1 className="title page-title">Workouts</h1>
-        <div className="row" style={{ gap: 8 }}>
-          <button className="hdr-btn lg" aria-label="Search" aria-expanded={searching} onClick={() => { setSearching(!searching); if (searching) setQ(""); }}><SearchIcon size={20} /></button>
-          <Link className="build-pill" href="/workout/new">+ Build</Link>
-        </div>
-      </div>
+      <WorkoutsTabs d={d} searching={searching} onSearch={() => { setSearching(!searching); if (searching) setQ(""); }} />
 
       <PlanForBanner />
 
@@ -146,15 +141,9 @@ function Body({ d }: { d: Data }) {
         </div>
       )}
 
-      {!text && (
-        <div className="filter-strip" role="tablist" aria-label="Show">
-          {filters.map(([k, label, n]) => (
-            <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? "on" : ""} onClick={() => { setFilter(k); setTile(k === "plan" ? "scheduled" : k === "saved" ? "saved" : k === "mine" ? "mine" : null); setShowAll(true); }}>
-              {label}{n > 0 && <i className="num">{n}</i>}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* The All / My Plan / Made by me / Sent row was cut (owner, Dec 12): your plan is on Home and You, your own and
+          sent workouts live in Saved. Those lists still open here from Saved, with a way back. */}
+      {!text && filter !== "all" && <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => { setFilter("all"); setTile(null); router.replace("/workout"); }}>‹ All workouts</button>}
       {shared && <span className="small accent" role="status">{shared}</span>}
 
       {active.map((w) => (
@@ -166,15 +155,21 @@ function Body({ d }: { d: Data }) {
 
       {!text && filter === "all" && <>
         <SentToYou />
-        <QuickGrid d={d} fit={fit} />
-        <FocusRow />
-        <ShelfFor k="again" d={d} fit={fit} sub="Done before · go again" />
-        <section className="stack-sm" aria-label="Your routines">
-          <div className="between"><span className="sec-label muted-label">Your routines</span>{routines.length > 4 && <button className="link small" onClick={() => { setFilter("mine"); setTile("mine"); }}>See all {routines.length}</button>}</div>
-          {routines.length
-            ? <div className="card song-list">{sortedRoutines.slice(0, 4).map((r) => <RoutineSongRow key={r.id} d={d} r={r} onShared={setShared} />)}</div>
-            : <span className="small muted">Build a workout or ask the assistant, then Save to Routines.</span>}
-        </section>
+        {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
+            Programs grid, Browse tab or category rows: anything else, you tell Gid. Where you're starting is asked
+            once (3 levels); after that the level chips switch the row. */}
+        {/* Workouts (owner, Dec 12: "way too much going on"): 3 sections, each opens into more when tapped.
+            1. Workouts Gid would build for your experience. 2. Plans you can change. 3. Body parts & styles (each
+            opens with Workouts | Exercises, the same moves reused). Then "Want something else? Tell Gid". */}
+        {/* The level switch sits at the top and sets everything below (owner, Dec 12). */}
+        {!d.track ? <StartPick /> : <>
+          <LevelChips d={d} />
+          <ShelfFor k="level" d={d} fit={fit} limit={4} title="Workouts for you" line={LEVEL_LINE[trackLevel(d.track)]} />
+        </>}
+        <PlanShelf level={trackLevel(d.track)} />
+        <PartShelfRow d={d} />
+        <GidAskRow title="Want something else?" line="Tell Gid. He'll build a workout or a plan around you." />
+        <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
       </>}
 
       {!text && filter === "plan" && <>
@@ -210,6 +205,45 @@ function Body({ d }: { d: Data }) {
 
       <QueueTray d={d} />
     </>
+  );
+}
+
+/** Where are you starting? (owner, Dec 12): three levels in plain words, no labels about who you are. Each sets
+ *  your level (Beginner / Intermediate / Advanced); change it any time with the chips or in Settings. */
+export const STARTS: { t: "new" | "some" | "exp"; lv: 0 | 1 | 2; title: string; line: string }[] = [
+  { t: "new", lv: 0, title: "I'm brand new", line: "Not sure what I'm doing yet. Show me the basics." },
+  { t: "some", lv: 1, title: "I've got some experience", line: "I know a little. Still learning." },
+  { t: "exp", lv: 2, title: "I know what I'm doing", line: "I got this. Give me real work." },
+];
+export const trackLevel = (t?: string) => (t === "new" ? 0 : t === "some" ? 1 : 2);
+export function pickStart(t: "new" | "some" | "exp") {
+  update((x) => { x.track = t; if (x.profile) x.profile.level = trackLevel(t) as 0 | 1 | 2; });
+}
+
+function StartPick() {
+  return (
+    <section className="card start-pick" aria-label="Where are you starting?">
+      <b>Where are you starting?</b>
+      <div className="start-opts three">
+        {STARTS.map((o) => <button key={o.t} onClick={() => pickStart(o.t)}><b>{o.title}</b><span className="small muted">{o.line}</span></button>)}
+      </div>
+    </section>
+  );
+}
+
+const LV_NAMES = ["Beginner", "Intermediate", "Advanced"];
+const LEVEL_LINE = [
+  "New here? Gid built these for day one. Try one, or let Gid make yours.",
+  "Still learning? These build on the basics. Try one, or ask Gid.",
+  "You know your way around. These bring real work.",
+];
+
+function LevelChips({ d }: { d: Data }) {
+  const lv = d.profile?.level ?? trackLevel(d.track);
+  return (
+    <div className="seg level-seg" role="tablist" aria-label="Level">
+      {LV_NAMES.map((n, i) => <button key={n} role="tab" aria-selected={lv === i} className={lv === i ? "on" : ""} onClick={() => pickStart(STARTS[i].t)}>{n}</button>)}
+    </div>
   );
 }
 

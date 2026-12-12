@@ -3,11 +3,10 @@
 // GIDDIT Master UI (Dec 12, owner): the barbell app badge, the inline wordmark, the Light / Gym Dark toggle and the
 // header that pairs them with the activity ring and the avatar (which opens the Profile & Account sheet).
 import Link from "next/link";
-import { useState } from "react";
 import { update } from "@/lib/store";
-import { todayKey } from "@/lib/dates";
 import type { Data } from "@/lib/types";
-import { ProfileSheet } from "./ProfileSheet";
+import { Sparkle, openAssistant } from "./Assistant";
+import { usePathname } from "next/navigation";
 
 /**
  * The GIDDIT badge: the owner's own artwork (public/giddit-logo.png, Dec 12), the G and barbell over the GIDDIT
@@ -60,43 +59,27 @@ export function ModeToggle({ d, wide = false }: { d: Data; wide?: boolean }) {
   );
 }
 
-const USUAL_WEEK: Record<string, number> = { "0-1": 2, "2-4": 3, "5+": 5 };
-
-/** Small activity ring: this week's workouts against the usual week (taps through to Progress). */
-function MiniRing({ d }: { d: Data }) {
-  const today = todayKey();
-  const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - ((t.getDay() + 6) % 7));
-  const mon = t.toISOString().slice(0, 10);
-  const done = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date >= mon && w.date <= today).length;
-  const goal = USUAL_WEEK[d.profile?.workoutsAWeek ?? "2-4"] ?? 3;
-  const pct = Math.min(1, done / goal), r = 13, c = 2 * Math.PI * r;
-  return (
-    <Link href="/progress" className="hdr-btn ring" aria-label={`${done} of ${goal} workouts this week`}>
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden>
-        <circle cx="17" cy="17" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="4" />
-        <circle cx="17" cy="17" r={r} fill="none" stroke="var(--accent-fill)" strokeWidth="4" strokeLinecap="round"
-          strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 17 17)" />
-        <text x="17" y="21" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--text)" className="num">{done}</text>
-      </svg>
-    </Link>
-  );
-}
 
 /** Home header: badge + wordmark on the left; mode toggle, activity ring and avatar (→ Profile & Account sheet). */
+/** One header on every main screen (owner, Dec 12): your avatar (opens You: progress, settings, more) on the left, the GIDDIT
+ *  badge in the middle, then Saved and Git, Gid, on the right. Light/Gym Dark lives in the profile
+ *  menu; the week's ring is on Home and Progress. */
 export function AppHeader({ d }: { d: Data }) {
-  const [open, setOpen] = useState(false);
+  const path = usePathname();
   const initial = (d.profile?.firstName[0] ?? "?").toUpperCase();
+  const saved = d.saved.length + d.favourites.length;
   return (
     <div className="app-hdr">
-      <Logo />
+      <Link href="/you" className="avatar-wrap" aria-label="You: settings and more">
+        <span className="avatar">{initial}</span>
+      </Link>
+      <Link href="/" className="hdr-logo" aria-label="GIDDIT home"><BarbellBadge size={34} /></Link>
       <span className="row" style={{ gap: 8 }}>
-        <ModeToggle d={d} />
-        <MiniRing d={d} />
-        <button className="avatar-wrap" aria-label="Profile and account" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <span className="avatar">{initial}</span>
-        </button>
+        <Link href="/saved" className={`hdr-btn lg ${path === "/saved" ? "on" : ""}`} aria-label={`Saved${saved ? `, ${saved} items` : ""}`} aria-current={path === "/saved" ? "page" : undefined}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill={path === "/saved" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
+        </Link>
+        <button className="hdr-git" aria-label="Ask Gid, your trainer" aria-haspopup="dialog" onClick={() => openAssistant()}><Sparkle size={17} /><b>Gid</b></button>
       </span>
-      {open && <ProfileSheet d={d} onClose={() => setOpen(false)} />}
     </div>
   );
 }

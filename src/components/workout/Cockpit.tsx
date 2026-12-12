@@ -1,5 +1,7 @@
 "use client";
 
+import { Sparkle, openAssistant } from "../Assistant";
+
 // Active session cockpit (Master UI, Dec 12). Top bar: Minimize · title + live timer (tap to pause) · + Co-Train ·
 // End. Under it the rest timer (auto-starts when a set is checked: −15s, +15s, Skip). Then one exercise at a time:
 // "EXERCISE 1 OF 3 · CHEST", ⓘ, Swap, last time, a row per set with ±5 lb and ±1 rep steppers pre-filled from last
@@ -10,11 +12,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { clock } from "@/lib/dates";
 import { howtoHref } from "@/lib/moves";
-import { newPartner, partnerSets } from "@/lib/together";
-import { uid } from "@/lib/store";
-import type { Block, Data, SetEntry, Workout, WorkoutExercise } from "@/lib/types";
+import { partnerSets } from "@/lib/together";
+import type { Data, SetEntry, Workout, WorkoutExercise } from "@/lib/types";
 import { elapsedSeconds, lastTime } from "@/lib/workouts";
-import { countDown, nudge, timerMs, toggleTimer, type Timer } from "./timer";
+import { countDown, nudge, timerMs, type Timer } from "./timer";
+import { OpenClose, PlayIcon, XIcon } from "../Icons";
 
 type Props = {
   d: Data;
@@ -67,12 +69,8 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
   const [info, setInfo] = useState(false);
   const partner = w.blocks.find((b) => b.partner)?.partner;
   const [side, setSide] = useState<"me" | "partner">("me");
-  const [naming, setNaming] = useState(false);
-  const [pname, setPname] = useState("");
   useEffect(() => { if (i >= list.length) setI(Math.max(0, list.length - 1)); }, [i, list.length]);
   useEffect(() => { setPlateFor(null); setInfo(false); }, [i]);
-  // Co-Train from a routine's ⋯ menu or a Sent & Shared plan: open the partner form right away.
-  useEffect(() => { if (/[?&]cotrain=1/.test(window.location.search) && !w.blocks.some((b) => b.partner)) setNaming(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = list[Math.min(i, list.length - 1)];
   const paused = w.status === "paused";
@@ -89,11 +87,6 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
     fn(sets);
     b.partner.sets[euid] = sets;
   });
-  const startCoTrain = (name: string) => {
-    const buddy = { id: `local-${uid()}`, name: name.trim() || "Partner", color: "#b8f227" };
-    mutate((x) => { for (const b of x.blocks) if (!b.partner) b.partner = newPartner(b as Block, buddy); });
-    setNaming(false); setSide("partner");
-  };
   const leave = () => { setSide("me"); mutate((x) => { for (const b of x.blocks) if (b.partner && !Object.values(b.partner.sets).some((ss) => ss.some((s) => s.done))) delete b.partner; }); };
 
   if (!cur) return null;
@@ -109,25 +102,29 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
 
   return (
     <div className="cockpit">
+      {/* One dark block on top (owner, Dec 12): the workout clock and the rest timer in one place, kept when you
+          move between exercises or leave the screen (the timer is saved, lib: useSharedTimer). */}
+      <div className="ck-top">
+      {/* Simple top (owner, Dec 12): − to tuck the workout away, the clock (tap to pause), End. Co-Train is gone:
+          everyone runs their own workout. */}
       <div className="ck-bar">
-        <button className="ck-min" onClick={onMinimize} aria-label="Minimize workout">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b8f227" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>Minimize
-        </button>
+        <button className="ck-min oc-btn" onClick={onMinimize} aria-label="Minimize workout"><OpenClose open /></button>
         <button className="ck-title" onClick={paused ? onResume : onPause} aria-label={paused ? "Resume the clock" : "Pause the clock"}>
           <b>{w.name}</b><span className="num">{paused ? "Paused · " : ""}{elapsed}</span>
         </button>
-        <button className={`ck-co ${partner ? "on" : ""}`} onClick={() => (partner ? setSide(side === "me" ? "partner" : "me") : setNaming(true))}>{partner ? "Co-Train" : "+ Co-Train"}</button>
+        <button className="ck-gid" onClick={() => openAssistant()} aria-label="Ask Gid, your trainer"><Sparkle size={15} /><b>Gid</b></button>
         <button className="ck-end" onClick={onEnd}>End</button>
       </div>
-
-      {naming && (
-        <form className="card ck-name" onSubmit={(ev) => { ev.preventDefault(); startCoTrain(pname); }}>
-          <b>Train with a partner</b>
-          <span className="small muted">Switch between sets to log their weight and reps too. Their sets are saved beside yours.</span>
-          <input className="input" placeholder="Partner's name (e.g. Mrs. G)" value={pname} onChange={(ev) => setPname(ev.target.value)} autoFocus aria-label="Partner's name" />
-          <div className="row"><button type="button" className="btn small grow" onClick={() => setNaming(false)}>Cancel</button><button className="btn small primary grow">Start Co-Train</button></div>
-        </form>
-      )}
+      <div className={`ck-rest ${timer ? "on" : ""} ${timeUp ? "up" : ""}`} role="timer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg>
+        <b className="num grow">{timeUp ? "Time's up" : `Rest ${clock(timer ? Math.ceil(tLeft / 1000) : e.rest || 90)}`}</b>
+        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, -15, Date.now()))} aria-label="15 seconds less">−15</button>}
+        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, 15, Date.now()))} aria-label="15 seconds more">+15</button>}
+        {timer
+          ? <button className="ck-x" onClick={() => setTimer(null)} aria-label="Close the rest timer"><XIcon size={20} /></button>
+          : <button className="ck-play" onClick={() => setTimer(countDown(e.rest || 90, `Rest · ${e.name}`))} aria-label="Start the rest timer"><PlayIcon size={16} /></button>}
+      </div>
+      </div>
 
       {partner && (
         <div className="card ck-co-card">
@@ -164,15 +161,6 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         </div>
       )}
 
-      <div className={`ck-rest ${timer ? "on" : ""} ${timeUp ? "up" : ""}`} role="timer">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg>
-        <b className="num grow">{timeUp ? "Time's up" : `Rest ${clock(timer ? Math.ceil(tLeft / 1000) : e.rest || 90)}`}</b>
-        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, -15, Date.now()))}>−15s</button>}
-        {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, 15, Date.now()))}>+15s</button>}
-        {timer
-          ? <button className="dark" onClick={() => (timeUp ? setTimer(null) : timer.running ? setTimer(null) : setTimer(toggleTimer(timer, Date.now())))}>{timeUp ? "Done" : "Skip"}</button>
-          : <button className="dark" onClick={() => setTimer(countDown(e.rest || 90, `Rest · ${e.name}`))}>Start</button>}
-      </div>
 
       <section className="card ck-ex" aria-label={e.name}>
         <div className="between" style={{ alignItems: "flex-start", gap: 8 }}>
