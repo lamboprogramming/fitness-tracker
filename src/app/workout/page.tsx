@@ -6,12 +6,13 @@ import { PickField } from "@/components/FilterSheet";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Screen } from "@/components/Chrome";
-import { CalendarIcon, SearchIcon } from "@/components/Icons";
+import { CalendarIcon, ChevronRight, SearchIcon } from "@/components/Icons";
 import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { QueueTray } from "@/components/QueueTray";
-import { CategoryShelf, PartShelfRow, ShelfFor, dailyShuffle } from "@/components/Shelf";
+import { PartShelfRow, ShelfFor } from "@/components/Shelf";
+import { openAssistant } from "@/components/Assistant";
 import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
@@ -162,22 +163,20 @@ function Body({ d }: { d: Data }) {
 
       {!text && filter === "all" && <>
         <SentToYou />
-        {/* The shelves as they were (owner, Dec 12): same cards, 4 a row, then Show all. The middle rows take turns
-            each day so the page doesn't look the same every visit. */}
-        {/* Where are you starting? (owner, Dec 12): never worked out, or trained before. Asked once; your track's
-            shelf then leads the page. Change it in Settings. */}
-        {!d.track ? <StartPick /> : <ShelfFor k={d.track === "new" ? "basics" : "athlete"} d={d} fit={fit} />}
-        <CategoryShelf />
-        <ShelfFor k="quick" d={d} fit={fit} />
-        {dailyShuffle((d.track === "athlete" ? ["start", "calm"] : d.track === "new" ? ["start", "calm", "athlete"] : ["athlete", "start", "calm"]) as ("athlete" | "start" | "calm")[], 3).map((k) => <ShelfFor key={k} k={k} d={d} fit={fit} />)}
-        <ShelfFor k="again" d={d} fit={fit} sub="Done before · go again" />
+        {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
+            Programs grid, Browse tab or category rows: anything else, you tell Gid. Where you're starting is asked
+            once (3 levels); after that the level chips switch the row. */}
+        {!d.track ? <StartPick /> : <>
+          <LevelChips d={d} />
+          <ShelfFor k="level" d={d} fit={fit} limit={9} />
+        </>}
+        <button className="card gid-ask-row" onClick={() => openAssistant()}>
+          <span className="gid-av" aria-hidden>✦</span>
+          <span className="grow"><b>Want something else?</b><span className="small muted">Tell Gid what you want and he&apos;ll build it.</span></span>
+          <ChevronRight />
+        </button>
+        <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
         <PartShelfRow d={d} />
-        <section className="stack-sm" aria-label="Your routines">
-          <div className="between"><span className="sec-label muted-label">Your routines</span>{routines.length > 4 && <button className="link small" onClick={() => { setFilter("mine"); setTile("mine"); }}>See all {routines.length}</button>}</div>
-          {routines.length
-            ? <div className="card song-list">{sortedRoutines.slice(0, 4).map((r) => <RoutineSongRow key={r.id} d={d} r={r} onShared={setShared} />)}</div>
-            : <span className="small muted">Build a workout or ask the assistant, then Save to Routines.</span>}
-        </section>
       </>}
 
       {!text && filter === "plan" && <>
@@ -216,21 +215,36 @@ function Body({ d }: { d: Data }) {
   );
 }
 
-/** Two tracks for people new to GIDDIT (owner, Dec 12). Never worked out: stretching and form-first moves at
- *  Beginner. Trained before: real workouts at Intermediate. Either way the level can change any time. */
+/** Where are you starting? (owner, Dec 12): three levels in plain words, no labels about who you are. Each sets
+ *  your level (Beginner / Intermediate / Advanced); change it any time with the chips or in Settings. */
+export const STARTS: { t: "new" | "some" | "exp"; lv: 0 | 1 | 2; title: string; line: string }[] = [
+  { t: "new", lv: 0, title: "I'm brand new", line: "Not sure what I'm doing yet. Show me the basics." },
+  { t: "some", lv: 1, title: "I've got some experience", line: "I know a little. Still learning." },
+  { t: "exp", lv: 2, title: "I know what I'm doing", line: "I got this. Give me real work." },
+];
+export const trackLevel = (t?: string) => (t === "new" ? 0 : t === "some" ? 1 : 2);
+export function pickStart(t: "new" | "some" | "exp") {
+  update((x) => { x.track = t; if (x.profile) x.profile.level = trackLevel(t) as 0 | 1 | 2; });
+}
+
 function StartPick() {
-  const pick = (t: "new" | "athlete") => update((x) => {
-    x.track = t;
-    if (x.profile) x.profile.level = t === "new" ? 0 : Math.max(1, x.profile.level) as 1 | 2;
-  });
   return (
     <section className="card start-pick" aria-label="Where are you starting?">
-      <b>New here? Where are you starting?</b>
-      <div className="start-opts">
-        <button onClick={() => pick("new")}><b>I&apos;ve never really worked out</b><span className="small muted">Stretching, learning the moves, lots of easy reps. Form first, no getting hurt.</span></button>
-        <button onClick={() => pick("athlete")}><b>I&apos;ve trained before</b><span className="small muted">Real workouts at your level. Athletes, this is you.</span></button>
+      <b>Where are you starting?</b>
+      <div className="start-opts three">
+        {STARTS.map((o) => <button key={o.t} onClick={() => pickStart(o.t)}><b>{o.title}</b><span className="small muted">{o.line}</span></button>)}
       </div>
     </section>
+  );
+}
+
+const LV_NAMES = ["Beginner", "Intermediate", "Advanced"];
+function LevelChips({ d }: { d: Data }) {
+  const lv = d.profile?.level ?? trackLevel(d.track);
+  return (
+    <div className="seg level-seg" role="tablist" aria-label="Level">
+      {LV_NAMES.map((n, i) => <button key={n} role="tab" aria-selected={lv === i} className={lv === i ? "on" : ""} onClick={() => pickStart(STARTS[i].t)}>{n}</button>)}
+    </div>
   );
 }
 

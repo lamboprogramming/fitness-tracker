@@ -247,7 +247,7 @@ export type Data = {
   filters?: Record<string, { sel: Record<string, string[]>; sort: string }>; // each list page's last Filter & sort (owner, Dec 9)
   sharedSeen?: string[]; // shared blocks from friends already put on this calendar (Train together)
   mealPlan?: MealPlan; // the week's meal plan the assistant made (shown on Home, Dec 12)
-  track?: "new" | "athlete"; // Where you're starting (Workouts, Dec 12): never worked out, or trained before
+  track?: "new" | "some" | "exp" | "athlete"; // Where you're starting (Workouts, Dec 12): brand new / some experience / I got this ("athlete" = old "exp")
   homeCards?: string[]; // Home cards switched on (Edit Home, Dec 12); unset = the defaults in components/HomeEdit
   programStart?: string; // day 1 of the 12-week program timeline on Progress (Master UI, Dec 12)
   sentPlans?: SentPlan[]; // plans the assistant built for someone else (Workouts → Sent & Shared, Master UI Dec 12)

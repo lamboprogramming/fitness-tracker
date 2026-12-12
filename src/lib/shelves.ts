@@ -4,14 +4,15 @@
 import { LIBRARY, plan, type Fit, type LibWorkout } from "./library";
 import type { Data } from "./types";
 
-export type ShelfKey = "quick" | "calm" | "start" | "again" | "athlete" | "basics";
+export type ShelfKey = "quick" | "calm" | "start" | "again" | "athlete" | "basics" | "level";
 export type ShelfDef = { key: ShelfKey; title: string; line: string; beginner?: boolean };
 
 export const SHELVES: Record<ShelfKey, ShelfDef> = {
   quick: { key: "quick", title: "Quick hits · 20 min or less", line: "Every workout here takes 20 minutes or less at your level." },
   calm: { key: "calm", title: "Pilates, yoga & stretch", line: "Pilates, yoga, mobility and recovery." },
   start: { key: "start", title: "New to training? Start here", line: "Beginner versions, 25 minutes or less, easy on joints first.", beginner: true },
-  athlete: { key: "athlete", title: "Track & athletes", line: "Sprints, track laps, plyometrics, agility and the strength work athletes do." },
+  athlete: { key: "athlete", title: "Track & speed", line: "Sprints, track laps, plyometrics, agility and the strength work that goes with them." },
+  level: { key: "level", title: "Workouts at your level", line: "Nine workouts picked for your level. Change the level any time." },
   basics: { key: "basics", title: "Learn to move · never worked out", line: "Stretching first, then easy moves with lots of reps so you learn good form without getting hurt.", beginner: true },
   again: { key: "again", title: "Jump back in", line: "Ready-made workouts you've done, newest first." },
 };
@@ -52,6 +53,12 @@ export function shelfList(key: ShelfKey, d: Data, fit: Fit): LibWorkout[] {
         .sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat) || mins(a) - mins(b));
     }
     case "athlete": return mix(LIBRARY.filter((w) => w.key.startsWith("track-") || ((w.cat === "running" || w.cat === "cross" || w.cat === "hiit") && /speed|agility|power|race|athletic|hill|sprint|runner|plyo/i.test(`${w.name} ${w.focus}`))));
+    case "level": {
+      // Nine per level (restructure, Dec 12): a mix of kinds so the row isn't all one style.
+      const cats = f.level === 0 ? ["mobility", "strength", "yoga", "hiit", "pilates", "running"] : f.level === 1 ? ["strength", "hiit", "gym", "running", "yoga", "cross"] : ["gym", "cross", "hiit", "strength", "running"];
+      const pool = f.level === 0 ? shelfList("basics", d, fit) : LIBRARY.filter((w) => cats.includes(w.cat) && !w.key.startsWith("rehab"));
+      return mix(pool.filter((w) => cats.includes(w.cat))).slice(0, 9);
+    }
     case "again": {
       const done = Object.values(d.workouts).filter((w) => w.libraryId && w.status === "completed").sort((a, b) => (a.date < b.date ? 1 : -1));
       return [...new Set(done.map((w) => w.libraryId!))].map((k) => LIBRARY.find((w) => w.key === k)).filter((w): w is LibWorkout => !!w);

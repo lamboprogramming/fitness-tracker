@@ -191,10 +191,11 @@ function Profile({ d }: { d: Data }) {
         <div className="field">
           <span style={{ fontWeight: 600 }}>Where I&apos;m starting</span>
           <div className="seg" style={{ alignSelf: "flex-start" }}>
-            <button className={d.track === "new" ? "on" : ""} onClick={() => update((x) => { x.track = "new"; })}>Never worked out</button>
-            <button className={d.track === "athlete" ? "on" : ""} onClick={() => update((x) => { x.track = "athlete"; })}>Trained before</button>
+            {([["new", "Brand new", 0], ["some", "Some experience", 1], ["exp", "I got this", 2]] as const).map(([t, n, lv]) => (
+              <button key={t} className={(d.track === "athlete" ? "exp" : d.track) === t ? "on" : ""} onClick={() => update((x) => { x.track = t; if (x.profile) x.profile.level = lv; })}>{n}</button>
+            ))}
           </div>
-          <span className="small muted">Picks the first row of workouts you see in Workouts.</span>
+          <span className="small muted">Sets your level and the workouts you see first.</span>
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Units</span>

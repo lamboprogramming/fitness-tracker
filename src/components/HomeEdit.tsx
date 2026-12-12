@@ -120,7 +120,7 @@ function OneOf({ label, opts, v, set }: { label: string; opts: string[]; v: stri
 
 /** A ready-made plan to try, by where you're starting. */
 export function TryPlanCard({ d }: { d: Data }) {
-  const i = d.track === "athlete" ? 3 : d.profile?.level ? 2 : 0;
+  const i = d.track === "athlete" || d.track === "exp" ? 3 : d.track === "some" || d.profile?.level ? 2 : 0;
   const [name, , days, , weeks] = PRESETS[i];
   return (
     <Link href={`/programs?p=${i}`} className="card home-mini">

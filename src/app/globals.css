@@ -2070,3 +2070,9 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .gid-ahead { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 700; font-size: 14px; color: inherit; text-align: left; cursor: pointer; }
 .gid-note { color: var(--muted); font-size: 11px; }
 .gid-talk { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 22px; border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--surface-2, rgba(127,127,127,.08)); color: var(--muted); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.start-opts.three { grid-template-columns: 1fr; }
+.start-opts.three button { min-height: 0; }
+.level-seg { align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); }
+.gid-ask-row { display: flex; flex-direction: row; align-items: center; width: 100%; gap: 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.gid-ask-row b { display: block; }
+.build-self { align-self: center; margin-top: -6px; }
