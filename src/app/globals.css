@@ -2467,9 +2467,10 @@ html[data-partlook] .part-word { background: linear-gradient(transparent, rgba(0
 .own-plan-link { gap: 4px; }
 
 /* Lower body, legs, glutes and full body show the whole person (head to feet), so the name moves to the top */
-html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) { align-items: end; padding: 22px 0 8px; }
-html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) svg { height: 100% !important; }
-html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) > span { height: 100%; }
+/* iPhone Safari drew these empty (owner, Dec 12): it can't size an SVG from a % height inside the inline-flex
+   wrapper, so the figure collapsed to nothing. Size it from the card itself (container units), px fallback first. */
+html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) { align-items: end; padding: 22px 0 8px; container-type: size; }
+html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) svg { height: 90px !important; height: 100cqh !important; width: auto; aspect-ratio: 200 / 420; }
 html[data-partlook="b"] .part-look:has(.part-fig:is([data-zoom="lower"], [data-zoom="whole"])) .part-word { top: 0; bottom: auto; padding: 7px 0 14px; background: linear-gradient(rgba(0,0,0,.55), transparent); }
 /* The small details that tell workouts apart (owner, Dec 12) */
 .li-details { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
