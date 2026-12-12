@@ -1,6 +1,7 @@
 "use client";
 
 // Ready-made workout pieces (3.4, Dec 9): big category cards, workout rows with a thumbnail, the bookmark.
+import { detailsOf } from "@/lib/tags";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { clashLine, clashes } from "@/lib/limits";
@@ -8,7 +9,7 @@ import { AREAS, CATEGORIES, category, inCategory, plan, type Fit, type LibWorkou
 import { isSaved, toggleSaved } from "@/lib/routines";
 import type { Data } from "@/lib/types";
 import type { Category } from "@/lib/content/library";
-import { exerciseCount, workoutsFor, type PartInfo } from "@/lib/parts";
+import { exerciseCount, partColor, workoutsFor, type PartInfo } from "@/lib/parts";
 import { WorkoutMenu } from "./RowMenus";
 import { CategoryIcon } from "./CategoryIcons";
 import { BodyFigure } from "./BodyFigure";
@@ -95,6 +96,7 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
       <Link href={`/workout/browse/${w.key}`} className="li-txt">
         <b>{w.name}{saved && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
         <span className="num">{[showCat ? c.name : null, levelWord(fit), gear, w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
+        <span className="li-details">{detailsOf(w).map((t, i) => <span key={t} style={{ "--c": i === 0 ? partColor(t.split(",")[0]) : t === "Cardio" ? category("cardio")!.color : undefined } as CSSProperties}>{t}</span>)}</span>
         {hit.length > 0 && <span className="li-limit">⚠ {clashLine(hit)}</span>}
       </Link>
       <WorkoutMenu d={d} w={w} />

@@ -3,6 +3,8 @@
 // Exercise thumbnails for list rows. The 3D mannequin was removed on Dec 12 (owner: "it doesn't work well");
 // people learn a move from the How-to steps and the YouTube video link instead. Rows keep a small tile so lists
 // line up: the body part's emoji on a soft background.
+import type { CSSProperties } from "react";
+import { partColor } from "@/lib/parts";
 import { STARTER } from "@/lib/workouts";
 
 const PART_EMOJI: Record<string, string> = {
@@ -13,7 +15,7 @@ export function ExerciseThumb({ id, size = 56, bodyPart }: { id: string; size?: 
   const part = bodyPart ?? STARTER.find((x) => x.id === id)?.body_part;
   const h = Math.round(size * 0.75);
   return (
-    <span aria-hidden className="ex-thumb" style={{ width: size, height: h, fontSize: Math.round(h * 0.5) }}>
+    <span aria-hidden className="ex-thumb tinted" style={{ width: size, height: h, fontSize: Math.round(h * 0.5), "--c": partColor(part ?? "Full body") } as CSSProperties}>
       {(part && PART_EMOJI[part]) || "🏋️"}
     </span>
   );

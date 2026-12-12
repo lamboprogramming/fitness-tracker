@@ -136,6 +136,7 @@ export function PlanCard({ i }: { i: number }) {
       <span className="shelf-art" style={{ "--from": c.from, "--to": c.to, "--c": c.color } as CSSProperties}><span className="shelf-icon plan-icon"><CategoryIcon k={c.key} size={52} /></span><span className="shelf-word sm">{c.name}</span></span>
       <span className="shelf-name">{p[0]}</span>
       <span className="shelf-sub">{PLAN_LINE[p[1]] ?? "Change any day or week"}</span>
+      <span className="shelf-meta">{p[2]} days a week · {["Beginner", "Intermediate", "Advanced"][p[3]] ?? ""}</span>
     </Link>
   );
 }

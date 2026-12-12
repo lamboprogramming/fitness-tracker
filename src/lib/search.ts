@@ -2,6 +2,7 @@
 // No journal or food: only what helps you find a workout.
 // Results are grouped by section so a word like "arm" doesn't flood the screen.
 import { myRoutines } from "./mine";
+import { partColor } from "./parts";
 import { CATEGORIES, LIBRARY } from "./content/library";
 import { tagText } from "./tags";
 import { PRESETS } from "./content/programs";
@@ -9,7 +10,7 @@ import { allExercises } from "./workouts";
 import { shortDate } from "./dates";
 import type { Data } from "./types";
 
-export type Hit = { title: string; sub: string; href: string };
+export type Hit = { title: string; sub: string; href: string; color?: string }; // color: its style or body part (colour-coded, Dec 12)
 export type Group = { key: string; label: string; hits: Hit[] };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
@@ -43,10 +44,10 @@ export function searchAll(d: Data, q: string): Group[] {
   const add = (key: string, label: string, hits: Hit[]) => { if (hits.length) groups.push({ key, label, hits }); };
 
   add("workouts", "Workouts", LIBRARY.filter((w) => matches(`${w.name} ${w.focus} ${w.cat} ${catText(w.cat)} ${(w.also ?? []).map(catText).join(" ")} ${w.format} ${w.equipment} ${tagText(w)}`, q))
-    .map((w) => ({ title: w.name, sub: w.focus, href: `/workout/browse/${w.key}` })));
+    .map((w) => ({ title: w.name, sub: w.focus, href: `/workout/browse/${w.key}`, color: CATEGORIES.find((c) => c.key === w.cat)?.color })));
 
   add("exercises", "Exercises", allExercises(d).filter((e) => matches(`${e.name} ${e.body_part} ${e.target} ${e.secondary.join(" ")} ${e.equipment}`, q))
-    .map((e) => ({ title: e.name, sub: `${e.body_part} · ${e.equipment}`, href: `/exercises/${encodeURIComponent(e.id)}` })));
+    .map((e) => ({ title: e.name, sub: `${e.body_part} · ${e.equipment}`, href: `/exercises/${encodeURIComponent(e.id)}`, color: partColor(e.body_part) })));
 
   add("plans", "Plans", PRESETS.map((p, i) => ({ p, i })).filter(({ p }) => matches(`${p[0]} ${p[1]} plan program`, q))
     .map(({ p, i }) => ({ title: p[0], sub: `${p[2]} days a week`, href: `/programs?p=${i}` })));

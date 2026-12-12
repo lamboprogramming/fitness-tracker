@@ -5,6 +5,7 @@
 // day if you like. A copy of a plan or workout is a new one you can change without touching the first.
 import { addDays, todayKey } from "./dates";
 import { defaultFit, libWorkout, toWorkout } from "./library";
+import { partColor } from "./parts";
 import { nextMonday } from "./programs";
 import { getData, uid, update } from "./store";
 import { sharedBlocks, type SharedMyPlan } from "./share";
@@ -119,6 +120,12 @@ export function deletePlan(id: string) {
     if (p) stopPlanIn(d, p);
     d.myPlans = (d.myPlans ?? []).filter((x) => x.id !== id);
   });
+}
+
+/** A plan's colour: the body part of its first workout (owner, Dec 12: colour-code everything). */
+export function planColor(p: MyPlan): string {
+  const first = p.days.flat().map((id) => getData().routines[id]).find(Boolean);
+  return partColor(first?.blocks[0]?.part ?? "Full body");
 }
 
 export const planWorkouts = (p: MyPlan) => p.days.reduce((n, day) => n + (day.length ? 1 : 0), 0);

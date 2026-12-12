@@ -2,7 +2,9 @@
 
 // Workouts tab pieces (Master UI, Dec 12): song-list routine rows (48px thumb, two lines, Start pill, ⋯: Send to
 // Friend, Co-Train, Delete) and Sent & Shared plans (Preview Guided View, Co-Train).
-import { copyWorkout, deleteWorkout, planEnd, planWorkouts } from "@/lib/mine";
+import { copyWorkout, deleteWorkout, planColor, planEnd, planWorkouts } from "@/lib/mine";
+import { partColor } from "@/lib/parts";
+import type { CSSProperties } from "react";
 import { shortDate, todayKey } from "@/lib/dates";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -35,7 +37,7 @@ export function RoutineSongRow({ d, r, onShared }: { d: Data; r: Routine; onShar
   const n = r.blocks.reduce((t, b) => t + b.exercises.length, 0);
   return (
     <div className="song-row list">
-      <span className="song-thumb" aria-hidden>{r.name[0]?.toUpperCase()}</span>
+      <span className="song-thumb tinted" aria-hidden style={{ "--c": partColor(r.blocks[0]?.part ?? "Full body") } as CSSProperties}>{r.name[0]?.toUpperCase()}</span>
       <span className="grow" style={{ minWidth: 0 }}>
         <b className="song-title">{r.name}</b>
         <span className="small muted song-sub">{routineParts(r) || r.kind} · {n} moves</span>
@@ -84,7 +86,7 @@ export function PlanRow({ p }: { p: MyPlan }) {
   const running = !!p.startDate && (planEnd(p) ?? "") >= todayKey();
   return (
     <Link className="song-row list" href={`/programs/mine?id=${p.id}`}>
-      <span className="song-thumb" aria-hidden>{p.name[0]?.toUpperCase()}</span>
+      <span className="song-thumb tinted" aria-hidden style={{ "--c": planColor(p) } as CSSProperties}>{p.name[0]?.toUpperCase()}</span>
       <span className="grow" style={{ minWidth: 0 }}>
         <b className="song-title">{p.name}</b>
         <span className="small muted song-sub">{n} day{n === 1 ? "" : "s"} a week{running ? ` · running to ${shortDate(planEnd(p)!)}` : p.from ? ` · from ${p.from}` : ""}</span>

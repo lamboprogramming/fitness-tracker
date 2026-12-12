@@ -2471,3 +2471,19 @@ html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom=
 html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) svg { height: 100% !important; }
 html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) > span { height: 100%; }
 html[data-partlook="b"] .part-look:has(.part-fig:is([data-zoom="lower"], [data-zoom="whole"])) .part-word { top: 0; bottom: auto; padding: 7px 0 14px; background: linear-gradient(rgba(0,0,0,.55), transparent); }
+/* The small details that tell workouts apart (owner, Dec 12) */
+.li-details { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.li-details span { font-size: 12px; font-weight: 600; line-height: 1; padding: 4px 7px; border-radius: 999px; color: var(--text-muted); background: var(--surface-2); white-space: nowrap; }
+.shelf-meta { display: block; font-size: 12.5px; color: var(--text-faint, var(--text-muted)); margin-top: 2px; }
+/* Colour-coded everywhere (owner, Dec 12): the body part or style colour, the quiet way (look B) */
+.li-details span[style*="--c"] { color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--surface-2)); }
+.song-thumb.tinted { color: var(--c); background: radial-gradient(120% 95% at 50% 0%, color-mix(in srgb, var(--c) 30%, #14171a), #0f1113 75%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent); }
+.mp-chip[style*="--c"] { background: color-mix(in srgb, var(--c) 14%, var(--surface)); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.mp-chip[style*="--c"] a { color: var(--text); }
+.li-txt .li-details { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px; margin-top: 3px; -webkit-line-clamp: unset; overflow: visible; }
+.li-txt .li-details span { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1; padding: 4px 7px; border-radius: 999px; color: var(--text-muted); background: var(--surface-2); -webkit-line-clamp: unset; }
+.li-txt .li-details span[style*="--c"] { color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--surface-2)); }
+.ex-thumb.tinted { background: radial-gradient(120% 95% at 50% 0%, color-mix(in srgb, var(--c) 28%, #14171a), #0f1113 75%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 50%, transparent); }
+.hit-dot { width: 4px; align-self: stretch; min-height: 30px; border-radius: 4px; flex: none; margin-right: 10px; }
+/* Light mode: the same colours, a shade darker so the words stay easy to read */
+:root:not([data-mode="dark"]) .li-txt .li-details span[style*="--c"] { color: color-mix(in srgb, var(--c) 62%, #000); background: color-mix(in srgb, var(--c) 16%, #fff); }

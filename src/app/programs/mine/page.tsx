@@ -5,7 +5,8 @@
 // day as you like), 3 pick how many weeks and start. ⋯ makes a copy to change, sends it, or deletes it.
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type CSSProperties } from "react";
+import { partColor } from "@/lib/parts";
 import { BackButton, Screen } from "@/components/Chrome";
 import { PlanRow, RowMenu } from "@/components/WorkoutsHub";
 import { shortDate, todayKey } from "@/lib/dates";
@@ -94,7 +95,7 @@ function Editor({ d, p }: { d: Data; p: MyPlan }) {
               {p.days[i].map((rid, k) => {
                 const r = d.routines[rid];
                 return r ? (
-                  <span key={`${rid}-${k}`} className="mp-chip">
+                  <span key={`${rid}-${k}`} className="mp-chip" style={{ "--c": partColor(r.blocks[0]?.part ?? "Full body") } as CSSProperties}>
                     <Link href={`/workout/new?routine=${rid}&edit=1`}>{r.name}</Link>
                     <button aria-label={`Take ${r.name} off ${day}`} onClick={() => remove(i, k)}>×</button>
                   </span>
@@ -155,14 +156,14 @@ function AddSheet({ d, day, onPick, onClose }: { d: Data; day: number; onPick: (
           {tab === "mine"
             ? mineHit.length ? mineHit.map((r) => (
               <button key={r.id} className="song-row list pick-btn" onClick={() => onPick(r.id)}>
-                <span className="song-thumb" aria-hidden>{r.name[0]?.toUpperCase()}</span>
+                <span className="song-thumb tinted" aria-hidden style={{ "--c": partColor(r.blocks[0]?.part ?? "Full body") } as CSSProperties}>{r.name[0]?.toUpperCase()}</span>
                 <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b className="song-title">{r.name}</b><span className="small muted song-sub">{routineParts(r) || r.kind}</span></span>
                 <span className="accent" aria-hidden>+</span>
               </button>
             )) : <span className="small muted">None yet. Try Ready-made, or <Link className="link" href="/workout/new">build one</Link> and keep it.</span>
             : ready.map((w) => (
               <button key={w.key} className="song-row list pick-btn" onClick={() => { const rid = keepReadyMade(w.key); if (rid) onPick(rid); }}>
-                <span className="song-thumb" aria-hidden style={{ background: category(w.cat)?.color, color: "#0b0d0f" }}>{w.name[0]}</span>
+                <span className="song-thumb tinted" aria-hidden style={{ "--c": category(w.cat)?.color } as CSSProperties}>{w.name[0]}</span>
                 <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b className="song-title">{w.name}</b><span className="small muted song-sub">{category(w.cat)?.name} · {w.focus}</span></span>
                 <span className="accent" aria-hidden>+</span>
               </button>

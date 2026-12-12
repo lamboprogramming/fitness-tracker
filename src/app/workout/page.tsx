@@ -1,6 +1,7 @@
 "use client";
 
 import { myRoutines, newPlan } from "@/lib/mine";
+import { partColor } from "@/lib/parts";
 import { giddOn } from "@/lib/helpWith";
 import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
@@ -88,7 +89,7 @@ function Body({ d }: { d: Data }) {
             date: o.date,
             node: (
               <div key={`${o.schedule.id}:${o.date}`} className="list-row">
-                <span className="muted"><CalendarIcon size={18} /></span>
+                <span style={{ color: partColor(o.routine.blocks[0]?.part ?? "Full body") }}><CalendarIcon size={18} /></span>
                 <div className="grow">
                   <b>{o.routine.name}</b>
                   <div className="small muted">

@@ -60,5 +60,29 @@ export function tagText(w: LibWorkout): string {
   const env = ENVS.find((e) => e[0] === envOf(w))?.[1] ?? "";
   const pops = popsOf(w).map((p) => POPS.find((x) => x[0] === p)?.[1] ?? "").join(" ");
   const extra = [envOf(w) === "none" ? "bodyweight" : "", popsOf(w).includes("aging") ? "senior seniors older" : "", popsOf(w).includes("natal") ? "prenatal postnatal pregnancy" : "", popsOf(w).includes("women") ? "women woman womens glutes booty butt tone toning" : "", popsOf(w).includes("youth") ? "teen teens kids youth" : ""];
-  return [env, pops, ...extra].join(" ");
+  return [env, pops, ...extra, ...detailsOf(w), w.format].join(" ");
 }
+
+// ---------- the small details that tell workouts apart (owner, Dec 12: "which body part, what it's doing, cardio
+// or timed, the rest that's included… they differentiate each workout from one another") ----------
+const isTimed = (a: unknown) => typeof a === "string" && /\d\s*(s|sec|min)\b/i.test(a);
+
+/** What it works, how you count it and the rest built in, in a few short words: ["Back, Arms", "Reps", "2 min rest"]. */
+export function detailsOf(w: LibWorkout): string[] {
+  const hit = detailCache.get(w.key);
+  if (hit) return hit;
+  const PARTS: BodyPart[] = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core"];
+  const scored = PARTS.map((p) => [p, partScore(w, p, FIT) + ((w.parts ?? []).includes(p as never) ? 2 : 0)] as const).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]);
+  const full = (w.parts ?? []).includes("Full body") || scored.length >= 4 || (!scored.length);
+  const body = full ? "Full body" : scored.slice(0, 2).map(([p]) => p).join(", ");
+  const amounts = w.blocks.flatMap((b) => b.items.map((it) => (Array.isArray(it[1]) ? it[1][1] : it[1])));
+  const timed = amounts.filter(isTimed).length, reps = amounts.length - timed;
+  const how = timed && reps ? "Reps + timed" : timed ? "Timed" : "Reps";
+  const cardio = cats(w).some((c) => c === "cardio" || c === "hiit") ? "Cardio" : "";
+  const rest = Math.max(0, ...w.blocks.map((b) => b.rest));
+  const restWord = rest ? `${rest >= 60 && rest % 60 === 0 ? `${rest / 60} min` : `${rest} s`} rest` : "No rest stops";
+  const out = [body, cardio, how, restWord].filter(Boolean);
+  detailCache.set(w.key, out);
+  return out;
+}
+const detailCache = new Map<string, string[]>();
