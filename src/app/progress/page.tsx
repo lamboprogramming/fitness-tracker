@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { ProgramTimeline, UnifiedMetrics } from "@/components/ProgramTimeline";
+import { WeighStrip } from "@/components/HomeToday";
 import { MuscleHeat, StrengthSnapshot, WeekCard } from "@/components/ProgressCards";
 import { shortDate, todayKey } from "@/lib/dates";
 import { loggedExercises, records, setsPerPart } from "@/lib/progress";
@@ -37,6 +38,7 @@ function Body({ d }: { d: Data }) {
         <AppHeader d={d} />
         <h1 className="title">Progress</h1>
         <ProgramTimeline d={d} />
+        <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />
         <WeekCard d={d} />
         <CalendarView d={d} embedded />
         <Hub d={d} />
@@ -56,6 +58,7 @@ function Body({ d }: { d: Data }) {
       <h1 className="title">Progress</h1>
       <ProgramTimeline d={d} />
       <UnifiedMetrics d={d} />
+      <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />
       <WeekCard d={d} />
       <CalendarView d={d} embedded />
       <Hub d={d} />

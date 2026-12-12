@@ -10,8 +10,8 @@ import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { QueueTray } from "@/components/QueueTray";
-import { ShelfFor } from "@/components/Shelf";
-import { FocusRow, QuickGrid, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
+import { CategoryShelf, PartShelfRow, ShelfFor, dailyShuffle } from "@/components/Shelf";
+import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
 import { allExercises } from "@/lib/workouts";
@@ -166,9 +166,13 @@ function Body({ d }: { d: Data }) {
 
       {!text && filter === "all" && <>
         <SentToYou />
-        <QuickGrid d={d} fit={fit} />
-        <FocusRow />
+        {/* The shelves as they were (owner, Dec 12): same cards, 4 a row, then Show all. The middle rows take turns
+            each day so the page doesn't look the same every visit. */}
+        <CategoryShelf />
+        <ShelfFor k="quick" d={d} fit={fit} />
+        {dailyShuffle(["athlete", "start", "calm"] as const, 3).map((k) => <ShelfFor key={k} k={k} d={d} fit={fit} />)}
         <ShelfFor k="again" d={d} fit={fit} sub="Done before · go again" />
+        <PartShelfRow d={d} />
         <section className="stack-sm" aria-label="Your routines">
           <div className="between"><span className="sec-label muted-label">Your routines</span>{routines.length > 4 && <button className="link small" onClick={() => { setFilter("mine"); setTile("mine"); }}>See all {routines.length}</button>}</div>
           {routines.length

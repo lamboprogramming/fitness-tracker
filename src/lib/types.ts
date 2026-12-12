@@ -244,6 +244,7 @@ export type Data = {
   media?: Record<string, MediaMeta>; // photos, videos and files (Dec 9); the files themselves stay on this device (IndexedDB)
   filters?: Record<string, { sel: Record<string, string[]>; sort: string }>; // each list page's last Filter & sort (owner, Dec 9)
   sharedSeen?: string[]; // shared blocks from friends already put on this calendar (Train together)
+  mealPlan?: MealPlan; // the week's meal plan the assistant made (shown on Home, Dec 12)
   programStart?: string; // day 1 of the 12-week program timeline on Progress (Master UI, Dec 12)
   sentPlans?: SentPlan[]; // plans the assistant built for someone else (Workouts → Sent & Shared, Master UI Dec 12)
   waterGoal?: number;
@@ -252,6 +253,8 @@ export type Data = {
 
 /** A plan built for someone else (Master UI, Dec 12): a workout and a meal plan fitted to them, shared as a
  * Guided Answers link (/guided#…) that shows exact weights, reps and food portions. */
+export type MealPlan = { createdAt: number; days: number; meals: { label: string; items: string; kcal: number; protein: number }[]; shopping: { aisle: string; items: string[] }[] };
+
 export type SentPlan = {
   id: string;
   name: string; // who it's for
@@ -277,5 +280,6 @@ export type MediaMeta = {
   where: "exercise" | "workout" | "journal";
   workoutId?: string;
   exerciseName?: string; // so "your photos of this" shows again next time the exercise comes up
+  mealUid?: string; // a photo of a logged meal (Journal food diary, Dec 12)
   date: string; // YYYY-MM-DD it belongs to
 };

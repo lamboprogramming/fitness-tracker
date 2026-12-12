@@ -120,7 +120,13 @@ export function saveLog(log: AiLog, date = todayKey()) {
 }
 
 export function mealsToLog(m: AiMeals): AiLog {
-  return { meals: m.meals.slice(0, 6).map((x) => ({ text: `${x.label}: ${x.items}`, kcal: x.kcal, protein: x.protein, cat: "lunch" as MealCategory })), waterOz: 0, weightLb: 0, note: "" };
+  return { meals: m.meals.slice(0, 6).map((x) => ({ text: x.items, kcal: x.kcal, protein: x.protein, cat: mealCatOf(x.label) })), waterOz: 0, weightLb: 0, note: "" };
+}
+
+/** "Breakfast", "Pre-workout snack", "Dinner" → the Journal's meal slot. */
+export function mealCatOf(label: string): MealCategory {
+  const l = label.toLowerCase();
+  return /breakfast|morning/.test(l) ? "breakfast" : /lunch|midday/.test(l) ? "lunch" : /dinner|supper|evening/.test(l) ? "dinner" : "snack";
 }
 
 // ---------- Talking to the server, and the offline fallback ----------

@@ -518,4 +518,49 @@ export const CATS: LibWorkout[] = [
     ] }],
     cool: HIIT_COOL,
   },
+  // Track & athletes (owner, Dec 12: "I was a track runner myself"): sprint starts, 400s, plyometrics, sprinter's strength.
+  {
+    key: "track-sprint-starts", cat: "running", name: "Sprint Starts & Acceleration", focus: "Acceleration, Speed", equipment: "Track or open space", gear: "none", impact: "high",
+    format: "Sprints", fig: "0685", parts: ["Legs", "Glutes"],
+    desc: "The first 30 metres of a race: drive phase, low body angle, big arm swing. Full rest between runs so every rep is fast.",
+    prep: [["Jog easy", "4min"], ["A-skips", "30s"], ["B-skips", "30s"], ["High knees", "20s"], ["Leg swings", 10, "Each side"]],
+    blocks: [
+      { name: "Start drills", rounds: [2, 2, 3], rest: 45, part: "Legs", items: [[["Wall march", "Wall drive, fast switches", "Wall drive, fast switches"], "20s", "Lean into the wall, drive the knee"], [["Falling start, jog out 10 m", "Falling start, sprint 10 m", "Falling start, sprint 20 m"], 3]] },
+      { name: "Acceleration", rounds: [4, 5, 6], rest: 90, part: "Legs", items: [[["Build-up run 40 m, 70% effort", "Sprint 30 m from a 3-point start", "Sprint 40 m from a 3-point start"], 1, "Walk back; start the next one fresh"]] },
+    ],
+    cool: RUN_COOL,
+  },
+  {
+    key: "track-400s", cat: "running", name: "400 m Repeats", focus: "Speed Endurance", equipment: "Track (or a treadmill)", gear: "none", impact: "high",
+    format: "Intervals", fig: "0685", parts: ["Legs"],
+    desc: "One lap hard, then walk or jog half a lap. The classic track session for a faster mile and 5K.",
+    prep: [["Jog easy", "5min"], ["A-skips", "30s"], ["Strides, building speed", 3, "About 80 m each"]],
+    blocks: [{ name: "Laps", rounds: [3, 4, 6], rest: 120, part: "Legs", items: [[["Run 200 m, steady", "Run 400 m at 5K pace", "Run 400 m at mile pace"], ["60s", "100s", "80s"], "Walk or jog 200 m between"]] }],
+    cool: RUN_COOL,
+  },
+  {
+    key: "track-plyo", cat: "running", name: "Plyometrics for Speed", focus: "Power, Elastic Speed", equipment: "Open space, Box or step (optional)", gear: "none", impact: "high",
+    format: "Jumps", fig: "0685", parts: ["Legs", "Glutes"],
+    desc: "Springy legs: pogo hops, jumps and bounds teach your feet to spend less time on the ground. Land soft; quality over quantity.",
+    prep: [["Jog easy", "3min"], ["A-skips", "30s"], ["Bodyweight squat", 10], ["Ankle hops in place", "20s"]],
+    blocks: [
+      { name: "Jumps", rounds: [2, 3, 3], rest: 60, part: "Legs", items: [[["Pogo hops", "Pogo hops", "Pogo hops"], ["15s", "20s", "20s"], "Stiff ankles, quick off the ground"], [["Squat jump, land soft", "Squat jump", "Box jump"], 6], [["Skater step", "Skater jumps", "Lateral bounds"], 8, "Each side"], [["Standing broad jump, step back", "Standing broad jump", "Double broad jump"], [4, 5, 5]]] },
+      { name: "Bounds", rounds: [2, 3, 4], rest: 90, part: "Legs", items: [[["Skips for height 20 m", "Bounding 20 m", "Bounding 30 m"], 1], [["Straight-leg bounds 15 m", "Straight-leg bounds 20 m", "Single-leg hops 15 m"], 1, "Each leg on single-leg hops"]] },
+    ],
+    cool: RUN_COOL,
+  },
+  {
+    key: "track-strength", cat: "running", name: "Sprinter's Strength", focus: "Legs, Hamstrings, Core", equipment: "Dumbbells (optional), Mat", gear: "home", impact: "low",
+    format: "Circuits", fig: "0685", parts: ["Legs", "Glutes", "Core"],
+    desc: "The gym work sprinters do: single-leg strength, hip thrusts, calves, Nordic curls for strong hamstrings, and side planks.",
+    prep: [["March or jog in place", "2min"], ["Glute bridge", 10], ["Leg swings", 10, "Each side"]],
+    blocks: [{ name: "Strength", rounds: [2, 3, 4], rest: 75, part: "Legs", items: [
+      [["Split squat", "Bulgarian split squat · 2 × 20 lb", "Bulgarian split squat · 2 × 40 lb"], [10, 8, 6], "Each side"],
+      [["Glute bridge", "Single-leg hip thrust", "Dumbbell hip thrust · 70 lb"], [12, 10, 8]],
+      [["Calf raise", "Single-leg calf raise", "Single-leg calf raise · 25 lb"], [15, 12, 12], "Each side on single-leg"],
+      [["Nordic curl, short range", "Nordic curl, slow lower", "Nordic curl"], [3, 4, 6], "Lower as slowly as you can"],
+      [["Side plank, knees down", "Side plank", "Copenhagen plank"], ["20s", "30s", "20s"], "Each side"],
+    ] }],
+    cool: RUN_COOL,
+  },
 ];

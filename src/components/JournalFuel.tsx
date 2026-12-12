@@ -4,7 +4,7 @@
 // daily summary, hands-free voice & text entry (spoken meals, weigh-ins and soreness notes become timeline cards),
 // every entry editable and deletable, and a food bank: tick foods, Log Meal.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ask, saveLog, localAnswer, type ChatMsg } from "@/lib/assistant";
 import { addDays, shortDate, todayKey, nowHM } from "@/lib/dates";
 import { totals } from "@/lib/food";
@@ -14,6 +14,8 @@ import type { Data, JournalEntry, Meal } from "@/lib/types";
 import { waterOz, hm, MEAL_CATS } from "./DayLog";
 import { getRecognition } from "./MicButton";
 import { openAssistant } from "./Assistant";
+import { foodEmoji } from "./HomeToday";
+import { addMedia, mediaWhere, removeMedia, useBlobUrl } from "@/lib/media";
 
 export function DateBar({ date, base = "/journal" }: { date: string; base?: string }) {
   const router = useRouter();
@@ -89,22 +91,114 @@ export function VoiceLog({ d, date }: { d: Data; date: string }) {
 
 type Row = { kind: "meal" | "note"; uid: string; time: string; title: string; text: string; meal?: Meal };
 
+/** Food diary (Dec 12, from the owner's reference apps): meals grouped Breakfast / Lunch / Dinner / Snacks with a
+ * total each, every food a clean row with its photo (or a food picture), portion and calories; tap a row to edit it,
+ * add a photo, or remove it. "Goal − Food = Left" on top when there's a calorie goal. */
+export function MealDiary({ d, date }: { d: Data; date: string }) {
+  const e = d.journal[date];
+  const meals = (e?.meals ?? []).filter((m) => m.text.trim());
+  const t = totals(meals);
+  const goal = d.foodGoal?.kcal;
+  const [adding, setAdding] = useState<Meal["cat"] | null>(null);
+  const cats = MEAL_CATS.filter((c) => c.k !== "beverage" || meals.some((m) => m.cat === "beverage"));
+  return (
+    <section className="stack-sm diary" aria-label="Food diary">
+      <div className="between">
+        <span className="sec-label muted-label">Food</span>
+        <button className="sec-link" style={{ background: "none", border: 0, padding: 0 }} onClick={() => openAssistant()}>+ Log via AI Chat</button>
+      </div>
+      {goal ? (
+        <div className="card diary-sum num">
+          <span><b>{goal.toLocaleString()}</b><small>Goal</small></span><i>−</i>
+          <span><b>{t.kcal.toLocaleString()}</b><small>Food</small></span><i>=</i>
+          <span className={goal - t.kcal < 0 ? "over" : "left"}><b>{(goal - t.kcal).toLocaleString()}</b><small>{goal - t.kcal < 0 ? "Over" : "Left"}</small></span>
+        </div>
+      ) : null}
+      {cats.map((c) => {
+        const ms = meals.filter((m) => m.cat === c.k);
+        const kc = totals(ms).kcal;
+        return (
+          <div key={c.k} className="card diary-meal">
+            <div className="between diary-head"><b>{c.k === "snack" ? "Snacks" : c.label}</b><span className="num muted">{kc ? `${kc.toLocaleString()} kcal` : ""}</span></div>
+            {ms.map((m) => <FoodRow key={m.uid} d={d} m={m} date={date} />)}
+            {adding === c.k
+              ? <AddFood date={date} cat={c.k} onDone={() => setAdding(null)} />
+              : <button className="diary-add" onClick={() => setAdding(c.k)}>+ Add food</button>}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const photo = mediaWhere(d, (x) => x.mealUid === m.uid && x.kind === "photo").pop();
+  const set = (fn: (j: JournalEntry) => void) => update((x) => { const j = (x.journal[date] ??= blankEntry(date)); fn(j); j.updatedAt = Date.now(); });
+  if (edit) {
+    return <EditRow r={{ kind: "meal", uid: m.uid, time: m.time, title: "food", text: m.text, meal: m }} onCancel={() => setEdit(false)} onSave={(text, kcal, protein) => { set((j) => { j.meals = j.meals.map((x) => (x.uid === m.uid ? { ...x, text, kcal: kcal ?? x.kcal, protein: protein ?? x.protein, counted: kcal !== undefined ? undefined : x.counted } : x)); }); setEdit(false); setOpen(false); }} />;
+  }
+  return (
+    <div className={`food-row ${open ? "open" : ""}`}>
+      <button className="food-main" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {photo ? <FoodPhoto id={photo.id} /> : <span className="food-pic" aria-hidden>{foodEmoji(m.text)}</span>}
+        <span className="grow" style={{ minWidth: 0, textAlign: "left" }}>
+          <b className="food-name">{m.text}</b>
+          <span className="small muted">{[m.serving, m.time ? hm(m.time).replace(/a$/, " AM").replace(/p$/, " PM") : "", m.protein ? `${m.protein}g protein` : ""].filter(Boolean).join(" · ") || "Tap to edit"}</span>
+        </span>
+        <span className="food-kcal num">{m.kcal ? `${m.counted === "auto" ? "≈" : ""}${m.kcal}` : "–"}</span>
+      </button>
+      {open && (
+        <div className="food-acts">
+          <button onClick={() => setEdit(true)}>Edit</button>
+          <button onClick={() => file.current?.click()}>{photo ? "Change photo" : "Add photo"}</button>
+          <button className="danger" onClick={() => { set((j) => { j.meals = j.meals.filter((x) => x.uid !== m.uid); }); if (photo) void removeMedia(photo.id); }}>Remove</button>
+          <input ref={file} type="file" accept="image/*" hidden onChange={async (ev) => { const f = ev.target.files; if (!f?.length) return; if (photo) await removeMedia(photo.id); await addMedia(f, { where: "journal", date, mealUid: m.uid }); setOpen(false); }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FoodPhoto({ id }: { id: string }) {
+  const { url } = useBlobUrl(id);
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img className="food-pic" src={url} alt="" /> : <span className="food-pic" aria-hidden />;
+}
+
+function AddFood({ date, cat, onDone }: { date: string; cat: Meal["cat"]; onDone: () => void }) {
+  const [text, setText] = useState("");
+  const add = () => {
+    const t = text.trim();
+    if (!t) return onDone();
+    update((x) => { const j = (x.journal[date] ??= blankEntry(date)); j.meals = [...j.meals, { uid: uid(), cat, time: date === todayKey() ? nowHM() : "", text: t }]; j.updatedAt = Date.now(); });
+    onDone();
+  };
+  return (
+    <form className="row" style={{ gap: 8, paddingTop: 8 }} onSubmit={(ev) => { ev.preventDefault(); add(); }}>
+      <input className="input grow" value={text} onChange={(ev) => setText(ev.target.value)} placeholder="e.g. 2 eggs and toast" aria-label="What you had" autoFocus />
+      <button className="btn small primary">Add</button>
+    </form>
+  );
+}
+
 export function Timeline({ d, date }: { d: Data; date: string }) {
   const e = d.journal[date];
   const [editing, setEditing] = useState<string | null>(null);
-  const meals: Row[] = (e?.meals ?? []).filter((m) => m.text.trim()).map((m) => ({ kind: "meal", uid: m.uid, time: m.time, title: MEAL_CATS.find((c) => c.k === m.cat)?.label ?? "Meal", text: m.text, meal: m }));
   const notes: Row[] = (e?.noteLog ?? []).map((n) => ({ kind: "note", uid: n.uid, time: n.time, title: "Note", text: n.text }));
-  const rows = [...meals, ...notes].sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  const rows = [...notes].sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   const set = (fn: (j: JournalEntry) => void) => update((x) => { const j = (x.journal[date] ??= blankEntry(date)); fn(j); j.updatedAt = Date.now(); });
   const del = (r: Row) => set((j) => {
     if (r.kind === "meal") j.meals = j.meals.filter((m) => m.uid !== r.uid);
     else { j.noteLog = (j.noteLog ?? []).filter((n) => n.uid !== r.uid); j.notes = (j.noteLog ?? []).map((n) => n.text).join("\n"); }
   });
+  if (!rows.length) return null;
   return (
-    <section className="stack-sm" aria-label="Logged meals and notes">
+    <section className="stack-sm" aria-label="Notes">
       <div className="between">
-        <span className="sec-label muted-label">Logged meals &amp; notes ({rows.length})</span>
-        <button className="sec-link" style={{ background: "none", border: 0, padding: 0 }} onClick={() => openAssistant()}>+ Log via AI Chat</button>
+        <span className="sec-label muted-label">Notes ({rows.length})</span>
       </div>
       {rows.map((r) => editing === r.uid
         ? <EditRow key={r.uid} r={r} onCancel={() => setEditing(null)} onSave={(text, kcal, protein) => { set((j) => {

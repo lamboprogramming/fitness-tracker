@@ -5,9 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
-import { DayReceipt, FuelCard, FutureDay, TodayHero, WeighStrip } from "@/components/HomeToday";
-import { WhatsNew } from "@/components/WhatsNew";
-import { AlmostThere, FriendsToday, LearnCard } from "@/components/HomeCards";
+import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero } from "@/components/HomeToday";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
 import { AddToDay } from "@/components/AddToDay";
@@ -103,11 +101,7 @@ function HomeBody({ d }: { d: Data }) {
         <>
           <TodayHero d={d} />
           <FuelCard d={d} />
-          <WeighStrip d={d} />
-          <AlmostThere d={d} />
-          <WhatsNew d={d} />
-          <FriendsToday />
-          <LearnCard d={d} />
+          <MealPlanCard d={d} />
         </>
       )}
       {view === "past" && day && <DayReceipt d={d} date={day} onToday={() => go(0)} />}

@@ -188,7 +188,8 @@ function MealsCard({ m }: { m: AiMeals }) {
           {m.shopping.map((s) => <div key={s.aisle}><span className="label">{s.aisle}</span><ul>{s.items.map((it) => <li key={it}>{it}</li>)}</ul></div>)}
         </details>
       )}
-      <button className="btn small primary" disabled={added} onClick={() => { saveLog(mealsToLog(m)); setAdded(true); }}>{added ? "Added to today's Journal ✓" : "Add Meals to Journal"}</button>
+      <button className="btn small primary" disabled={added} onClick={() => { update((x) => { x.mealPlan = { createdAt: Date.now(), days: m.days, meals: m.meals, shopping: m.shopping }; }); setAdded(true); }}>{added ? "Saved as your meal plan ✓ (on Home)" : "Use as My Meal Plan"}</button>
+      <button className="btn small" onClick={() => saveLog(mealsToLog(m))}>Log all to today&apos;s Journal</button>
     </div>
   );
 }
