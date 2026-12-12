@@ -1,5 +1,6 @@
 "use client";
 
+import { myRoutines } from "@/lib/mine";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { newPartner } from "@/lib/together";
@@ -59,7 +60,7 @@ function Builder({ d }: { d: Data }) {
   const folds = useFolds("builder", [], { startAllClosed: false });
   const [blocks, setBlocks] = useState<Block[]>(() => {
     if (fromWorkout) return copyBlocks(fromWorkout.blocks, plugInLabel(fromWorkout));
-    if (baseRoutine) return copyBlocks(baseRoutine.blocks, baseRoutine.name);
+    if (baseRoutine) return copyBlocks(baseRoutine.blocks, params.get("edit") ? undefined : baseRoutine.name);
     // The saved draft, then exercises added with + since (one section per body part, in the order picked).
     const out: Block[] = structuredClone(saved?.blocks ?? []);
     for (const id of fresh ? [] : getData().picks) {
@@ -71,7 +72,8 @@ function Builder({ d }: { d: Data }) {
     }
     return out;
   });
-  const [savingRoutine, setSavingRoutine] = useState(false);
+  const editId = params.get("edit") && baseRoutine ? baseRoutine.id : undefined; // changing one of your workouts
+  const [savingRoutine, setSavingRoutine] = useState(!!editId);
   const [saveOpen, setSaveOpen] = useState(false); // Save… (owner, Dec 10): today, another day, or as a routine
   const [sentMsg, setSentMsg] = useState("");
   const [otherDay, setOtherDay] = useState(addDays(todayKey(), 1));
@@ -407,9 +409,9 @@ function Builder({ d }: { d: Data }) {
 
       <div id="save-routine" />
       {nEx > 0 && (savingRoutine ? (
-        <SaveRoutine name={name.trim() || finalKind} kind={finalKind} blocks={blocks} onClose={() => setSavingRoutine(false)} />
+        <SaveRoutine name={name.trim() || finalKind} kind={finalKind} blocks={blocks} editId={editId} onClose={() => setSavingRoutine(false)} />
       ) : (
-        <button className="btn block" onClick={() => setSavingRoutine(true)}>Save as routine</button>
+        <button className="btn block" onClick={() => setSavingRoutine(true)}>{editId ? "Save changes" : "Keep as my workout"}</button>
       ))}
 
       {saveOpen && (
@@ -470,7 +472,7 @@ const LEG_PARTS: { name: string; has: RegExp; add: string; label: string }[] = [
 /** ↺ Start from… (owner, Dec 10): recent workouts and your routines, added to what you're building. */
 function StartFrom({ d, onPick, onClose }: { d: Data; onPick: (blocks: Block[], name: string, extras: Extra[]) => void; onClose: () => void }) {
   const recent = Object.values(d.workouts).filter((w) => w.blocks.some((b) => b.exercises.length)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt)).slice(0, 8);
-  const routines = Object.values(d.routines).sort((a, b) => (b.lastUsed ?? "").localeCompare(a.lastUsed ?? "") || b.createdAt - a.createdAt);
+  const routines = myRoutines(d).sort((a, b) => (b.lastUsed ?? "").localeCompare(a.lastUsed ?? "") || b.createdAt - a.createdAt);
   const strip = (es: Extra[]) => es.map((x) => ({ ...x, uid: uid(), done: false, skipped: undefined }));
   return (
     <div className="sheet-back" onClick={onClose}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { myRoutines, newPlan } from "@/lib/mine";
 import { giddOn } from "@/lib/helpWith";
 import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { PartShelfRow, PlanShelf, ShelfFor } from "@/components/Shelf";
 import { GidAskRow } from "@/components/GidCoach";
-import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
+import { PlanRow, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
 import { allExercises } from "@/lib/workouts";
@@ -50,7 +51,7 @@ function Body({ d }: { d: Data }) {
   const planned = all.filter((w) => w.status === "planned").sort((a, b) => (a.date < b.date ? -1 : 1));
   const upcoming = occurrences(d, today, addDays(today, 60));
   const completed = all.filter((w) => w.status === "completed" || w.status === "incomplete").reverse();
-  const routines = Object.values(d.routines);
+  const routines = myRoutines(d);
   const saved = d.saved.filter((k) => (k.startsWith("w:") ? d.workouts[k.slice(2)] : k.startsWith("p:") ? d.programs.find((p) => p.id === k.slice(2)) : k.startsWith("l:") ? libWorkout(k.slice(2)) : d.routines[k.slice(2)]));
   const fit = defaultFit(d);
   const myPlan = planState(d);
@@ -91,7 +92,7 @@ function Body({ d }: { d: Data }) {
                 <div className="grow">
                   <b>{o.routine.name}</b>
                   <div className="small muted">
-                    {shortDate(o.date)}{o.date === today ? " · Today" : ""} · from My routines{o.schedule.repeat === "weekly" ? " · every week" : ""}
+                    {shortDate(o.date)}{o.date === today ? " · Today" : ""} · from {o.routine.planDay ? (d.myPlans ?? []).find((x) => x.id === o.routine.planDay!.split(":")[0])?.name ?? "your plan" : "My workouts"}{o.schedule.repeat === "weekly" ? " · every week" : ""}
                   </div>
                 </div>
                 <button className="btn tiny primary" onClick={() => router.push(`/workout/${materialize(o)}`)}>{o.date === today ? "Start" : "Open"}</button>
@@ -107,7 +108,7 @@ function Body({ d }: { d: Data }) {
     saved: "Nothing saved yet. Tap the bookmark on any workout to keep it here.",
     scheduled: "Nothing scheduled. Press + New and pick a day, or save a routine to a date.",
     completed: "No finished workouts yet. Start one, check off your sets, and press Finish.",
-    mine: "No routines yet. Build a workout and press Save as routine.",
+    mine: "Nothing yet. Build a workout and press Keep as my workout, or keep one you finished.",
   };
 
   const sent = d.sentPlans ?? [];
@@ -181,6 +182,11 @@ function Body({ d }: { d: Data }) {
 
       {!text && filter === "mine" && (
         <section className="stack-sm">
+          {/* Your plans and your workouts, all reusable (owner, Dec 12). */}
+          <div className="between"><h2 className="shelf-title">My plans</h2><Link className="shelf-all" href="/programs/mine">{(d.myPlans ?? []).length > 3 ? "View all ›" : ""}</Link></div>
+          {(d.myPlans ?? []).length > 0 && <div className="card song-list">{(d.myPlans ?? []).slice(0, 3).map((p) => <PlanRow key={p.id} p={p} />)}</div>}
+          <button className="btn block" onClick={() => router.push(`/programs/mine?id=${newPlan()}`)}>+ New plan</button>
+          <h2 className="shelf-title" style={{ marginTop: 10 }}>My workouts</h2>
           {routines.length > 1 && <PickField label="Sort" value={[sort]} options={[["recent", "Recent"], ["part", "Body part"], ["used", "Most used"], ["az", "A–Z"]]} onChange={(v) => v[0] && setSort(v[0] as typeof sort)} />}
           {routines.length ? <div className="card song-list">{sortedRoutines.map((r) => <RoutineSongRow key={r.id} d={d} r={r} onShared={setShared} />)}</div> : <span className="muted small">{empty.mine}</span>}
           {completed.length > 0 && <span className="between small"><span className="muted">{completed.length} workouts finished</span><Link className="link" href="/achievements">Achievements ›</Link></span>}

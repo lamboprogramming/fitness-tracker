@@ -44,7 +44,7 @@ export const TOURS: Record<TourKey, Stop> = {
     ["More", "Nutrition, Journal, Friends, Learn, Equipment, Settings and Account."]] },
   saved: { title: "Saved", href: "/saved", intro: "Everything you kept, in one place.", items: [
     ["Workouts and Exercises", "Tap the bookmark on any workout or move to keep it here."],
-    ["Made by me, Sent & shared, Meal plan", "Your own workouts, ones you sent, and your meal plan."]] },
+    ["My workouts & plans, Sent & shared, Meal plan", "Everything you built (use it again, change it, copy it, send it), ones you sent, and your meal plan."]] },
 };
 const ORDER: TourKey[] = ["home", "workouts", "train", "activity", "you", "saved"];
 const KEY = "giddit:tour"; // set while the full tour is running

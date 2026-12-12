@@ -120,6 +120,21 @@ export type Routine = {
   createdAt: number;
   timesUsed: number;
   lastUsed?: string; // YYYY-MM-DD
+  extras?: Extra[]; // warm-up and cool-down lists, kept when a ready-made workout is saved as your own
+  libraryId?: string; // the ready-made workout it was saved from
+  planDay?: string; // "<plan id>:<day 0–6>": the day of one of your plans, made when the plan starts (not listed)
+};
+
+/** Your own plan (owner, Dec 12: "build out day or week long programs, name them, send them, do it again with
+ * yoga added"). Each day of the week holds any of your workouts, in order (one day can be push + core + yoga). */
+export type MyPlan = {
+  id: string;
+  name: string;
+  days: string[][]; // 7 days, Monday first: routine ids; empty = rest day
+  createdAt: number;
+  weeks?: number; // how long it runs once started
+  startDate?: string; // the Monday it started, while it runs
+  from?: string; // who sent it
 };
 
 /** A routine put on a date, once or every week (schema: routine_schedules). */
@@ -129,6 +144,7 @@ export type Schedule = {
   date: string; // first day
   repeat: "once" | "weekly";
   skip: string[]; // days taken off (a deleted plan), or already made into a workout
+  until?: string; // last day a weekly schedule runs (your own plans run for a set number of weeks)
 };
 
 export type MealCategory = "breakfast" | "lunch" | "dinner" | "snack" | "beverage";
@@ -233,6 +249,7 @@ export type Data = {
   goals: Goal[];
   weightGoal?: WeightGoal;
   programs: ProgramRun[];
+  myPlans?: MyPlan[]; // your own named plans (lib/mine.ts)
   learn: LearnState;
   ownGoals: { id: string; text: string; done?: string }[]; // Achievements: My own goals (3.20)
   theme?: Theme;

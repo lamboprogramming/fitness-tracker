@@ -2430,9 +2430,10 @@ html[data-partlook="b"] .part-look .part-fig > span { transform-origin: 50% 0; }
 /* The head always shows (owner, Dec 12): zoom from the top of the head down, never past it */
 html[data-partlook="b"] .part-look .part-fig[data-zoom="upper"] > span { transform: scale(1.6); }
 html[data-partlook="b"] .part-look .part-fig[data-zoom="mid"] > span { transform: scale(1.45); }
-html[data-partlook="b"] .part-look .part-fig[data-zoom="lower"] > span { transform: scale(1.2); }
+html[data-partlook="b"] .part-look .part-fig[data-zoom="lower"] > span { transform: none; }
 html[data-partlook="b"] .part-look .part-fig[data-zoom="full"] > span { transform: scale(1.2); }
-html[data-partlook="b"] .part-look .part-fig svg + svg { display: none; }
+html[data-partlook="b"] .part-look .part-fig:not([data-zoom="whole"]) svg + svg { display: none; }
+html[data-partlook="b"] .part-look .part-fig[data-zoom="whole"] > span { transform: none; }
 html[data-partlook="b"] .part-look .part-fig[data-zoom="lower"] svg:first-child:not(:only-child), html[data-partlook="b"] .part-look .part-fig:has(svg + svg)[data-zoom="lower"] svg:first-child { display: none; }
 html[data-partlook="b"] .part-look .part-fig:has(svg + svg)[data-zoom="lower"] svg + svg { display: block; }
 html[data-partlook="b"] .part-look .shelf-art.part-art { background: radial-gradient(90% 70% at 50% 40%, color-mix(in srgb, var(--c) 30%, #14171a), #0b0d0f 80%); }
@@ -2453,3 +2454,20 @@ html[data-partlook] .part-word { background: linear-gradient(transparent, rgba(0
 .cat-hero.part-hero .name { color: var(--c); }
 .cat-hero.part-hero { height: 250px; }
 .cat-hero.part-hero .fig.body-fig { top: calc(62px + env(safe-area-inset-top)); }
+/* Your own plans (owner, Dec 12) */
+.mp-name { font-family: var(--font-head); font-weight: 800; font-size: 22px; }
+.mp-day { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.mp-day:last-child { border-bottom: 0; }
+.mp-day-name { width: 38px; flex: none; }
+.mp-day-items { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mp-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: 34px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--accent-soft-bg); border: 1px solid var(--accent-border); font-weight: 600; font-size: 14.5px; }
+.mp-chip a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.mp-chip button { width: 28px; height: 28px; border: 0; background: none; color: var(--text-muted); font-size: 18px; flex: none; }
+.pick-btn { width: 100%; border: 0; background: none; color: var(--text); }
+.own-plan-link { gap: 4px; }
+
+/* Lower body, legs, glutes and full body show the whole person (head to feet), so the name moves to the top */
+html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) { align-items: end; padding: 22px 0 8px; }
+html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) svg { height: 100% !important; }
+html[data-partlook="b"] .part-look .part-fig:is([data-zoom="lower"], [data-zoom="whole"]) > span { height: 100%; }
+html[data-partlook="b"] .part-look:has(.part-fig:is([data-zoom="lower"], [data-zoom="whole"])) .part-word { top: 0; bottom: auto; padding: 7px 0 14px; background: linear-gradient(rgba(0,0,0,.55), transparent); }

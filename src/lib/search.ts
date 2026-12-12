@@ -1,6 +1,7 @@
 // Search by keyword (owner, Dec 12): workouts, exercises, plans, saved, and your past workouts (to do one again).
 // No journal or food: only what helps you find a workout.
 // Results are grouped by section so a word like "arm" doesn't flood the screen.
+import { myRoutines } from "./mine";
 import { CATEGORIES, LIBRARY } from "./content/library";
 import { tagText } from "./tags";
 import { PRESETS } from "./content/programs";
@@ -51,7 +52,7 @@ export function searchAll(d: Data, q: string): Group[] {
     .map(({ p, i }) => ({ title: p[0], sub: `${p[2]} days a week`, href: `/programs?p=${i}` })));
 
   const saved: Hit[] = [];
-  for (const r of Object.values(d.routines)) if (matches(`${r.name} ${r.kind}`, q)) saved.push({ title: r.name, sub: "Your routine", href: "/saved" });
+  for (const r of myRoutines(d)) if (matches(`${r.name} ${r.kind}`, q)) saved.push({ title: r.name, sub: "Your workout", href: "/workout?tab=mine" });
   for (const k of d.saved) {
     const w = k.startsWith("l:") ? LIBRARY.find((x) => x.key === k.slice(2)) : undefined;
     if (w && matches(`${w.name} ${w.focus} ${w.cat}`, q)) saved.push({ title: w.name, sub: "Saved", href: `/workout/browse/${w.key}` });
