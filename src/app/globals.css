@@ -1951,3 +1951,19 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .src-tag.miss { color: var(--warn); }
 .macro-warn { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border-radius: 12px; padding: 8px 10px; }
 .macro-warn input { margin-top: 2px; accent-color: var(--accent-fill); }
+
+/* One app header on every main screen (owner, Dec 12): avatar menu · GIDDIT badge · Saved and Git. */
+.app-hdr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.app-hdr > .row { justify-self: end; }
+.app-hdr .avatar-wrap { justify-self: start; }
+.hdr-logo { display: inline-flex; }
+.hdr-btn.lg { width: 42px; height: 42px; }
+.hdr-btn.on { color: var(--accent-ink, var(--text)); border-color: var(--accent-border); }
+.hdr-git { height: 42px; padding: 0 14px 0 11px; border-radius: 21px; border: 2px solid #b8f227; background: #111315; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+.hdr-git b { font-size: 15px; }
+.wk-head .app-hdr { margin-bottom: 6px; }
+/* Git is in the header there, so no floating pill on those screens; it stays where there's no header (mid-workout,
+   exercise and workout pages), so the trainer is always one tap away. */
+.screen:has(.app-hdr) ~ .ai-fab { display: none; }
+.screen:has(.app-hdr) ~ .git-intro { top: calc(64px + env(safe-area-inset-top)); bottom: auto; }
+.screen:has(.app-hdr) ~ .git-intro::after { bottom: auto; top: -7px; right: 30px; transform: rotate(225deg); }

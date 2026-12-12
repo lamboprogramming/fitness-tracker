@@ -42,7 +42,7 @@ export function TabBar({ d }: { d: Data }) {
   return (
     <nav className="tabbar" aria-label="Main">
       {tab("/", "Home", HomeIcon, path === "/")}
-      {tab("/workout", "Workouts", DumbbellIcon, path === "/workout" || path.startsWith("/workout/browse") || path.startsWith("/workout/new") || path.startsWith("/exercises") || path.startsWith("/saved") || path.startsWith("/programs") || path.startsWith("/moves"))}
+      {tab("/workout", "Workouts", DumbbellIcon, path === "/workout" || path.startsWith("/workout/browse") || path.startsWith("/workout/new") || path.startsWith("/exercises") || path.startsWith("/programs") || path.startsWith("/moves"))}
       <Link href={t.href} className={`train-tab ${onTrain ? "on" : ""} ${t.live ? "live" : ""}`} aria-label={t.live ? "Back to your workout in progress" : t.label === "Today" ? "Train: today's workout" : "Train: build a workout or follow a program"}>
         <span className="train-ic">{t.w ? <><span className="live-dot" aria-hidden /><LiveClock w={t.w} /></> : <PlayIcon size={22} />}</span>
         <span className="train-label">{t.w ? (t.w.status === "paused" ? "Paused" : "Live") : t.label}</span>

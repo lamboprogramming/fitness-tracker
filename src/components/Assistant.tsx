@@ -50,13 +50,14 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
   const [intro, setIntro] = useState(false);
   useEffect(() => { try { setIntro(!!d.profile && !localStorage.getItem(INTRO)); } catch { /* private mode */ } }, [d.profile]);
   const seen = () => { setIntro(false); try { localStorage.setItem(INTRO, "1"); } catch { /* private mode */ } };
+  useEffect(() => { if (open && intro) seen(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
   if (!fab) return open ? <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} onClose={() => setOpen(false)} /> : null;
   return (
     <>
       {intro && !open && (
         <div className="git-intro" role="note">
           <b>Hi, I&apos;m Git, your GIDDIT Trainer.</b>
-          <span>Stuck, or not sure where to start? Tap me or the mic and just say it. I can build your workouts, change them mid-set, plan your meals and log your food.</span>
+          <span>Stuck, or not sure where to start? Tap Git and just say it. I can build your workouts, change them mid-set, plan your meals and log your food.</span>
           <button className="link small" onClick={seen}>Got it</button>
         </div>
       )}

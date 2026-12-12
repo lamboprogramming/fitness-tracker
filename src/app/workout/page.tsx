@@ -111,11 +111,11 @@ function Body({ d }: { d: Data }) {
   };
 
   const sent = d.sentPlans ?? [];
-  const filters: [Filter, string, number][] = [["all", "All", 0], ["plan", "My Plan", 0], ["saved", "Saved", 0], ["mine", "Made by me", 0], ["sent", "Sent & Shared", sent.length]];
+  const filters: [Filter, string, number][] = [["all", "All", 0], ["plan", "My Plan", 0], ["mine", "Made by me", 0], ["sent", "Sent & Shared", sent.length]];
   const planRows = tile === "scheduled" ? rows : [];
   return (
     <>
-      <WorkoutsTabs searching={searching} onSearch={() => { setSearching(!searching); if (searching) setQ(""); }} />
+      <WorkoutsTabs d={d} searching={searching} onSearch={() => { setSearching(!searching); if (searching) setQ(""); }} />
 
       <PlanForBanner />
 

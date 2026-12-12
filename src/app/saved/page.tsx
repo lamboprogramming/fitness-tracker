@@ -1,9 +1,9 @@
 "use client";
 
-// Saved (owner, Dec 10): every workout and exercise you bookmarked, in one place under More. Saving never
+// Saved (owner, Dec 10): every workout and exercise you bookmarked, in one place: the bookmark in the app header (Dec 12). Saving never
 // runs out: using a saved workout or adding a saved exercise to your workout keeps it here until you unsave it.
 // Exercises have + like everywhere else (adds to the workout you're building), plus "Add all" to start a new one.
-import { WorkoutsTabs } from "@/components/WorkoutsTabs";
+import { AppHeader } from "@/components/Brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -33,7 +33,8 @@ function Body({ d }: { d: Data }) {
 
   return (
     <>
-      <WorkoutsTabs />
+      <AppHeader d={d} />
+      <h1 className="title page-title">Saved</h1>
       <span className="small muted">Tap the bookmark on any workout or exercise to keep it here. It stays saved after you use it.</span>
 
       <div className="seg search-scope" role="tablist" aria-label="Saved">

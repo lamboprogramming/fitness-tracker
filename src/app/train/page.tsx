@@ -3,6 +3,7 @@
 // Train (owner, Dec 10): the middle button when no workout is running. Today's card first (Start what's planned, or
 // Done ✓), a run, then one row to choose another (Dec 12: Ask Git, Browse, Build my own; programs live in Workouts). Once a workout starts, the middle button is
 // all about it (with its timer) until you finish it; then it comes back here.
+import { AppHeader } from "@/components/Brand";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TodayCard } from "@/components/TodayCard";
@@ -23,6 +24,7 @@ function Body({ d }: { d: Data }) {
   const anyToday = all.some((w) => w.date === today && w.status !== "incomplete");
   return (
     <>
+      <AppHeader d={d} />
       <div className="stack-sm" style={{ gap: 2 }}>
         <h1 className="title">Train</h1>
         <span className="small muted">{anyToday ? "Today's workout is ready." : "Nothing planned today."}</span>

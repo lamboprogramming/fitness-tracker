@@ -80,7 +80,7 @@ function Body({ d }: { d: Data }) {
           <span className="small muted">{shelf.line}</span>
         </div>
       ) : (
-        <WorkoutsTabs />
+        <WorkoutsTabs d={d} />
       )}
 
       {cat?.key === "mobility" && (
