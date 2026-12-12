@@ -2,7 +2,7 @@
 // sets and reps; "Easy on joints" swaps jumping and running for low-impact moves; "Short on time" drops a round.
 import { L } from "./content/programs";
 import { placesFrom, type Place, myGear } from "./places";
-import { CATEGORIES, LIBRARY, type Amount, type CategoryKey, type LibItem, type LibWorkout, type Three } from "./content/library";
+import { CATEGORIES, LIBRARY, normCat, type Amount, type CategoryKey, type LibItem, type LibWorkout, type Three } from "./content/library";
 import { matchExercise, parseMove, toExercise } from "./moves";
 import { swapOptions } from "./swap";
 import { uid, update } from "./store";
@@ -11,7 +11,7 @@ import { todayKey } from "./dates";
 import { fitsMe } from "./limits";
 import type { Block, BodyPart, Data, Equipment, Extra, Profile, Workout } from "./types";
 
-export { CATEGORIES, LIBRARY };
+export { CATEGORIES, LIBRARY, normCat };
 export type { CategoryKey, LibWorkout };
 
 export type Level = 0 | 1 | 2;
@@ -23,16 +23,19 @@ export const LEVEL_NAMES = ["Beginner", "Intermediate", "Advanced"] as const;
 export type Fit = { level: Level; joints: boolean; mins: number | null; have?: Equipment[]; swaps?: Record<string, string> };
 
 export function category(key: string) {
-  return CATEGORIES.find((c) => c.key === key);
+  const k = normCat(key);
+  return CATEGORIES.find((c) => c.key === k);
 }
 export function libWorkout(key: string) {
   return LIBRARY.find((w) => w.key === key);
 }
 /** A category's workouts: its own first, then ones from other categories that also fit it (owner, Dec 12). */
-export function inCategory(cat: CategoryKey) {
+export function inCategory(c: CategoryKey | string) {
+  const cat = normCat(c);
+  if (!cat) return [];
   return [...LIBRARY.filter((w) => w.cat === cat), ...LIBRARY.filter((w) => w.cat !== cat && w.also?.includes(cat))];
 }
-export const fitsCategory = (w: LibWorkout, cat: string) => w.cat === cat || !!w.also?.includes(cat as CategoryKey);
+export const fitsCategory = (w: LibWorkout, c: string) => { const cat = normCat(c); return !!cat && (w.cat === cat || !!w.also?.includes(cat)); };
 
 export function ageOf(p: Profile | null): number | null {
   if (!p?.birthday) return null;
@@ -281,12 +284,12 @@ export function matches(w: LibWorkout, f: Filter, fit: Fit): boolean {
 }
 
 const FROM_ENJOYS: Record<string, CategoryKey[]> = {
-  Lifting: ["strength", "gym"], HIIT: ["hiit"], Pilates: ["pilates"], "Yoga + stretch": ["yoga", "mobility"], Plyometrics: ["plyo"], Seated: ["seated"], Boxing: ["cross"], Cardio: ["running", "hiit"],
+  Lifting: ["strength"], HIIT: ["hiit"], Pilates: ["pilates"], "Yoga + stretch": ["yoga", "mobility"], Plyometrics: ["athletic"], Seated: ["adaptive"], Boxing: ["cross"], Cardio: ["cardio", "hiit"],
 };
 const FIRSTS = ["str-full-body-db", "hiit-low-impact", "run-walk-starter", "pil-core-foundations", "yoga-morning", "cross-boxing", "gym-home-total"];
 const FROM_GOALS: Record<string, CategoryKey[]> = {
-  "Build muscle": ["gym", "strength"], "Lose fat": ["hiit", "running", "cross"], "Get stronger": ["strength", "gym"],
-  "Tone up": ["pilates", "strength", "hiit"], "Move more": ["running", "mobility", "yoga"], "Learn the basics": ["strength", "mobility"],
+  "Build muscle": ["strength"], "Lose fat": ["hiit", "cardio", "cross"], "Get stronger": ["strength"],
+  "Tone up": ["pilates", "strength", "hiit"], "Move more": ["cardio", "mobility", "yoga"], "Learn the basics": ["strength", "mobility"],
 };
 
 /**
@@ -296,7 +299,7 @@ const FROM_GOALS: Record<string, CategoryKey[]> = {
 export function todaysPick(d: Data, today: string): LibWorkout {
   const p = d.profile;
   const want = new Set<CategoryKey>([...(p?.enjoys ?? []).flatMap((e) => FROM_ENJOYS[e] ?? []), ...(p?.goals ?? []).flatMap((g) => FROM_GOALS[g] ?? [])]);
-  if (!want.size) ["strength", "hiit", "mobility", "running"].forEach((k) => want.add(k as CategoryKey));
+  if (!want.size) ["strength", "hiit", "mobility", "cardio"].forEach((k) => want.add(k as CategoryKey));
   const done = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date < today).sort((a, b) => (a.date < b.date ? 1 : -1));
   const last = done[0];
   const lastCat = last?.libraryId ? libWorkout(last.libraryId)?.cat : undefined;
@@ -305,7 +308,7 @@ export function todaysPick(d: Data, today: string): LibWorkout {
   if (!pool.length) pool = LIBRARY.filter((w) => want.has(w.cat));
   // Injuries & limits (owner, Dec 12): only pick what fits; seated people get Seated & Adaptive.
   const lim = (d.limits ?? []) as string[];
-  if (lim.length) { const ok = pool.filter((w) => fitsMe(d, w)); pool = ok.length ? ok : LIBRARY.filter((w) => fitsMe(d, w) && w.cat !== "rehab"); if (!pool.length) pool = LIBRARY.filter((w) => w.cat === "rehab"); }
+  if (lim.length) { const ok = pool.filter((w) => fitsMe(d, w)); pool = ok.length ? ok : LIBRARY.filter((w) => fitsMe(d, w) && !isRebuild(w)); if (!pool.length) pool = LIBRARY.filter((w) => w.cat === "lowimpact"); }
   // Never trained here yet: a real first workout that fits what they want (owner, Dec 9), not a stretch session.
   if (!done.length && !lim.length) { const first = pool.filter((w) => FIRSTS.includes(w.key)); if (first.length) pool = first; }
   const times = (k: string) => done.filter((w) => w.libraryId === k).length;
@@ -411,11 +414,16 @@ export function partScore(w: LibWorkout, part: BodyPart, fit: Fit): number {
   return n;
 }
 
-// ---------- Goals as filters (Phase 5) ----------
+// ---------- Goals as filters (Master Taxonomy, owner Dec 12) ----------
+// The 5 primary goals. A workout counts for a goal when its home or any "also" category serves it.
 export const GOAL_FILTERS: { key: string; label: string; cats: CategoryKey[] }[] = [
-  { key: "fat", label: "Lose fat", cats: ["hiit", "running", "cross"] },
-  { key: "muscle", label: "Build muscle", cats: ["gym", "strength"] },
-  { key: "strong", label: "Get stronger", cats: ["strength", "gym"] },
-  { key: "tone", label: "Tone up", cats: ["pilates", "strength", "hiit"] },
-  { key: "move", label: "Move better", cats: ["mobility", "yoga", "pilates"] },
+  { key: "muscle", label: "Build muscle", cats: ["strength"] },
+  { key: "cardio", label: "Cardio & conditioning", cats: ["hiit", "cardio", "cross"] },
+  { key: "fat", label: "Fat loss", cats: ["hiit", "cardio", "cross"] },
+  { key: "mobility", label: "Mobility & pain-free", cats: ["mobility", "yoga", "pilates", "lowimpact"] },
+  { key: "power", label: "Sport speed & power", cats: ["athletic"] },
 ];
+/** Old saved goal filters (strong, tone, move) open as the nearest new one. */
+export const OLD_GOAL: Record<string, string> = { strong: "muscle", tone: "muscle", move: "mobility" };
+/** Physio-style comeback plans (Rebuild: Knee…), not everyday workouts. */
+export const isRebuild = (w: LibWorkout) => w.key.startsWith("rehab-");

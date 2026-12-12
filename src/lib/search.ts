@@ -2,6 +2,7 @@
 // No journal or food: only what helps you find a workout.
 // Results are grouped by section so a word like "arm" doesn't flood the screen.
 import { CATEGORIES, LIBRARY } from "./content/library";
+import { tagText } from "./tags";
 import { PRESETS } from "./content/programs";
 import { allExercises } from "./workouts";
 import { shortDate } from "./dates";
@@ -19,6 +20,9 @@ const SYN: Record<string, string[]> = {
   program: ["plan", "program"], plans: ["plan", "program"],
   wheelchair: ["seated", "chair", "adaptive"], chair: ["seated", "chair"], sitting: ["seated", "chair"], adaptive: ["seated", "adaptive"],
   plyo: ["plyo", "jump", "bound"], plyos: ["plyo", "jump", "bound"], jumps: ["jump", "plyo"], jumping: ["jump", "plyo"],
+  athletic: ["athletic", "athlete", "plyo", "sprint", "agility", "power"], power: ["power", "athletic", "plyo"], speed: ["speed", "sprint", "agility", "athletic"],
+  joints: ["low impact", "joint"], joint: ["low impact", "joint"], gentle: ["low impact", "gentle", "joint"], elderly: ["senior", "older", "aging"], older: ["senior", "older", "aging"],
+  pregnant: ["prenatal", "postnatal"], pregnancy: ["prenatal", "postnatal"], kids: ["teen", "youth"], hypertrophy: ["strength", "muscle"],
   rest: ["rest", "recovery"], recover: ["recovery", "rehab", "rebuild"], rehab: ["rehab", "rebuild", "recovery"],
 };
 // Words that don't narrow anything down ("a 10 minute stretch for my week").
@@ -30,14 +34,14 @@ export function matches(text: string, q: string): boolean {
   const hay = " " + norm(text).replace(/\s+/g, " ");
   return words.every((w) => (SYN[w] ?? [w]).some((x) => hay.includes(" " + x)));
 }
-const catText = (key: string) => { const c = CATEGORIES.find((x) => x.key === key); return c ? `${c.name} ${c.line}` : key; };
+const catText = (key: string) => { const c = CATEGORIES.find((x) => x.key === key); return c ? `${c.name} ${c.full} ${c.line}` : key; };
 
 export function searchAll(d: Data, q: string): Group[] {
   if (!q.trim()) return [];
   const groups: Group[] = [];
   const add = (key: string, label: string, hits: Hit[]) => { if (hits.length) groups.push({ key, label, hits }); };
 
-  add("workouts", "Workouts", LIBRARY.filter((w) => matches(`${w.name} ${w.focus} ${w.cat} ${catText(w.cat)} ${(w.also ?? []).map(catText).join(" ")} ${w.format} ${w.equipment}`, q))
+  add("workouts", "Workouts", LIBRARY.filter((w) => matches(`${w.name} ${w.focus} ${w.cat} ${catText(w.cat)} ${(w.also ?? []).map(catText).join(" ")} ${w.format} ${w.equipment} ${tagText(w)}`, q))
     .map((w) => ({ title: w.name, sub: w.focus, href: `/workout/browse/${w.key}` })));
 
   add("exercises", "Exercises", allExercises(d).filter((e) => matches(`${e.name} ${e.body_part} ${e.target} ${e.secondary.join(" ")} ${e.equipment}`, q))

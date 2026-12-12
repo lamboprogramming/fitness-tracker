@@ -16,8 +16,9 @@ export const KINDS_OF_DAY = [
 ];
 /** Kinds of day that have ready-made workouts to start from (Builder shows a link). */
 export const KIND_TO_CATEGORY: Record<string, string> = {
-  HIIT: "hiit", Cardio: "running", Running: "running", Boxing: "cross", Yoga: "yoga", Pilates: "pilates",
-  "Stretch & mobility": "mobility", "Rest & recovery": "rehab", Rehab: "rehab", Plyometrics: "plyo", Seated: "seated",
+  HIIT: "hiit", Cardio: "cardio", Running: "cardio", Boxing: "cross", Yoga: "yoga", Pilates: "pilates",
+  "Stretch & mobility": "mobility", "Rest & recovery": "mobility", Rehab: "lowimpact", Plyometrics: "athletic", Seated: "adaptive",
+  "Low impact": "lowimpact", Athletic: "athletic", "Cross-training": "cross",
 };
 
 export type Exercise = {

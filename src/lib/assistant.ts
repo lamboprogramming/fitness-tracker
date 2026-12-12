@@ -29,7 +29,8 @@ export type AiMeals = { days: number; meals: AiMeal[]; shopping: { aisle: string
 export type AiLog = { meals: { text: string; kcal: number; protein: number; cat: MealCategory }[]; waterOz: number; weightLb: number; note: string };
 export type AiPerson = { name: string; summary: string; weightLb: number; goalLb: number; diet: string; limits: string };
 export type Weekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
-export type DayStyle = "lift" | Exclude<CategoryKey, "strength" | "gym">;
+// Day styles GIDD writes (new 10 categories) plus the old words saved plans may still hold; normCat maps both.
+export type DayStyle = "lift" | Exclude<CategoryKey, "strength"> | "running" | "plyo" | "seated" | "rehab";
 /** lib / lv: a day that is one of GIDDIT's ready-made workouts at a set level ("Build on this", Dec 12). */
 export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: BodyPart[]; minutes: number; lib?: string; lv?: 0 | 1 | 2 };
 export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
@@ -533,7 +534,7 @@ export function startProgram(d: Data, p: AiProgram, start = nextMonday(), pick?:
   let slot = 0;
   p.phases.forEach((ph, pi) => {
     const days = [...new Map(ph.days.map((x) => [x.weekday, x])).values()];
-    const plans = days.map((day, di) => day.lib ? null : (day.style === "lift" || !inCategory(day.style as CategoryKey).length)
+    const plans = days.map((day, di) => day.lib ? null : (day.style === "lift" || !inCategory(day.style).length)
       ? buildChatPlan(d, { name: day.name, parts: day.parts.length ? day.parts : ["Full body"], minutes: day.minutes || 45, goal: ph.goal }, pi * 3 + di)
       : null);
     for (let k = 0; k < Math.max(1, Math.round(ph.weeks)) && wk < MAX_WEEKS; k++, wk++) {
@@ -547,7 +548,7 @@ export function startProgram(d: Data, p: AiProgram, start = nextMonday(), pick?:
         if (lw) w = toWorkout(lw, { ...fit, level: day.lv ?? fit.level, mins: day.minutes || null }, date, "planned");
         else if (pl) w = planWorkout(d, pl, "planned", date);
         else {
-          const list = inCategory(day.style as CategoryKey);
+          const list = inCategory(day.style);
           const n = turn[day.style] = (turn[day.style] ?? -1) + 1;
           w = toWorkout(list[n % list.length], { ...fit, mins: day.minutes || fit.mins }, date, "planned");
         }

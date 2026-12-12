@@ -202,7 +202,7 @@ export function GidAskRow({ title = "Want something else?", line = "Tell GIDD wh
 const STRETCHES: { key: string; title: string; sub: string; href?: string }[] = [
   { key: "mob-daily-10", title: "Daily Mobility", sub: "About 10 min · hips, back, shoulders" },
   { key: "mob-full-stretch", title: "Full Body Stretch", sub: "About 15 min · every major muscle" },
-  { key: "rehab", title: "Stretch for an injury", sub: "Back, knee, shoulder, ankle and more", href: "/workout/browse?c=mobility#rebuild" },
+  { key: "rehab", title: "Stretch for an injury", sub: "Back, knee, shoulder, ankle and more", href: "/workout/browse?c=lowimpact#rebuild" },
 ];
 function StretchPicks() {
   return (

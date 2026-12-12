@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { PRESETS } from "@/lib/content/programs";
 import type { CSSProperties, ReactNode } from "react";
-import { CATEGORIES, LIBRARY, category, type Fit, type LibWorkout } from "@/lib/library";
+import { CATEGORIES, LIBRARY, category, isRebuild, type Fit, type LibWorkout } from "@/lib/library";
 import { fitsFirst, fitsMe, myLimits } from "@/lib/limits";
 import { todayKey } from "@/lib/dates";
 import { ChevronRight } from "./Icons";
@@ -75,8 +75,8 @@ export function dailyShuffle<T>(list: T[], salt = 0): T[] {
 /** One category card (owner, Dec 10): gradient square, emblem, its name big, how many workouts; name and line under. */
 export function CategoryCard({ c }: { c: (typeof CATEGORIES)[number] }) {
   return (
-    <Link href={`/workout/browse?c=${c.key}`} className="shelf-card">
-      <span className="shelf-art" style={{ "--from": c.from, "--to": c.to } as CSSProperties}>
+    <Link href={`/workout/browse?c=${c.key}`} className="shelf-card cat-look">
+      <span className="shelf-art" style={{ "--from": c.from, "--to": c.to, "--c": c.color } as CSSProperties}>
         {/* Icon only (owner, Dec 12): the name sits under the card, so it isn't printed twice or over the icon. */}
         <span className="shelf-icon"><CategoryIcon k={c.key} size={72} /></span>
       </span>
@@ -109,7 +109,7 @@ export function CategoryRow() {
 
 /** Ready-made plans (owner, Dec 12): open one to see every day, change days, weeks and moves, or take one week.
  *  Ordered for your level; no counts on the card. */
-const PLAN_CAT: Record<string, string> = { ppl: "strength", ul: "gym", full: "strength", hiit: "hiit", pilates: "pilates", yoga: "yoga", box: "cross" };
+const PLAN_CAT: Record<string, string> = { ppl: "strength", ul: "strength", full: "strength", hiit: "hiit", pilates: "pilates", yoga: "yoga", box: "cross" };
 const PLAN_LINE: Record<string, string> = { ppl: "Push, pull and legs that level up", ul: "Upper and lower days", full: "Whole body each day", hiit: "Short, sweaty intervals", pilates: "Core, glutes and posture", yoga: "Flow, stretch and breathe", box: "Punches, footwork and cardio" };
 export function PlanShelf({ level = 0 }: { level?: number }) {
   // Owner, Dec 12: "way too much". Three plans that fit your level, each named for what it is; anything else, GIDD.
@@ -119,8 +119,8 @@ export function PlanShelf({ level = 0 }: { level?: number }) {
       {fits.map(({ p, i }) => {
         const c = category(PLAN_CAT[p[1]] ?? "strength")!;
         return (
-          <Link key={p[0]} href={`/programs?p=${i}`} className="shelf-card">
-            <span className="shelf-art" style={{ "--from": c.from, "--to": c.to } as CSSProperties}><span className="shelf-word sm">{c.name}</span></span>
+          <Link key={p[0]} href={`/programs?p=${i}`} className="shelf-card cat-look">
+            <span className="shelf-art" style={{ "--from": c.from, "--to": c.to, "--c": c.color } as CSSProperties}><span className="shelf-icon plan-icon"><CategoryIcon k={c.key} size={52} /></span><span className="shelf-word sm">{c.name}</span></span>
             <span className="shelf-name">{p[0]}</span>
             <span className="shelf-sub">{PLAN_LINE[p[1]] ?? "Change any day or week"}</span>
           </Link>
@@ -172,6 +172,6 @@ export function ShelfFor({ k, d, fit, sub, limit = 4, title, line, top }: { k: S
 function forMyLimits(d: Data, list: LibWorkout[]): LibWorkout[] {
   const fit = list.filter((w) => fitsMe(d, w));
   if (fit.length >= 4) return fit.slice(0, 9);
-  const more = LIBRARY.filter((w) => fitsMe(d, w) && !fit.includes(w) && w.cat !== "rehab");
+  const more = LIBRARY.filter((w) => fitsMe(d, w) && !fit.includes(w) && !isRebuild(w));
   return [...fit, ...more].slice(0, 9);
 }

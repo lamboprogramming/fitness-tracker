@@ -14,7 +14,7 @@ const LAND = "Land soft and quiet, knees over toes";
 export const ADAPTIVE: LibWorkout[] = [
   // ---------- PLYOMETRICS: jump, land, repeat ----------
   {
-    key: "plyo-basics", cat: "plyo", name: "Jump Training Basics", focus: "Landing, Power, Ankles", equipment: "None", gear: "none", impact: "high",
+    key: "plyo-basics", cat: "athletic", name: "Jump Training Basics", focus: "Landing, Power, Ankles", equipment: "None", gear: "none", impact: "high",
     format: "Jumps", fig: "0685", parts: ["Legs", "Glutes"],
     desc: "Learn to land before you learn to fly. Soft landings, quick feet and small jumps build springy legs and protect your knees for everything else.",
     prep: PLYO_PREP,
@@ -22,7 +22,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: PLYO_COOL,
   },
   {
-    key: "plyo-lower-power", cat: "plyo", name: "Lower-Body Power", focus: "Explosive Legs, Glutes", equipment: "Box or step (optional)", gear: "none", impact: "high",
+    key: "plyo-lower-power", cat: "athletic", name: "Lower-Body Power", focus: "Explosive Legs, Glutes", equipment: "Box or step (optional)", gear: "none", impact: "high",
     format: "Jumps", fig: "0685", parts: ["Legs", "Glutes"],
     desc: "Big jumps with full rest. Every rep is fast and crisp. Stop the set when the jumps get lower.",
     prep: PLYO_PREP,
@@ -33,7 +33,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: PLYO_COOL,
   },
   {
-    key: "plyo-upper", cat: "plyo", name: "Upper-Body Power", focus: "Chest, Shoulders, Core Speed", equipment: "Medicine ball or a wall (optional)", gear: "home", impact: "low",
+    key: "plyo-upper", cat: "athletic", name: "Upper-Body Power", focus: "Chest, Shoulders, Core Speed", equipment: "Medicine ball or a wall (optional)", gear: "home", impact: "low",
     format: "Power", fig: "1160", parts: ["Chest", "Shoulders", "Core"],
     desc: "Fast pushes and throws for punch and push power. No jumping, so it's easy on knees and ankles.",
     prep: [["Arm circles", "30s"], ["Incline push-up", 8, "Slow"], ["Band pull-apart", 12]],
@@ -41,7 +41,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: [["Chest stretch in a doorway", "30s", "Each side"], ["Cross-body shoulder stretch", "30s", "Each side"], ["Child's pose", "45s"]],
   },
   {
-    key: "plyo-agility", cat: "plyo", name: "Quick Feet & Agility", focus: "Footwork, Ankles, Coordination", equipment: "A line on the floor", gear: "none", impact: "high",
+    key: "plyo-agility", cat: "athletic", name: "Quick Feet & Agility", focus: "Footwork, Ankles, Coordination", equipment: "A line on the floor", gear: "none", impact: "high",
     format: "Drills", fig: "2612", parts: ["Legs"],
     desc: "Fast, light feet. Great for any sport, and a fun change from straight cardio.",
     prep: PLYO_PREP,
@@ -49,7 +49,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: PLYO_COOL,
   },
   {
-    key: "plyo-contrast", cat: "plyo", name: "Strength + Jumps", focus: "Strength, Power", equipment: "Dumbbell or kettlebell", gear: "home", impact: "high",
+    key: "plyo-contrast", cat: "athletic", name: "Strength + Jumps", focus: "Strength, Power", equipment: "Dumbbell or kettlebell", gear: "home", impact: "high",
     format: "Pairs", fig: "1760", parts: ["Legs", "Glutes"],
     desc: "A strength move, then a jump that uses the same muscles. Your legs fire faster after the heavy set. Rest fully between pairs.",
     prep: PLYO_PREP,
@@ -62,7 +62,7 @@ export const ADAPTIVE: LibWorkout[] = [
 
   // ---------- SEATED & ADAPTIVE: chair or wheelchair ----------
   {
-    key: "seated-upper", cat: "seated", seated: true, name: "Seated Upper Body", focus: "Chest, Back, Shoulders, Arms", equipment: "Band or light dumbbells", gear: "home", impact: "low",
+    key: "seated-upper", cat: "adaptive", also: ["strength"], seated: true, name: "Seated Upper Body", focus: "Chest, Back, Shoulders, Arms", equipment: "Band or light dumbbells", gear: "home", impact: "low",
     format: "Strength", fig: "1760", parts: ["Chest", "Back", "Shoulders", "Arms"],
     desc: "A full upper-body strength workout, all sitting. Sit tall, brace your core, and move slow and steady.",
     prep: SEATED_PREP,
@@ -70,7 +70,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: SEATED_COOL,
   },
   {
-    key: "seated-cardio", cat: "seated", seated: true, name: "Seated Cardio", focus: "Heart Rate, Arms, Core", equipment: "None", gear: "none", impact: "low",
+    key: "seated-cardio", cat: "adaptive", also: ["cardio"], seated: true, name: "Seated Cardio", focus: "Heart Rate, Arms, Core", equipment: "None", gear: "none", impact: "low",
     format: "Intervals", fig: "1160", parts: ["Full body"],
     desc: "Get your heart going without standing up. Move as fast as feels good; slow down any time.",
     prep: SEATED_PREP,
@@ -78,7 +78,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: SEATED_COOL,
   },
   {
-    key: "seated-core", cat: "seated", seated: true, name: "Seated Core", focus: "Core, Posture, Balance", equipment: "Band (optional)", gear: "none", impact: "low",
+    key: "seated-core", cat: "adaptive", also: ["pilates"], seated: true, name: "Seated Core", focus: "Core, Posture, Balance", equipment: "Band (optional)", gear: "none", impact: "low",
     format: "Strength", fig: "3544", parts: ["Core"],
     desc: "A strong core helps every transfer, push and reach. All sitting, all controlled.",
     prep: SEATED_PREP,
@@ -86,7 +86,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: SEATED_COOL,
   },
   {
-    key: "seated-boxing", cat: "seated", seated: true, name: "Seated Boxing", focus: "Cardio, Shoulders, Core", equipment: "None", gear: "none", impact: "low",
+    key: "seated-boxing", cat: "adaptive", also: ["cardio", "hiit"], seated: true, name: "Seated Boxing", focus: "Cardio, Shoulders, Core", equipment: "None", gear: "none", impact: "low",
     format: "Rounds", fig: "2612", parts: ["Shoulders", "Core"],
     desc: "Throw punches in rounds, just like a boxer. Turn your body into each punch for more power and more core.",
     prep: SEATED_PREP,
@@ -94,7 +94,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: SEATED_COOL,
   },
   {
-    key: "seated-stretch", cat: "seated", also: ["mobility", "rehab"], seated: true, name: "Seated Stretch & Mobility", focus: "Neck, Shoulders, Spine, Wrists", equipment: "None", gear: "none", impact: "low",
+    key: "seated-stretch", cat: "adaptive", also: ["mobility", "lowimpact"], seated: true, name: "Seated Stretch & Mobility", focus: "Neck, Shoulders, Spine, Wrists", equipment: "None", gear: "none", impact: "low",
     format: "Follow along", fig: "3013", parts: ["Full body"],
     desc: "Loosen everything up from your chair. Great on a rest day, after a long day sitting, or before any workout.",
     prep: [],
@@ -102,7 +102,7 @@ export const ADAPTIVE: LibWorkout[] = [
     cool: [SEATED_BREATHE],
   },
   {
-    key: "seated-full", cat: "seated", seated: true, name: "Chair Strength", focus: "Total Body Strength", equipment: "Chair, Band or light dumbbells", gear: "home", impact: "low",
+    key: "seated-full", cat: "adaptive", also: ["strength"], seated: true, name: "Chair Strength", focus: "Total Body Strength", equipment: "Chair, Band or light dumbbells", gear: "home", impact: "low",
     format: "Circuit", fig: "1760", parts: ["Full body"],
     desc: "A full workout from a chair. Stand up between moves only if you want to. Every move works sitting down.",
     prep: SEATED_PREP,

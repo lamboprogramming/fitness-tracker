@@ -3,60 +3,55 @@
 export type About = { what: string; session: string; good: string };
 
 export const CATEGORY_ABOUT: Record<string, About> = {
-  hiit: {
-    what: "HIIT means high-intensity interval training: short bursts of hard work with short rests in between.",
-    session: "A warm-up, then rounds like 40 seconds on, 20 seconds off, or every minute on the minute (EMOM: do the reps as the minute starts, rest for what's left). 15–30 minutes, then a cooldown.",
-    good: "Burning calories and building fitness when you're short on time. Low-impact versions skip the jumping.",
-  },
   strength: {
-    what: "Getting stronger with what you have at home or in a small space: dumbbells, kettlebells, bands, dip bars or just your body.",
-    session: "A warm-up, then 2–4 sections of 2–3 moves each. You do a set, rest, and repeat for the rounds shown. 25–45 minutes.",
-    good: "Building muscle and strength without a full gym. Every move has an easier and a harder version for your level.",
+    what: "Lifting to build muscle and get stronger: barbells, machines, dumbbells, kettlebells, bands or just your body.",
+    session: "A warm-up, then 2–4 sections of 2–3 moves. Do a set, rest, repeat for the rounds shown. Add a little weight or a rep over time. 25–60 minutes.",
+    good: "Muscle, strength and stronger bones. Filter by Where for full gym, some gear or no equipment.",
   },
-  gym: {
-    what: "Training with full gym equipment: barbells, squat racks, cable machines and weight machines.",
-    session: "A warm-up, then a main lift (heavier, fewer reps, longer rest) and 2–3 supporting moves. 40–60 minutes.",
-    good: "Lifting heavier over time and training each muscle with the right machine. New to the gym? Machines are a safe place to start.",
+  hiit: {
+    what: "Short bursts of hard work with short rests: Tabata, AMRAP (as many rounds as possible), EMOM (every minute on the minute), boot camp and circuits.",
+    session: "A warm-up, then rounds like 40 seconds on, 20 off. 15–30 minutes, then a cooldown.",
+    good: "Getting fit and burning calories when you're short on time. Low-impact versions skip the jumping.",
   },
-  running: {
-    what: "Run and walk plans, from your first run to faster miles, plus strength work that keeps runners healthy.",
-    session: "A walking warm-up, then runs or run-walk intervals at the pace shown (easy means you can still talk), then a walk and stretch.",
-    good: "Heart and lung fitness, endurance and clearing your head. Beginners run and walk in turns.",
+  cardio: {
+    what: "Steady work for your heart and lungs: running, walking, rowing, cycling, jump rope and step.",
+    session: "A walking warm-up, then a steady pace or intervals (easy means you can still talk), then a cooldown. 20–60 minutes.",
+    good: "Stamina, heart health and clearing your head. Beginners walk and run in turns.",
   },
   cross: {
-    what: "Mixed athletic training: boxing and kickboxing combos, agility drills, carries and conditioning.",
-    session: "A warm-up, then rounds of different skills (punch combos, footwork, full-body moves), each with a set time and short rest. 20–40 minutes.",
-    good: "Coordination, speed and fitness at once, and a break from the usual sets and reps.",
+    what: "Strength and cardio mixed together: kettlebells, sleds, battle ropes, carries, sandbags and boxing.",
+    session: "A warm-up, then rounds of different full-body moves, each for a set time or reps. 25–45 minutes.",
+    good: "Real-world fitness: lifting, carrying, moving in every direction.",
+  },
+  athletic: {
+    what: "Training to be fast and powerful: jumps, sprints, agility drills and quick throws.",
+    session: "A good warm-up, then short, fast sets with full rest. Quality over quantity. 20–40 minutes.",
+    good: "Speed, power and quick feet for any sport. Start with the basics to learn soft landings.",
   },
   yoga: {
-    what: "Flowing from one pose to the next with your breath, for strength, balance and calm.",
-    session: "Poses held for a few breaths or a set time, moving slowly between them, ending lying down to relax. 10–40 minutes.",
-    good: "Flexibility, balance, stress relief and a stronger core. A mat is all you need.",
+    what: "Moving from pose to pose with your breath: flowing, slow holds, gentle restorative work and breathing.",
+    session: "Poses held for a few breaths, slow moves between them, ending lying down to relax. 10–45 minutes.",
+    good: "Flexibility, balance and calm. A mat is all you need.",
   },
   pilates: {
-    what: "Slow, controlled mat exercises that work your deep core, glutes and the muscles that hold your posture.",
-    session: "Small, precise moves done slowly for the reps shown, breathing out on the hard part. Quality over speed. 15–35 minutes.",
-    good: "A strong middle, better posture and a healthier back. Gentle on the joints.",
+    what: "Slow, controlled mat work for your deep core, glutes and posture, plus moves that stop you twisting or tipping.",
+    session: "Small, careful moves for the reps shown, breathing out on the hard part. 15–40 minutes.",
+    good: "A strong middle, better posture and a happier back. Gentle on joints.",
   },
   mobility: {
-    what: "Stretching and moving your joints through their full range, so you feel loose and move better.",
-    session: "Easy stretches and gentle movements, each held or repeated slowly. Nothing should hurt. 10–25 minutes.",
-    good: "Stiffness from sitting, feeling loose before or after training, and any day you want something easy.",
+    what: "Warm-ups, stretching, joint circles, foam rolling and rest-day recovery.",
+    session: "Easy stretches and gentle moves, held or repeated slowly. Nothing should hurt. 10–25 minutes.",
+    good: "Feeling loose, moving better, warming up before training, and rest days that still help.",
   },
-  rehab: {
-    what: "Rest days done right, easy recovery, and step-by-step plans to rebuild after an injury.",
-    session: "Gentle movement, light bands or weights, and stretches. Rebuild plans come in 3 phases: pick yours with the Level button. 10–30 minutes.",
-    good: "Coming back from a strain, an achy joint, or a rest day that still helps you recover. Check with a doctor or physio for a new or serious injury.",
+  lowimpact: {
+    what: "Strength and cardio with no jumping or pounding: kind to knees, backs and every age. Includes Rebuild plans after an injury.",
+    session: "Steady moves, light weights or bands, and walking-style cardio. Rebuild plans come in 3 phases. 15–40 minutes.",
+    good: "Active aging, pre and postnatal training, sore joints, and coming back from an injury. Check with a doctor for anything new or serious.",
   },
-  plyo: {
-    what: "Plyometrics: jumps, bounds, hops and fast throws that teach your muscles to be quick and powerful.",
-    session: "A good warm-up, then short sets of fast moves with full rest between them. Quality over quantity. 15–30 minutes.",
-    good: "Speed, power and springy legs for any sport. Start with the basics to learn soft landings.",
-  },
-  seated: {
-    what: "Workouts done fully sitting, in a chair or a wheelchair: strength, cardio, boxing, core and stretching.",
-    session: "A seated warm-up, then rounds of upper-body and core moves. Anything that uses your legs says \"if you can\" and can be skipped. 10–30 minutes.",
-    good: "Anyone who can't stand to train, is recovering from a leg injury, or wants a workout at a desk.",
+  adaptive: {
+    what: "Workouts for every body: done sitting in a chair or wheelchair, one side at a time, or calm and simple.",
+    session: "A seated warm-up, then upper-body, core and cardio rounds. Anything that needs legs says \"if you can\" and can be skipped.",
+    good: "Anyone who trains sitting, has a limb difference, is healing a leg injury, or wants a workout at a desk.",
   },
 };
 

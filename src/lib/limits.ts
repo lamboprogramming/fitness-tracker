@@ -57,9 +57,9 @@ export function clashLine(ks: LimitKey[]): string {
 }
 /** Where to go instead: the matching Rebuild workout, or Seated & Adaptive. */
 export function insteadFor(ks: LimitKey[]): { href: string; label: string } {
-  if (ks.includes("seated")) return { href: "/workout/browse?c=seated", label: "Seated & Adaptive workouts" };
+  if (ks.includes("seated")) return { href: "/workout/browse?c=adaptive", label: "Adaptive & Seated workouts" };
   const map: Partial<Record<LimitKey, string>> = { knees: "rehab-knee", back: "rehab-low-back", shoulders: "rehab-shoulder", wrists: "rehab-wrist-elbow", ankles: "rehab-ankle" };
   const k = ks.find((x) => map[x]);
   const w = k ? LIBRARY.find((x) => x.key === map[k]) : null;
-  return w ? { href: `/workout/browse/${w.key}`, label: w.name } : { href: "/workout/browse?c=rehab", label: "Rehab & Recovery" };
+  return w ? { href: `/workout/browse/${w.key}`, label: w.name } : { href: "/workout/browse?c=lowimpact", label: "Low-Impact & Joint-Friendly" };
 }

@@ -9,9 +9,9 @@ import { PARTS } from "@/lib/parts";
 import type { Data } from "@/lib/types";
 
 const GROUPS: [string, string[]][] = [
-  ["Train", ["strength", "gym", "hiit", "plyo", "running", "cross"]],
+  ["Train", ["strength", "hiit", "cardio", "cross", "athletic"]],
   ["Move & stretch", ["yoga", "pilates", "mobility"]],
-  ["Recover & adapt", ["rehab", "seated"]],
+  ["For every body", ["lowimpact", "adaptive"]],
 ];
 
 export default function AllCategories() {

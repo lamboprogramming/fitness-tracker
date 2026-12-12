@@ -13,7 +13,7 @@ import { WorkoutMenu } from "./RowMenus";
 import { CategoryIcon } from "./CategoryIcons";
 import { BodyFigure } from "./BodyFigure";
 
-const wash = (c: Category) => ({ "--from": c.from, "--to": c.to }) as CSSProperties;
+const wash = (c: Category) => ({ "--from": c.from, "--to": c.to, "--c": c.color }) as CSSProperties;
 
 export function CategoryCard({ c, hero = false }: { c: Category; hero?: boolean }) {
   const n = inCategory(c.key).length;
@@ -21,13 +21,13 @@ export function CategoryCard({ c, hero = false }: { c: Category; hero?: boolean 
     <>
       <span className="cat-emblem"><CategoryIcon k={c.key} size={hero ? 96 : 84} /></span>
       <span className="txt">
-        <span className="name">{c.name}</span>
+        <span className="name">{hero ? c.full : c.name}</span>
         <span className="sub">{c.line}</span>
       </span>
       {!hero && <span className="count">{n} workouts →</span>}
     </>
   );
-  if (hero) return <div className="cat-card cat-hero" style={wash(c)}>{inner}</div>;
+  if (hero) return <div className="cat-card cat-hero cat-look" style={wash(c)}>{inner}</div>;
   return <Link href={`/workout/browse?c=${c.key}`} className="cat-card" style={wash(c)} aria-label={`${c.name}: ${n} workouts`}>{inner}</Link>;
 }
 
@@ -70,7 +70,7 @@ export function SaveButton({ d, k, name, size = 22 }: { d: Data; k: string; name
 export function LibThumb({ w, size = 104 }: { w: LibWorkout; size?: number }) {
   const c = category(w.cat)!;
   return (
-    <span className="lib-thumb art-text" style={{ ...wash(c), width: size, height: size }} aria-hidden>
+    <span className="lib-thumb art-text cat-look" style={{ ...wash(c), width: size, height: size }} aria-hidden>
       <MinArt w={w} />
     </span>
   );
@@ -89,7 +89,7 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
   const hit = clashes(d, w);
   return (
     <div className="list-item">
-      <Link href={`/workout/browse/${w.key}`} className="li-art lg" aria-hidden tabIndex={-1} style={wash(c)}><MinArt w={w} /></Link>
+      <Link href={`/workout/browse/${w.key}`} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={wash(c)}><MinArt w={w} /></Link>
       <Link href={`/workout/browse/${w.key}`} className="li-txt">
         <b>{w.name}{saved && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
         <span className="num">{[showCat ? c.name : null, levelWord(fit), gear, w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
@@ -103,7 +103,7 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
 /** Text instead of a figure (owner, Dec 10: "just the text and the nice card backgrounds"): the minutes, big. */
 export function MinArt({ w, fit }: { w: LibWorkout; fit?: Fit }) {
   const m = fit ? plan(w, fit).minutes : null;
-  return <span className="min-art num">{m !== null ? <><b>{m}</b><small>min</small></> : <b className="cat-word">{({ mobility: "Stretch", cross: "Cross", running: "Running", rehab: "Rehab", seated: "Seated", plyo: "Plyo" } as Record<string, string>)[w.cat] ?? category(w.cat)?.name}</b>}</span>;
+  return <span className="min-art num">{m !== null ? <><b>{m}</b><small>min</small></> : <b className="cat-word">{({ cross: "Cross", pilates: "Pilates", lowimpact: "Gentle" } as Record<string, string>)[w.cat] ?? category(w.cat)?.name}</b>}</span>;
 }
 
 export { CATEGORIES };

@@ -13,7 +13,7 @@ import { CategoryCard, LibRow, PartCard } from "@/components/LibraryCards";
 import { PartExercises } from "@/components/PartShelf";
 import { allExercises } from "@/lib/workouts";
 import { AREA_TO_PART, PARTS, partInfo, workoutsFor } from "@/lib/parts";
-import { CATEGORIES, LIBRARY, category, defaultFit, fitsCategory } from "@/lib/library";
+import { CATEGORIES, LIBRARY, category, defaultFit, fitsCategory, inCategory } from "@/lib/library";
 import { fitsFirst } from "@/lib/limits";
 import type { Data } from "@/lib/types";
 import { FilterBar, useSavedPick, type Pick as FPick } from "@/components/FilterSheet";
@@ -39,7 +39,7 @@ function Body({ d }: { d: Data }) {
   const shelf = shelfKey && SHELVES[shelfKey] ? SHELVES[shelfKey] : null;
   const [shelfPick, setShelfPick] = useState<FPick>({ sel: {}, sort: WORKOUT_SORTS[0] });
   const fit = shelf ? shelfFit(shelf.key, defaultFit(d)) : defaultFit(d);
-  const base = shelf ? shelfList(shelf.key, d, defaultFit(d)) : (pt ? workoutsFor(pt.part, fit) : LIBRARY).filter((w) => !cat || fitsCategory(w, cat.key));
+  const base = shelf ? shelfList(shelf.key, d, defaultFit(d)) : (pt ? workoutsFor(pt.part, fit).filter((w) => !cat || fitsCategory(w, cat.key)) : cat ? inCategory(cat.key) : LIBRARY);
   const hide = [...(cat ? ["cats" as const] : []), ...(pt ? ["parts" as const] : [])];
   const groups = workoutGroups(d, hide);
   const goalParam = params.get("goal");
@@ -83,7 +83,7 @@ function Body({ d }: { d: Data }) {
         <WorkoutsTabs d={d} />
       )}
 
-      {cat?.key === "rehab" && (
+      {(cat?.key === "lowimpact" || cat?.key === "mobility") && (
         <section id="rebuild" className="card" style={{ gap: 10, borderLeft: "4px solid #FF7A7A", scrollMarginTop: 16 }}>
           <b>Hurt something? Rebuild it</b>
           <span className="small muted">Physio-style comeback plans in 3 phases: pick yours with the Level button on the workout. Check with a doctor or physio first for a new or serious injury.</span>
