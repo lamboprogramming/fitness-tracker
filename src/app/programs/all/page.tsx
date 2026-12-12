@@ -14,9 +14,9 @@ function Body() {
     <>
       <div className="head">
         <BackButton href="/workout" label="Back to Workouts" />
-        <div className="grow"><span className="label">Workouts</span><h1 className="title">Plans you can change</h1></div>
+        <div className="grow"><span className="label">Workouts</span><h1 className="title">Complete plans</h1></div>
       </div>
-      <span className="small muted">Pick one, set your days, start. Swap or remove any move. It&apos;s your plan.</span>
+      <span className="small muted">Every plan is complete: do it as it is, or use it as a starting point. Swap, add or remove any move, on any day. It&apos;s your plan.</span>
       {planGroups().map(({ c, ids }) => (
         <section key={c.key} className="stack-sm">
           <h2 className="shelf-title">{c.name}</h2>

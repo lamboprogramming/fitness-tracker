@@ -242,7 +242,7 @@ function Builder({ d }: { d: Data }) {
       )}
 
       {/* Build in 3 steps (owner, Dec 12): what you're working on, pick the moves, then set them. Nothing extra
-          shows until you tap it, and GIDD can help from the header at any point. */}
+          shows until you tap it, and Giddit can help from the header at any point. */}
       <section className="card plan-step">
         <span className="plan-n">1</span>
         <b>What are you working on?</b>

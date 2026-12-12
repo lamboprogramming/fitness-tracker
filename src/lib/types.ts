@@ -38,7 +38,7 @@ export type SetEntry = {
   target: number; // reps, or seconds for a timed set
   weight: string; // "" = body
   skipped?: boolean; // passed on today, kept so you can see it later (owner, Dec 10)
-  rest?: number; // seconds of rest after this set, when it differs from the move's (GIDD: "1 min, then 2 min")
+  rest?: number; // seconds of rest after this set, when it differs from the move's (Giddit: "1 min, then 2 min")
 };
 
 export type WorkoutExercise = {
@@ -249,20 +249,20 @@ export type Data = {
   media?: Record<string, MediaMeta>; // photos, videos and files (Dec 9); the files themselves stay on this device (IndexedDB)
   filters?: Record<string, { sel: Record<string, string[]>; sort: string }>; // each list page's last Filter & sort (owner, Dec 9)
   sharedSeen?: string[]; // shared blocks from friends already put on this calendar (Train together)
-  shareLearning?: boolean; // "Help GIDD learn" (anonymous patterns, Dec 12); off only when false
-  gid?: { workouts: number; plans: number; changes: number; logs: number; since: number }; // what GIDD has done for you (shown on You)
+  shareLearning?: boolean; // "Help Giddit learn" (anonymous patterns, Dec 12); off only when false
+  gid?: { workouts: number; plans: number; changes: number; logs: number; since: number }; // what Giddit has done for you (shown on You)
   mealPlan?: MealPlan; // the week's meal plan the assistant made (shown on Home, Dec 12)
   track?: "new" | "some" | "exp" | "athlete"; // Where you're starting (Workouts, Dec 12): brand new / some experience / I got this ("athlete" = old "exp")
   homeCards?: string[]; // Home cards switched on (Edit Home, Dec 12); unset = the defaults in components/HomeEdit
   programStart?: string; // day 1 of the 12-week program timeline on Progress (Master UI, Dec 12)
   sentPlans?: SentPlan[]; // plans the assistant built for someone else (Workouts → Sent & Shared, Master UI Dec 12)
   waterGoal?: number;
-  giddFacts?: { text: string; at: string }[]; // what the person told GIDD (round 24), shown and forgettable on /gidd
-  giddCheck?: number; // completed workouts when GIDD last asked "keep going or switch it up?"
-  hints?: Record<string, string>; // GIDD's suggestions put off with "Not now": key → the day (hidden 7 days)
-  giddOn?: boolean; // GIDD Trainer switched on (unset) or off (false): free, do-it-yourself mode
+  giddFacts?: { text: string; at: string }[]; // what the person told Giddit (round 24), shown and forgettable on /gidd
+  giddCheck?: number; // completed workouts when Giddit last asked "keep going or switch it up?"
+  hints?: Record<string, string>; // Giddit's suggestions put off with "Not now": key → the day (hidden 7 days)
+  giddOn?: boolean; // Giddit Trainer switched on (unset) or off (false): free, do-it-yourself mode
   helpWith?: ("food" | "water" | "photos" | "tips")[]; // what this person wants help with (everything optional, Dec 12); unset = all
-  foodAvoid?: string[]; // foods I avoid (allergies, dislikes): GIDD's meal picks and plans leave them out
+  foodAvoid?: string[]; // foods I avoid (allergies, dislikes): Giddit's meal picks and plans leave them out
   limits?: string[]; // injuries and limits (lib/limits.ts): knees, back, shoulders, wrists, ankles, impact, seated
   runs?: Run[]; // finished runs, outdoor (GPS route) or treadmill (owner, Dec 12)
   foodBank?: { name: string; portion: string; kcal: number; protein: number; cat: "Proteins" | "Carbs" | "Fats & Produce" }[]; // your own foods for the Journal food bank // daily water goal in oz (Fuel & Hydration card); unset = 100

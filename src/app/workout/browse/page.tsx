@@ -4,7 +4,7 @@
 // (goal, equipment, time, low impact).
 import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
-import { CATEGORY_ABOUT, PART_ABOUT, type About } from "@/lib/content/about";
+import { CATEGORY_ABOUT, PART_ABOUT, WHY, type About } from "@/lib/content/about";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { OpenClose } from "@/components/Icons";
@@ -63,13 +63,13 @@ function Body({ d }: { d: Data }) {
         <>
           <PartCard p={pt} fit={fit} hero female={d.mapBody === "female"} />
           <div className="float-top"><BackButton href="/workout" /></div>
-          <AboutCard a={PART_ABOUT[pt.part]} title={pt.part} />
+          <AboutCard a={PART_ABOUT[pt.part]} title={pt.part} why={WHY[pt.part]} />
         </>
       ) : cat ? (
         <>
           <CategoryCard c={cat} hero />
           <div className="float-top"><BackButton href="/workout" /></div>
-          <AboutCard a={CATEGORY_ABOUT[cat.key]} title={cat.name} />
+          <AboutCard a={CATEGORY_ABOUT[cat.key]} title={cat.name} why={WHY[cat.key]} />
         </>
       ) : shelf ? (
         <div className="stack-sm" style={{ gap: 4 }}>
@@ -106,7 +106,7 @@ function Body({ d }: { d: Data }) {
       {!cat && !pt && !shelf && <QuickPick pick={pick} onChange={setSaved} />}
 
       {(!pt || tab === "workouts") && <>
-      {/* A few to start, then GIDD (owner, Dec 12): in a body part he builds around it and offers to add more. */}
+      {/* A few to start, then Giddit (owner, Dec 12): in a body part he builds around it and offers to add more. */}
       <section>
         {(pt ? list.slice(0, 4) : list).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={!cat} />)}
       </section>
@@ -163,18 +163,20 @@ function QuickPick({ pick, onChange }: { pick: FPick; onChange: (p: FPick) => vo
 }
 
 /** What this category or body part is, what a session looks like, who it's for (owner, Dec 10). */
-function AboutCard({ a, title }: { a?: About; title: string }) {
-  // Starts hidden (owner, Dec 11): just the one-line header so it doesn't take the screen; tap Show for the rest.
+function AboutCard({ a, title, why }: { a?: About; title: string; why?: string }) {
+  // Starts folded (owner, Dec 11). Round 24 (owner): lead with WHY this part or style matters (health, mood, a long
+  // active life), not "what is arms". The details sit underneath when opened.
   const [open, setOpen] = useState(false);
   if (!a) return null;
   return (
-    <section className="card about-card" aria-label={`About ${title}`}>
+    <section className="card about-card" aria-label={`Why train ${title}`}>
       <button className="between about-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <b>About {title.toLowerCase()}</b><OpenClose open={open} />
+        <b>Why it matters</b><OpenClose open={open} />
       </button>
-      {open && <p className="about-what">{a.what}</p>}
+      {why && <p className="about-what">{open ? why : `${why.split(/(?<=\.)\s/)[0]}`}</p>}
       {open && (
         <dl className="about-dl">
+          <dt>What it works</dt><dd>{a.what}</dd>
           <dt>What you&apos;ll do</dt><dd>{a.session}</dd>
           <dt>Good for</dt><dd>{a.good}</dd>
         </dl>

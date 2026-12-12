@@ -149,11 +149,11 @@ function Body({ d }: { d: Data }) {
       {!text && filter === "all" && <>
         <SentToYou />
         {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
-            Programs grid, Browse tab or category rows: anything else, you tell GIDD. Where you're starting is asked
+            Programs grid, Browse tab or category rows: anything else, you tell Giddit. Where you're starting is asked
             once (3 levels); after that the level chips switch the row. */}
         {/* Workouts (owner, Dec 12: "way too much going on"): 3 sections, each opens into more when tapped.
-            1. Workouts GIDD would build for your experience. 2. Plans you can change. 3. Body parts & styles (each
-            opens with Workouts | Exercises, the same moves reused). Then "Want something else? Tell GIDD". */}
+            1. Workouts Giddit would build for your experience. 2. Plans you can change. 3. Body parts & styles (each
+            opens with Workouts | Exercises, the same moves reused). Then "Want something else? Tell Giddit". */}
         {/* The level switch sits at the top and sets everything below (owner, Dec 12). */}
         {!d.track ? <StartPick /> : <>
           <LevelChips d={d} />
@@ -161,7 +161,7 @@ function Body({ d }: { d: Data }) {
         </>}
         <PlanShelf level={trackLevel(d.track)} />
         <PartShelfRow d={d} />
-        {giddOn(d) && <GidAskRow title="Want something else?" line="Tell GIDD. He'll build a workout or a plan around you." />}
+        {giddOn(d) && <GidAskRow title="Want something else?" line="Tell Giddit. He'll build a workout or a plan around you." />}
         <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
       </>}
 
@@ -225,7 +225,7 @@ function StartPick() {
 
 const LV_NAMES = ["Beginner", "Intermediate", "Advanced"];
 const LEVEL_LINE = [
-  "New here? GIDD built these for day one. Try one, or let GIDD make yours.",
+  "New here? Giddit built these for day one. Try one, or let Giddit make yours.",
   "Still learning? These build on the basics.",
   "You know your way around. These bring real work.",
 ];

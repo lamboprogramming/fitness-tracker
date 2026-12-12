@@ -121,7 +121,7 @@ export function MealDiary({ d, date }: { d: Data; date: string }) {
     <section className="stack-sm diary" aria-label="Food diary">
       <div className="between">
         <span className="sec-label muted-label">Food</span>
-        {giddOn(getData()) && <button className="sec-link" style={{ background: "none", border: 0, padding: 0 }} onClick={() => openAssistant()}>+ Log by telling GIDD</button>}
+        {giddOn(getData()) && <button className="sec-link" style={{ background: "none", border: 0, padding: 0 }} onClick={() => openAssistant()}>+ Log by telling Giddit</button>}
       </div>
       {goal ? (
         <div className="card diary-sum num">

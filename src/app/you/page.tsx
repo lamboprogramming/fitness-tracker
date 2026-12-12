@@ -1,6 +1,6 @@
 "use client";
 
-// You (owner, Dec 12): the last tab, and where the avatar goes. You, what GIDD has done for you, then More: everything
+// You (owner, Dec 12): the last tab, and where the avatar goes. You, what Giddit has done for you, then More: everything
 // else in the app in one list. Your progress moved to the Activity tab.
 import { giddOn } from "@/lib/helpWith";
 import { wants } from "@/lib/helpWith";
@@ -26,7 +26,7 @@ function Body({ d }: { d: Data }) {
   useEffect(() => { if (a.user) void myProfile().then((p) => setAdmin(p?.role === "admin")).catch(() => {}); }, [a.user]);
   const name = d.profile?.firstName?.trim() || "You";
   const more = [
-    { href: "/gidd", title: "GIDD Trainer", sub: giddOn(d) ? "On · what he does for you" : "Off · what he can do", ic: "✦" },
+    { href: "/gidd", title: "Giddit Trainer", sub: giddOn(d) ? "On · what he does for you" : "Off · what he can do", ic: "✦" },
     ...(!wants(d, "food") && !wants(d, "water") ? [] : [{ href: "/food", title: "Nutrition", sub: "Log food and water, scan, meal plans, your targets", ic: "🍽" }]),
     { href: "/journal", title: "Journal", sub: d.journal[todayKey()] ? "Today's entry started" : "How did today go?", ic: "📓" },
     ...(wants(d, "photos") ? [{ href: "/photos", title: "Photos", sub: "Progress pics, food, anything you took", ic: "📷" }] : []),

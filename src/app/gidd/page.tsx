@@ -1,6 +1,6 @@
 "use client";
 
-// Meet GIDD Trainer (owner, Dec 12): who he is, why he helps, and the one switch that turns him on or off. With him
+// Meet Giddit, your trainer (owner, Dec 12): who he is, why he helps, and the one switch that turns him on or off. With him
 // off, every tool still works on your own.
 import Link from "next/link";
 import { BackButton, Screen } from "@/components/Chrome";
@@ -35,15 +35,16 @@ function Body({ d }: { d: Data }) {
   const set = (v: boolean) => update((x) => { x.giddOn = v; });
   return (
     <>
-      <div className="head"><BackButton label="Back" /><h1 className="title grow">Meet GIDD Trainer</h1></div>
+      <div className="head"><BackButton label="Back" /><h1 className="title grow">Meet Giddit, your trainer</h1></div>
 
       <section className="card gidd-hero stack-sm">
         <span className="gidd-badge" aria-hidden><Sparkle size={26} /></span>
-        <h2 className="h2" style={{ margin: 0 }}>Hey, I&apos;m GIDD, your trainer.</h2>
-        <p className="muted" style={{ margin: 0 }}>Think of me as the trainer in your pocket. You tell me what you want, I set it up, and you just show up.</p>
+        <h2 className="h2" style={{ margin: 0 }}>Hey, I&apos;m Giddit.</h2>
+        {/* Owner, Dec 12: "He's our personal trainer and guide if we need for this app." */}
+        <p className="muted" style={{ margin: 0 }}>I&apos;m your personal trainer, and your guide to this app whenever you need one. Tell me what you want, I set it up, and you just show up.</p>
       </section>
 
-      <section className="stack-sm" aria-label="What GIDD does">
+      <section className="stack-sm" aria-label="What Giddit does">
         <h2 className="shelf-title">What he does</h2>
         <div className="card" style={{ gap: 0, padding: "2px 14px" }}>
           {DOES.map(([ic, t, s]) => (
@@ -52,11 +53,11 @@ function Body({ d }: { d: Data }) {
         </div>
       </section>
 
-      <section className="stack-sm" aria-label="On your own or with GIDD">
-        <h2 className="shelf-title">On your own vs. with GIDD</h2>
+      <section className="stack-sm" aria-label="On your own or with Giddit">
+        <h2 className="shelf-title">On your own vs. with Giddit</h2>
         <p className="small muted" style={{ margin: 0 }}>Everything works without him. He just does the work for you.</p>
         <div className="card gidd-table" style={{ gap: 0, padding: "4px 14px" }}>
-          <div className="gidd-trow head"><span /><b>On your own</b><b>With GIDD</b></div>
+          <div className="gidd-trow head"><span /><b>On your own</b><b>With Giddit</b></div>
           {BOTH.map(([t, own, gidd]) => (
             <div key={t} className="gidd-trow"><b>{t}</b><span className="small">{own}</span><span className="small">{gidd}</span></div>
           ))}
@@ -64,9 +65,9 @@ function Body({ d }: { d: Data }) {
       </section>
 
       {(d.giddFacts?.length ?? 0) > 0 && (
-        // What GIDD remembers (round 24): everything you told him, in plain words. Tap × to make him forget it.
-        <section className="card stack-sm" aria-label="What GIDD remembers">
-          <b>What GIDD remembers about you</b>
+        // What Giddit remembers (round 24): everything you told him, in plain words. Tap × to make him forget it.
+        <section className="card stack-sm" aria-label="What Giddit remembers">
+          <b>What Giddit remembers about you</b>
           <span className="small muted">Only what you told him. Never shared with anyone.</span>
           <div className="chips">
             {d.giddFacts!.map((f) => (
@@ -76,15 +77,15 @@ function Body({ d }: { d: Data }) {
         </section>
       )}
 
-      <section className="card stack-sm" aria-label="Turn GIDD on or off">
+      <section className="card stack-sm" aria-label="Turn Giddit on or off">
         <GiddSwitch on={on} onChange={set} more={false} />
         <span className="small muted">Switch him off any time. Everything you made stays yours.</span>
       </section>
 
       {on
-        ? <button className="btn primary block" onClick={() => openAssistant()}>Talk to GIDD</button>
+        ? <button className="btn primary block" onClick={() => openAssistant()}>Talk to Giddit</button>
         : <Link className="btn block" href="/workout">Find a workout myself</Link>}
-      <span className="small muted" style={{ textAlign: "center" }}>Results come from showing up. GIDD isn&apos;t medical advice.</span>
+      <span className="small muted" style={{ textAlign: "center" }}>Results come from showing up. Giddit isn&apos;t medical advice.</span>
     </>
   );
 }

@@ -116,11 +116,11 @@ export function CategoryRow() {
 const PLAN_CAT: Record<string, string> = { ppl: "strength", ul: "strength", full: "strength", hiit: "hiit", pilates: "pilates", yoga: "yoga", box: "cross" };
 const PLAN_LINE: Record<string, string> = { ppl: "Push, pull and legs that level up", ul: "Upper and lower days", full: "Whole body each day", hiit: "Short, sweaty intervals", pilates: "Core, glutes and posture", yoga: "Flow, stretch and breathe", box: "Punches, footwork and cardio" };
 export function PlanShelf({ level = 0 }: { level?: number }) {
-  // Owner, Dec 12: "way too much". Three plans that fit your level, each named for what it is; anything else, GIDD.
+  // Owner, Dec 12: "way too much". Three plans that fit your level, each named for what it is; anything else, Giddit.
   // Round 24 (owner): a few that fit your level, a couple more if you scroll, then View all.
   const fits = PRESETS.map((p, i) => ({ p, i })).sort((a, b) => Math.abs(a.p[3] - Math.min(1, level)) - Math.abs(b.p[3] - Math.min(1, level))).slice(0, 5);
   return (
-    <Shelf title="Plans you can change" href="/programs/all" line="Pick one, set your days, start.">
+    <Shelf title="Complete plans" href="/programs/all" line="Complete and ready to go. Tailor any day or move to fit you, if you like.">
       {fits.map(({ p, i }) => <PlanCard key={p[0]} i={i} />)}
       <ShowAllCard href="/programs/all" n={PRESETS.length} />
     </Shelf>

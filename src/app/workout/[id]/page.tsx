@@ -155,7 +155,7 @@ function WorkoutView({ d }: { d: Data }) {
   const mutate = (fn: (x: Workout) => void) => update((dd) => { const x = dd.workouts[id]; if (x) fn(x); });
   const [best, setBest] = useState<string | null>(null);
   const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
-  // GIDD's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
+  // Giddit's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
   const sugg = ((x: Suggestion | null) => (x && wants(d, "tips") && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
   const onSugg = (op: NonNullable<Suggestion["op"]>) => {
     if (op === "warmup") { keepUndo("Warm-up added"); mutate((x) => setExtras(x, "warmup", [WARMUPS[0]])); }

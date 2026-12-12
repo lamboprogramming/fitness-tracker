@@ -109,7 +109,7 @@ function Profile({ d }: { d: Data }) {
     <>
       <div className="head"><BackButton href="/you#more" label="Back to You" /><h1 className="title grow">Settings</h1></div>
 
-      {/* GIDD Trainer on or off (owner, Dec 12). */}
+      {/* Giddit Trainer on or off (owner, Dec 12). */}
       <section className="card stack-sm">
         <GiddSwitch on={giddOn(d)} onChange={(v) => update((x) => { x.giddOn = v; })} />
       </section>
@@ -117,7 +117,7 @@ function Profile({ d }: { d: Data }) {
       {/* Everything is optional (owner, Dec 12): pick what you want help with. */}
       <section className="card stack-sm">
         <span className="sec-label">What do you want help with?</span>
-        <span className="small muted">Anything off disappears from the app and from GIDD&apos;s nudges.</span>
+        <span className="small muted">Anything off disappears from the app and from Giddit&apos;s nudges.</span>
         <HelpWithPicker on={helpList(d)} onChange={(v) => update((x) => { x.helpWith = v; })} />
       </section>
 
@@ -210,11 +210,11 @@ function Profile({ d }: { d: Data }) {
           <div className="seg" style={{ alignSelf: "flex-start" }}>
             {LEVELS.map((l, i) => <button key={l} className={p.level === i ? "on" : ""} onClick={() => { setProfile((x) => { x.level = i as 0 | 1 | 2; }); update((x) => { x.track = (["new", "some", "exp"] as const)[i]; }); }}>{l}</button>)}
           </div>
-          <span className="small muted">Sets the workouts you see, GIDD&apos;s suggestions and starting weights.</span>
+          <span className="small muted">Sets the workouts you see, Giddit&apos;s suggestions and starting weights.</span>
         </div>
         <div className="between">
-          <span><b>Help GIDD learn</b><span className="small muted" style={{ display: "block" }}>Shares anonymous patterns, like &ldquo;a beginner kept a 3-day plan for 6 weeks&rdquo;, so GIDD gets better for everyone. Never your name, weight, notes or anything that points to you. Nobody else ever sees your details.</span></span>
-          <button role="switch" aria-checked={d.shareLearning !== false} aria-label="Help GIDD learn" className={`switch ${d.shareLearning !== false ? "on" : ""}`} onClick={() => update((x) => { x.shareLearning = x.shareLearning === false; })}><i /></button>
+          <span><b>Help Giddit learn</b><span className="small muted" style={{ display: "block" }}>Shares anonymous patterns, like &ldquo;a beginner kept a 3-day plan for 6 weeks&rdquo;, so Giddit gets better for everyone. Never your name, weight, notes or anything that points to you. Nobody else ever sees your details.</span></span>
+          <button role="switch" aria-checked={d.shareLearning !== false} aria-label="Help Giddit learn" className={`switch ${d.shareLearning !== false ? "on" : ""}`} onClick={() => update((x) => { x.shareLearning = x.shareLearning === false; })}><i /></button>
         </div>
         <div className="between">
           <span><b>Take the tour</b><span className="small muted" style={{ display: "block" }}>Swipe through every screen with pictures: what&apos;s there, what to tap, what to explore.</span></span>

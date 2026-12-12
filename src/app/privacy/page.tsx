@@ -12,8 +12,8 @@ export default function Privacy() {
 const SECTIONS: [string, string][] = [
   ["On your phone", "Your workouts, food log, journal and settings are saved on this device. If you sign in, they're also saved to your GIDDIT account so they sync between your devices."],
   ["Friends", "Friends only see what you allow in Settings > Privacy: past workouts, badges and plans. You can turn each one off."],
-  ["GIDD, your trainer", "When you talk to GIDD, what you say and the details he needs to answer (like your recent workouts, goals and food log) are sent to our AI provider to write his reply. GIDD only knows your own data. He never shares one person's details with another."],
-  ["Help GIDD learn", "If you turn on Help GIDD learn in Settings, GIDDIT saves anonymous totals about plans (for example, level, plan length and days per week) to improve suggestions for everyone. These totals never include your name, email, weight, notes or anything that identifies you, and no one can see another person's details. You can turn it off any time in Settings."],
+  ["Giddit, your trainer", "When you talk to Giddit, what you say and the details he needs to answer (like your recent workouts, goals and food log) are sent to our AI provider to write his reply. Giddit only knows your own data. He never shares one person's details with another."],
+  ["Help Giddit learn", "If you turn on Help Giddit learn in Settings, GIDDIT saves anonymous totals about plans (for example, level, plan length and days per week) to improve suggestions for everyone. These totals never include your name, email, weight, notes or anything that identifies you, and no one can see another person's details. You can turn it off any time in Settings."],
   ["Food numbers", "When you search or scan a food, the name or barcode is looked up in USDA FoodData Central and Open Food Facts. Nothing else about you is sent."],
   ["Deleting your data", "At the bottom of Settings, Delete my account removes your account and everything saved to it. Not signed in? Erase this device's data does the same on your phone."],
 ];

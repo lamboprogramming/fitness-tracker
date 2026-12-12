@@ -67,3 +67,30 @@ export const PART_ABOUT: Record<string, About> = {
   "Lower body": { what: "Your legs and glutes: quads, hamstrings, calves and hips.", session: "A squat, a hinge like a deadlift or bridge, a lunge and a calf or glute move.", good: "Strength for walking, stairs, sport and jumping. Big muscles, so they burn a lot of energy." },
   "Full body": { what: "Every major muscle group in one workout.", session: "A mix of a push, a pull, a leg move and a core move, often as a circuit.", good: "Training 2–3 times a week, or when you want one workout to cover everything." },
 };
+
+// Why it matters (owner, Dec 12, round 24): every body part and style says why it's worth your time, for a long,
+// healthy life, your mood and everyday living. Plain words, 8th-grade level, no medical promises.
+export const WHY: Record<string, string> = {
+  // Body parts and groups
+  Chest: "A strong chest helps you push: getting up off the floor, opening heavy doors, lifting things overhead. It also keeps your shoulders steady as you age.",
+  Back: "Your back holds you up all day. A strong back helps your posture, makes lifting safer, and can ease the stiffness that comes from sitting.",
+  Shoulders: "Your shoulders move in more ways than any other joint. Keeping them strong helps you reach, carry and lift for years without pain.",
+  Arms: "Strong arms and a good grip make daily life easier: carrying groceries, picking up kids, opening jars. Grip strength is linked with staying independent as you get older.",
+  Legs: "Your legs carry you everywhere. Strong legs help with stairs, balance and getting up from a chair, and they're key to staying active and steady for life.",
+  Glutes: "Your glutes are the biggest muscles you have. Strong glutes protect your lower back and knees and power walking, running and climbing.",
+  Core: "Your core connects everything. A strong middle helps your balance, protects your back and makes every other move feel more solid.",
+  "Full body": "Training everything at once saves time and builds strength you actually use. Moving your whole body is one of the best things you can do for your energy and mood.",
+  "Upper body": "A strong upper body helps you push, pull, carry and reach. It keeps everyday jobs easy and your shoulders healthy over the years.",
+  "Lower body": "Strong legs and hips keep you moving, balanced and independent. They help with stairs, sports and getting up off the floor at any age.",
+  // Styles
+  strength: "Strength training builds muscle and stronger bones, which we naturally lose with age. It helps you stay capable and independent, and many people feel calmer and more confident.",
+  hiit: "Short, hard bursts get your heart and lungs fit in little time. A quick session can lift your energy and mood for the rest of the day.",
+  cardio: "Cardio trains your heart and lungs. Regular cardio is one of the best habits for a long, healthy life, and it can help with stress and sleep.",
+  cross: "Mixing strength and cardio builds fitness you can use anywhere. It keeps workouts fresh, so it's easier to keep showing up.",
+  athletic: "Speed, power and agility help you react fast, whether that's in a game or catching your balance. Training them keeps you quick as you get older.",
+  yoga: "Yoga builds flexibility, balance and calm. Slow breathing and stretching can help with stress, sleep and stiff joints.",
+  pilates: "Pilates builds a strong, steady core and good posture. It's gentle on joints and helps your back and hips feel better day to day.",
+  mobility: "Mobility keeps your joints moving the way they should. A few minutes a day can ease stiffness, help you recover and lower your chances of getting hurt.",
+  lowimpact: "Low-impact workouts let you get stronger and fitter while being kind to your joints. They're a great way to start, come back after a break, or keep going for life.",
+  adaptive: "Movement is for every body. Seated and adaptive workouts build strength, lift your mood and keep you independent, whatever your starting point.",
+};

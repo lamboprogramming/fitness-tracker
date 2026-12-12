@@ -1,8 +1,8 @@
-// GIDD calls the shots (owner, Dec 12): "this workout is coming up today… get some water and log it… log what you eat
+// Giddit calls the shots (owner, Dec 12): "this workout is coming up today… get some water and log it… log what you eat
 // today… if they have a meal plan, they're supposed to eat their chicken… make sure you're getting a certain amount of
 // calories for the workout today, tomorrow, the arm workout in 2 days. He's involved. He cares."
 // Pure: works out today's nudges from your own data. Calorie numbers are the same labelled estimate as Nutrition
-// (your set goal, else Mifflin-St Jeor / rule of thumb from your weight); GIDD never invents food numbers.
+// (your set goal, else Mifflin-St Jeor / rule of thumb from your weight); Giddit never invents food numbers.
 import { badges } from "./achievements";
 import type { Data, Workout } from "./types";
 import { addDays, todayKey } from "./dates";
@@ -64,7 +64,7 @@ export function comeback(d: Data, today = todayKey()) {
   return { days, gap, last: { date: last.date, name: last.name || "Workout" }, top, kcal };
 }
 
-/** GIDD's headline and to-dos for today. hour lets tests pin the time of day. */
+/** Giddit's headline and to-dos for today. hour lets tests pin the time of day. */
 export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours()) {
   const week = gidWeek(d, today);
   const t = week[0];

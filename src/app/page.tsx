@@ -84,7 +84,7 @@ function HomeBody({ d }: { d: Data }) {
         )}
       </div>
 
-      {/* New here: GIDD first, introducing himself. Back again (owner, Dec 12): your week on top, a smaller GIDD under it. */}
+      {/* New here: Giddit first, introducing himself. Back again (owner, Dec 12): your week on top, a smaller Giddit under it. */}
       {/* Picked from your sign-up answers (owner, Dec 12), so Home has a real first workout right away. */}
       {wk === 0 && !day && newcomer && <FirstPick d={d} />}
       {wk === 0 && !day && newcomer && <GidCoachCard d={d} />}
@@ -173,7 +173,7 @@ function FirstPick({ d }: { d: Data }) {
       )}
       <Link href="/workout" className="sh-row">
         <span className="sh-n">3</span>
-        <span className="grow"><b>Explore</b><small>10 styles, every body part, plans you can change. Nothing is locked.</small></span>
+        <span className="grow"><b>Explore</b><small>10 styles, every body part, complete plans you can tailor. Nothing is locked.</small></span>
         <ChevronRight />
       </Link>
     </section>

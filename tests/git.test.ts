@@ -13,6 +13,9 @@ import { weekStart } from "../src/lib/achievements";
 import { addDays, todayKey } from "../src/lib/dates";
 import { readBackup } from "../src/lib/export";
 import { sampleData } from "../src/lib/sample";
+import { WHY } from "../src/lib/content/about";
+import { GROUP_INFO, PARTS } from "../src/lib/parts";
+import { CATEGORIES } from "../src/lib/library";
 import { TOUR_SLIDES } from "../src/lib/content/tour";
 import { usualFoods, eatPicks, forWorkout, hidden, dismiss, nextUp } from "../src/lib/suggest";
 
@@ -99,15 +102,15 @@ const m = maintenance(180, { heightIn: 70, sex: "m", age: 30 });
 ok(m.how === "Mifflin-St Jeor" && m.kcal > 2700 && m.kcal < 2850, `Mifflin-St Jeor for 180 lb 5'10" 30 M ≈ 2,780 (got ${m.kcal})`);
 ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb without height/sex/age");
 
-// GIDD calls the shots (Dec 12): rest days eat a bit less, leg days a bit more; nudges cover water, food and calories.
+// Giddit calls the shots (Dec 12): rest days eat a bit less, leg days a bit more; nudges cover water, food and calories.
 {
   const base = { kcal: 2400, protein: 180 };
   ok(dayFuel(base, null).kcal === 2160, "rest day is about 10% less");
   ok(dayFuel(base, ["Legs"]).kcal === 2520, "leg day is a bit more");
   ok(dayFuel(base, ["Arms"]).kcal === 2400, "arm day is the target");
   const g = gidToday(getData(), "2031-03-03", 12);
-  ok(g.tips.some((t) => t.k === "water") && g.tips.some((t) => t.k === "kcal"), "GIDD nudges water and calories");
-  ok(g.week.length === 4 && g.say.length > 10, "GIDD looks 3 days ahead and says something");
+  ok(g.tips.some((t) => t.k === "water") && g.tips.some((t) => t.k === "kcal"), "Giddit nudges water and calories");
+  ok(g.week.length === 4 && g.say.length > 10, "Giddit looks 3 days ahead and says something");
 }
 
 // Supersets and "where you asked from" (Dec 12).
@@ -116,8 +119,8 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   const w = planWorkout(getData(), p, "planned");
   const ex = w.blocks.flatMap((b) => b.exercises);
   ok(ex.length >= 2 && ex[0].superset === "A" && ex[1].superset === "A" && ex[0].rest === 0, "supersets pair moves A, A");
-  ok(whereAmI({ pathname: "/workout/browse", search: "?part=Arms" }) === "Arms section", "GIDD knows you're in Arms");
-  ok(whereAmI({ pathname: "/food", search: "" }) === "Nutrition", "GIDD knows you're in Nutrition");
+  ok(whereAmI({ pathname: "/workout/browse", search: "?part=Arms" }) === "Arms section", "Giddit knows you're in Arms");
+  ok(whereAmI({ pathname: "/food", search: "" }) === "Nutrition", "Giddit knows you're in Nutrition");
 }
 
 // Comeback after a break (Dec 12).
@@ -125,7 +128,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   const far = "2033-06-01";
   const c = comeback(getData(), far);
   const anyDone = Object.values(getData().workouts).some((w) => w.status === "completed");
-  ok(!anyDone || (!!c && c.days >= 14 && /months|weeks/.test(c.gap)), "GIDD notices a long break");
+  ok(!anyDone || (!!c && c.days >= 14 && /months|weeks/.test(c.gap)), "Giddit notices a long break");
   ok(!anyDone || gidToday(getData(), far, 9).tips.some((t) => t.k === "back"), "offers a comeback plan");
 }
 
@@ -139,7 +142,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(patternsOf(d0, ps.map((x) => x.key), "2031-03-10").length === 0, "each pattern goes only once");
 }
 
-// GIDD's ready suggestions (Dec 12): from your own history, only when they make sense.
+// Giddit's ready suggestions (Dec 12): from your own history, only when they make sense.
 {
   const d0 = structuredClone(getData());
   d0.workouts = {}; d0.journal = {}; d0.mealPlan = undefined; d0.hints = {};
@@ -178,7 +181,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(e.picks.length === 1 && e.picks[0].text === "Chicken rice bowl", `eat picks use real numbers and skip avoided foods (got ${e.picks.map((x) => x.text)})`);
 }
 
-// Everything optional (Dec 12): switched-off help disappears from GIDD's card.
+// Everything optional (Dec 12): switched-off help disappears from Giddit's card.
 {
   const d0 = structuredClone(getData());
   ok(wants(d0, "food") || d0.helpWith !== undefined, "unset means everything on");
@@ -192,7 +195,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(usualFoods(d0, "2031-03-25")[0] === "Chicken rice bowl (600 cal, 45g protein)", "usual foods carry real numbers");
 }
 
-// Round 24: alive (recap, journey), GIDD check-in, backup, picture tour.
+// Round 24: alive (recap, journey), Giddit check-in, backup, picture tour.
 {
   const empty = structuredClone(getData()); empty.workouts = {}; empty.runs = [];
   ok(recapWeek("2031-03-23") === weekStart("2031-03-23"), "Sunday recaps this week");
@@ -213,13 +216,14 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
     ok(!gidToday(c, todayKey(), 12).tips.some((t) => t.k === "check"), "check-in hides once answered");
   }
   c.giddOn = false; c.giddCheck = 0;
-  ok(!gidToday(c, todayKey(), 12).tips.some((t) => t.k === "check"), "no check-in with GIDD off");
+  ok(!gidToday(c, todayKey(), 12).tips.some((t) => t.k === "check"), "no check-in with Giddit off");
   const b = readBackup(JSON.stringify(full));
   ok(!("error" in b), "own backup reads back");
   ok("error" in readBackup("{}") && "error" in readBackup("not json"), "wrong files are refused");
   const fs = require("fs") as typeof import("fs");
   ok(TOUR_SLIDES.every((s) => fs.existsSync(`public/tour/${s.img}.jpg`)), "every tour slide has its picture");
-  ok(TOUR_SLIDES.filter((s) => s.gidd).length === 1, "only one tour slide is about GIDD");
+  ok([...PARTS.map((x) => x.part), ...GROUP_INFO.map((x) => x.part), ...CATEGORIES.map((c) => c.key)].every((k) => (WHY[k] ?? "").length > 40), "every body part, group and style says why it matters");
+  ok(TOUR_SLIDES.filter((s) => s.gidd).length === 1, "only one tour slide is about Giddit");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

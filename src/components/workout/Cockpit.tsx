@@ -132,13 +132,13 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
       {/* One dark block on top (owner, Dec 12): the workout clock and the rest timer in one place, kept when you
           move between exercises or leave the screen (the timer is saved, lib: useSharedTimer). */}
       {/* Slim top (owner, Dec 12: "everything feels cluttered"): − to tuck it away, name + clock (tap to pause),
-          GIDD as one icon, End. The camera moved onto the exercise card; rest lives with your sets. */}
+          Giddit as one icon, End. The camera moved onto the exercise card; rest lives with your sets. */}
       <div className="ck-bar">
         <button className="ck-min oc-btn" onClick={onMinimize} aria-label="Minimize workout"><OpenClose open /></button>
         <button className="ck-title" onClick={paused ? onResume : onPause} aria-label={paused ? "Resume the clock" : "Pause the clock"}>
           <b>{w.name}</b><span className="num">{paused ? "Paused · " : ""}{elapsed}</span>
         </button>
-        {giddOn(d) && <button className="ck-gid icon" onClick={() => openAssistant()} aria-label="Ask GIDD, your trainer"><Sparkle size={17} /></button>}
+        {giddOn(d) && <button className="ck-gid icon" onClick={() => openAssistant()} aria-label="Ask Giddit, your trainer"><Sparkle size={17} /></button>}
         <button className="ck-end" onClick={onEnd}>End</button>
       </div>
 

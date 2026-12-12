@@ -2255,7 +2255,7 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .best-toast { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--tabs-h) + 40px); padding: 9px 16px; border-radius: 999px; background: #111315; color: #f5f7fa; font-weight: 800; font-size: 14.5px; white-space: nowrap; box-shadow: 0 10px 24px rgba(0,0,0,.28); border: 1.5px solid var(--accent-fill); animation: best-pop 3.4s ease forwards; pointer-events: none; }
 @keyframes best-pop { 0% { opacity: 0; transform: translate(-50%, 14px); } 8%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 
-/* Meet GIDD Trainer (Dec 12) */
+/* Meet Giddit, your trainer (Dec 12) */
 .gidd-ic { color: var(--accent); }
 .gidd-hero { text-align: left; }
 .gidd-badge { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #111315; border: 2px solid #b8f227; color: #b8f227; }
@@ -2284,7 +2284,7 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .li-txt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .limit-note { display: flex; flex-direction: column; gap: 4px; border-left: 4px solid #f59e0b; }
 
-/* Room to breathe (Dec 12): page titles never run under the pinned GIDD button. */
+/* Room to breathe (Dec 12): page titles never run under the pinned Giddit button. */
 body:has(.gid-pin) main > .head { padding-right: 96px; }
 .head h1, .head .title { overflow-wrap: anywhere; }
 .cat-hero .cat-emblem.mid { right: auto; left: 50%; top: auto; bottom: 14px; transform: translateX(-50%); width: 76px; height: 76px; }

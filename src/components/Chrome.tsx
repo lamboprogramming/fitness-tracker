@@ -103,7 +103,7 @@ export function Screen({
   useEffect(() => {
     if (missing) router.replace("/welcome");
   }, [missing, router]);
-  // GIDD learns from everyone, anonymously (Settings → Help GIDD learn). Once per app open, after sign-in is known.
+  // Giddit learns from everyone, anonymously (Settings → Help Giddit learn). Once per app open, after sign-in is known.
   const signedIn = !!useAccount().user;
   useEffect(() => { if (d && signedIn) void shareLearning(d, true); }, [signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d || missing) return <div className="screen" aria-busy="true" />;
@@ -111,7 +111,7 @@ export function Screen({
     <>
       <main className={tabs ? "screen" : "screen no-tabs"}>{children(d)}</main>
       {tabs && <GymBag d={d} />}
-      {/* Git, GIDD: the pill on every tab screen (also mid-workout); on full-screen pages only his
+      {/* Git, Giddit: the pill on every tab screen (also mid-workout); on full-screen pages only his
           drawer, opened by their own Git button (openAssistant). */}
       <Assistant d={d} fab={!!tabs} />
       {tabs && <TabBar d={d} />}
