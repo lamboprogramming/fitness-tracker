@@ -212,6 +212,20 @@ export function localAnswer(text: string): AiAnswer {
   return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Gid online, which needs you signed in." };
 }
 
+/** The heaviest finished set of each move from your last 10 workouts, newest moves first (up to 12): "Goblet squat 35 lb × 10". */
+export function lastWeights(d: Data): string[] {
+  const out = new Map<string, string>();
+  const done = Object.values(d.workouts).filter((w) => w.status === "completed").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
+  for (const w of done) for (const b of w.blocks) for (const e of b.exercises) {
+    if (out.has(e.name)) continue;
+    const sets = e.sets.filter((s) => s.done && Number(s.weight) > 0);
+    if (!sets.length) continue;
+    const top = sets.reduce((m, s) => (Number(s.weight) > Number(m.weight) ? s : m));
+    out.set(e.name, `${e.name} ${top.weight} lb × ${top.target}`);
+  }
+  return [...out.values()].slice(0, 12);
+}
+
 export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   const today = todayKey();
   const e = d.journal[today];
@@ -221,6 +235,10 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     name: d.profile?.firstName ?? "", level: ["beginner", "intermediate", "advanced"][d.profile?.level ?? 0], goals: d.profile?.goals ?? [],
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
     liveWorkout: liveOf(d) ? workoutBrief(liveOf(d)!) : null,
+    // What a trainer who knows you remembers (owner, Dec 12): your last sessions and the weights you used.
+    recent: Object.values(d.workouts).filter((w) => w.status === "completed").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5).map((w) => `${w.date} ${w.name}`),
+    lifts: lastWeights(d),
+    activePlan: d.programs.find((r) => r.status === "active")?.name ?? null,
   };
   const res = await api<Partial<AiAnswer> & { message?: string }>("/api/assistant", {
     context, messages: history.slice(-12).map((m) => ({ role: m.role, text: m.text })),
