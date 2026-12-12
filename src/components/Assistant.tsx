@@ -31,7 +31,7 @@ export const openAssistant = (text?: string, listen = false, send = false) => wi
 
 const INTRO = "giddit:git-intro";
 
-export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
+export function Assistant({ d }: { d: Data; fab?: boolean }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [listen, setListen] = useState(false);
@@ -53,13 +53,12 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
   useEffect(() => { try { setIntro(!!d.profile && !localStorage.getItem(INTRO)); } catch { /* private mode */ } }, [d.profile]);
   const seen = () => { setIntro(false); try { localStorage.setItem(INTRO, "1"); } catch { /* private mode */ } };
   useEffect(() => { if (open && intro) seen(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
-  if (!fab) return open ? <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} /> : null;
   return (
     <>
       {intro && !open && (
         <div className="git-intro" role="note">
           <b>Hey, I&apos;m Gid, your trainer.</b>
-          <span>I&apos;m here to help you find your way around, build your workouts and plans, and keep your food on track. Tap Ask Gid and just say it. I can:</span>
+          <span>I&apos;m here to help you find your way around, build your workouts and plans, and keep your food on track. Tap Gid up top and just say it. I can:</span>
           <ul className="git-caps">
             <li>Build a workout, or a plan for months or years</li>
             <li>Swap a move in the middle of a workout</li>
@@ -70,13 +69,10 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
           <button className="link small" onClick={seen}>Got it</button>
         </div>
       )}
-      {/* Ask Gid (owner, Dec 12): the trainer is always one tap away; the mic half starts talking straight away. */}
-      <div className="ai-fab" onClick={seen}>
-        <button className="ai-fab-main" aria-label="Ask Gid, your trainer" aria-haspopup="dialog" onClick={() => { setListen(false); setOpen(true); }}><Sparkle size={18} /><b>Ask Gid</b></button>
-        <button className="ai-fab-mic" aria-label="Talk to Gid, your trainer" onClick={() => { setListen(true); setOpen(true); }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
-        </button>
-      </div>
+      {/* Gid lives at the top only (owner, Dec 12: "top header only"). Pages with the app header already have his
+          button; every other page (details, builders) gets the same button pinned top right. Mid-workout, it sits in
+          the workout's own top bar. */}
+      <button className="hdr-git gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask Gid, your trainer" aria-haspopup="dialog"><Sparkle size={17} /><b>Gid</b></button>
       {open && <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} />}
     </>
   );

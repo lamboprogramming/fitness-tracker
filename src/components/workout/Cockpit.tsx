@@ -1,5 +1,7 @@
 "use client";
 
+import { Sparkle, openAssistant } from "../Assistant";
+
 // Active session cockpit (Master UI, Dec 12). Top bar: Minimize · title + live timer (tap to pause) · + Co-Train ·
 // End. Under it the rest timer (auto-starts when a set is checked: −15s, +15s, Skip). Then one exercise at a time:
 // "EXERCISE 1 OF 3 · CHEST", ⓘ, Swap, last time, a row per set with ±5 lb and ±1 rep steppers pre-filled from last
@@ -110,6 +112,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         <button className="ck-title" onClick={paused ? onResume : onPause} aria-label={paused ? "Resume the clock" : "Pause the clock"}>
           <b>{w.name}</b><span className="num">{paused ? "Paused · " : ""}{elapsed}</span>
         </button>
+        <button className="ck-gid" onClick={() => openAssistant()} aria-label="Ask Gid, your trainer"><Sparkle size={15} /><b>Gid</b></button>
         <button className="ck-end" onClick={onEnd}>End</button>
       </div>
       <div className={`ck-rest ${timer ? "on" : ""} ${timeUp ? "up" : ""}`} role="timer">

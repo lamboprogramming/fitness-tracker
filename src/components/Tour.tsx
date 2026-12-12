@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { openAssistant } from "./Assistant";
 import { XIcon } from "./Icons";
 
-export type TourKey = "home" | "workouts" | "train" | "nutrition" | "you" | "saved";
+export type TourKey = "home" | "workouts" | "train" | "activity" | "nutrition" | "you" | "saved";
 type Stop = { title: string; href: string; intro: string; items: [string, string][] };
 
 export const TOURS: Record<TourKey, Stop> = {
@@ -31,17 +31,19 @@ export const TOURS: Record<TourKey, Stop> = {
     ["Calories & macros", "What's left today. Tap + to open it."],
     ["Water", "+8 oz each tap."],
     ["Meal plan", "Build one, or ask me to. It can change week by week with your workout plan."]] },
-  you: { title: "You", href: "/progress", intro: "Your progress and your settings.", items: [
-    ["Your plan", "Where you are in it. Tap a week or month to see what's in it."],
-    ["This week", "Workouts done against your usual week."],
+  activity: { title: "Activity", href: "/progress", intro: "How you're doing, at a glance.", items: [
+    ["My read on your week", "How many workouts you've done, what's waited too long, and one tap to plan it."],
+    ["This week and your plan", "Your 7 days, and where you are in your plan. Tap a week or month to see it."],
+    ["Food & water", "Today's numbers, +8 oz, and Open Nutrition for logging, scanning and meal plans."],
+    ["Lifts, Body, History, Goals", "Tap + on any to open it."]] },
+  you: { title: "You", href: "/you", intro: "You, your settings, and everything else in the app.", items: [
     ["With Gid", "What I've built and changed for you."],
-    ["Lifts, Body, History, Goals", "Tap + on any to open it."],
-    ["More", "Journal, Friends, Learn, Equipment, Settings and Account."]] },
+    ["More", "Nutrition, Journal, Friends, Learn, Equipment, Settings and Account."]] },
   saved: { title: "Saved", href: "/saved", intro: "Everything you kept, in one place.", items: [
     ["Workouts and Exercises", "Tap the bookmark on any workout or move to keep it here."],
     ["Made by me, Sent & shared, Meal plan", "Your own workouts, ones you sent, and your meal plan."]] },
 };
-const ORDER: TourKey[] = ["home", "workouts", "train", "nutrition", "you", "saved"];
+const ORDER: TourKey[] = ["home", "workouts", "train", "activity", "you", "saved"];
 const KEY = "giddit:tour"; // set while the full tour is running
 
 export function startFullTour(go: (href: string) => void) {

@@ -103,7 +103,7 @@ function Profile({ d }: { d: Data }) {
 
   return (
     <>
-      <div className="head"><BackButton href="/progress#more" label="Back to You" /><h1 className="title grow">Settings</h1></div>
+      <div className="head"><BackButton href="/you#more" label="Back to You" /><h1 className="title grow">Settings</h1></div>
 
       {/* Look (Dec 12): Light / Gym Dark and the app colour, here in Settings with everything else. */}
       <section className="card stack-sm">

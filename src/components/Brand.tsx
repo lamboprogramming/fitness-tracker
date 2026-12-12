@@ -70,7 +70,7 @@ export function AppHeader({ d }: { d: Data }) {
   const saved = d.saved.length + d.favourites.length;
   return (
     <div className="app-hdr">
-      <Link href="/progress" className="avatar-wrap" aria-label="You: your progress, settings and more">
+      <Link href="/you" className="avatar-wrap" aria-label="You: settings and more">
         <span className="avatar">{initial}</span>
       </Link>
       <Link href="/" className="hdr-logo" aria-label="GIDDIT home"><BarbellBadge size={34} /></Link>

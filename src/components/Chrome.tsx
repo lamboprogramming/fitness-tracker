@@ -8,7 +8,7 @@ import { shareLearning } from "@/lib/learn";
 import { useData } from "@/lib/store";
 import type { Data, Workout } from "@/lib/types";
 import { elapsedSeconds } from "@/lib/workouts";
-import { YouIcon, ForkIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
+import { YouIcon, ActivityIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
 import { Assistant } from "./Assistant";
 import { MiniPlayer } from "./MiniPlayer";
 import { todayKey } from "@/lib/dates";
@@ -22,7 +22,8 @@ export { Logo } from "./Brand";
 // Before (owner, Dec 10): Home · Workouts · Train · Progress · More. Train in the middle always goes to the workout
 // that matters right now: the one running, else today's planned one, else Train (Build a workout or Programs). Calendar lives inside
 // You (was Progress, Dec 12): your progress, then More (Journal, Friends, Learn, Equipment, Settings, Account).
-const PROGRESS = ["/progress", "/goals", "/achievements", "/report", "/calendar", "/journal", "/friends", "/learn", "/places", "/profile", "/theme", "/account", "/admin", "/more"];
+const ACTIVITY = ["/progress", "/goals", "/achievements", "/report", "/calendar", "/food"];
+const YOU = ["/you", "/journal", "/friends", "/learn", "/places", "/profile", "/theme", "/account", "/admin", "/more"];
 
 function trainTarget(d: Data): { href: string; live: boolean; label: string; w?: Workout } {
   const ws = Object.values(d.workouts);
@@ -49,8 +50,8 @@ export function TabBar({ d }: { d: Data }) {
         <span className="train-ic">{t.w ? <><span className="live-dot" aria-hidden /><LiveClock w={t.w} /></> : <PlayIcon size={22} />}</span>
         <span className="train-label">{t.w ? (t.w.status === "paused" ? "Paused" : "Live") : t.label}</span>
       </Link>
-      {tab("/food", "Nutrition", ForkIcon, path.startsWith("/food"))}
-      {tab("/progress", "You", YouIcon, PROGRESS.some((p) => path.startsWith(p)))}
+      {tab("/progress", "Activity", ActivityIcon, ACTIVITY.some((p) => path.startsWith(p)))}
+      {tab("/you", "You", YouIcon, YOU.some((p) => path.startsWith(p)))}
     </nav>
   );
 }

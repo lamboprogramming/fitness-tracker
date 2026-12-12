@@ -101,3 +101,21 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
   else if (!w) tips.push({ k: "rest", text: "Stretch 10 minutes today", sub: "Helps you recover for the next one" });
   return { say, tips, week, setGoal: targets(d).set };
 }
+
+/** Gid's read on your week (Activity tab, owner Dec 12): one or two plain sentences and one suggestion to act on.
+ *  From your own workouts only: how many this week against your usual, your streak, and a body part that's waited. */
+export function gidRead(d: Data, today = todayKey(), usual = 3): { say: string; ask: string | null } {
+  const done = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date <= today);
+  if (!done.length) return { say: "Nothing logged yet. Do your first workout and I'll keep track of how you're doing.", ask: "Build me my first workout" };
+  const mon = (() => { const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t.toISOString().slice(0, 10); })();
+  const week = done.filter((w) => w.date >= mon).length;
+  const last = done.filter((w) => w.date >= addDays(mon, -7) && w.date < mon).length;
+  const lastHit = new Map<string, string>();
+  for (const w of done) for (const b of w.blocks) if (!lastHit.has(b.part) || lastHit.get(b.part)! < w.date) lastHit.set(b.part, w.date);
+  const daysAgo = (k: string) => Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${k}T12:00:00`).getTime()) / 864e5);
+  const waited = [...lastHit.entries()].filter(([p]) => ["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core"].includes(p)).sort((a, b) => (a[1] < b[1] ? -1 : 1))[0];
+  const left = Math.max(0, usual - week);
+  const first = week === 0 ? "No workouts yet this week." : week >= usual ? `${week} workouts this week. You hit your usual, nice work.` : `${week} of your usual ${usual} this week${week > last ? `, already more than last week` : ""}. ${left} to go.`;
+  if (waited && daysAgo(waited[1]) >= 7) return { say: `${first} ${waited[0]} hasn't had a turn in ${daysAgo(waited[1])} days. Want me to put it on your week?`, ask: `Put a ${waited[0].toLowerCase()} workout on my week` };
+  return { say: `${first} ${week >= usual ? "Keep it steady, consistency wins." : "Want me to plan the rest of the week?"}`, ask: week >= usual ? null : "Plan the rest of my week" };
+}

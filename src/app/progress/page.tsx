@@ -2,16 +2,15 @@
 
 import { TourButton } from "@/components/Tour";
 
+import { GidAskRow } from "@/components/GidCoach";
 import { openAssistant } from "@/components/Assistant";
+import { gidRead } from "@/lib/gid";
+import { FoodCard } from "@/components/FoodCard";
 
 import { CalendarView } from "@/components/CalendarView";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Fold, useSections } from "@/components/FoldSection";
-import { ChevronRight } from "@/components/Icons";
-import { useAccount } from "@/lib/account";
-import { myProfile } from "@/lib/social";
-import { LESSONS } from "@/lib/content/learn";
 import { latestLb } from "@/lib/nutrition";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
@@ -27,17 +26,13 @@ import { Thumb, Viewer } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
 import type { MediaMeta } from "@/lib/types";
 
-// You (owner, Dec 12; was Progress): the last tab. Your progress on top (program, this week and streak), then folding
-// sections (Lifts & muscles, Body, History, Goals & badges), then More: everything else in the app, one list.
-// The avatar in the header comes here too.
+// Progress (owner, Dec 12: back as a tab, in Nutrition's place): your plan, this week, food & water, then folding
+// sections (Lifts & muscles, Body, History, Goals & badges). You and More moved to /you.
 export default function Progress() {
   return <Screen>{(d) => <Body d={d} />}</Screen>;
 }
 
 function Body({ d }: { d: Data }) {
-  const a = useAccount();
-  const [admin, setAdmin] = useState(false);
-  useEffect(() => { if (a.user) void myProfile().then((p) => setAdmin(p?.role === "admin")).catch(() => {}); }, [a.user]);
   const { open, toggle } = useSections("giddit:you-open");
   const today = todayKey();
   const month = today.slice(0, 7);
@@ -49,26 +44,19 @@ function Body({ d }: { d: Data }) {
   const doneThisMonth = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date.startsWith(month)).length;
   const goals = d.goals.length + (d.weightGoal ? 1 : 0);
   const streak = streaks(d, today).now;
-  const name = `${d.profile?.firstName ?? ""} ${d.profile?.lastName ?? ""}`.trim() || "You";
-  const more = [
-    { href: "/journal", title: "Journal", sub: d.journal[today] ? "Today's entry started" : "How did today go?", ic: "📓" },
-    { href: "/friends", title: "Friends", sub: a.user ? "Train together, send workouts" : "Sign in to add friends", ic: "👥" },
-    { href: "/learn", title: "Learn", sub: `${d.learn.read.length} of ${LESSONS.length} lessons read`, ic: "🎓" },
-    { href: "/places", title: "Equipment", sub: "Full gym or bodyweight, and what you have", ic: "🏋️" },
-    { href: "/profile", title: "Settings", sub: "Light or dark, app colour, name, training, notifications", ic: "⚙️" },
-    { href: "/account", title: "Account", sub: a.user ? "Signed in · sync and sign out" : "Sign in to sync and add friends", ic: "🔐" },
-    ...(admin ? [{ href: "/admin", title: "Admin", sub: "People and requests", ic: "🛡️" }] : []),
-  ];
   return (
     <>
       <AppHeader d={d} />
       <div className="stack-sm" style={{ gap: 2 }}>
-        <h1 className="title">You <TourButton page="you" /></h1>
-        <span className="small muted">{name} · {a.user ? "signed in" : "on this phone"}</span>
+        <h1 className="title">Activity <TourButton page="activity" /></h1>
       </div>
-      <ProgramTimeline d={d} />
+      {/* Activity (owner, Dec 12): 1) Gid's read on how you're doing, 2) your week and plan, 3) the details, folded.
+          Then "want more? ask Gid". */}
+      <GidRead d={d} />
       <WeekCard d={d} />
-      <GidDoneCard d={d} />
+      <ProgramTimeline d={d} />
+
+      <FoodCard d={d} open={!!open.food} onToggle={() => toggle("food")} />
 
       <Fold id="lifts" icon="💪" title="Lifts & muscles" open={!!open.lifts} onToggle={() => toggle("lifts")}
         summary={anything ? `${logged.length} lift${logged.length === 1 ? "" : "s"} tracked · ${recsThisMonth.length} record${recsThisMonth.length === 1 ? "" : "s"} this month` : "Fills in after your first workout"}>
@@ -106,18 +94,8 @@ function Body({ d }: { d: Data }) {
         <Hub d={d} />
       </Fold>
 
-      <section className="stack-sm" aria-label="More" id="more">
-        <h2 className="shelf-title">More</h2>
-        <div className="card" style={{ gap: 0, padding: "2px 14px" }}>
-          {more.map((s) => (
-            <Link key={s.href} href={s.href} className="set-link">
-              <span className="more-ic" aria-hidden>{s.ic}</span>
-              <span className="grow"><b style={{ display: "block" }}>{s.title}</b><span className="small muted">{s.sub}</span></span>
-              <ChevronRight />
-            </Link>
-          ))}
-        </div>
-      </section>
+      <GidAskRow title="Want the full picture?" line="Ask Gid how you're doing, what's next, or to change your goals." ask="How am I doing? Look at my workouts, lifts and food and tell me what to do next." />
+
     </>
   );
 }
@@ -162,17 +140,15 @@ function ProgressPhotos({ d }: { d: Data }) {
   );
 }
 
-/** What Gid has done for you (owner, Dec 12: "people's profile to reflect how valuable he is"). */
-function GidDoneCard({ d }: { d: Data }) {
-  const g = d.gid;
-  const n = g ? g.workouts + g.plans + g.changes + g.logs : 0;
-  const stat = (v: number, k: string) => <span className="gid-stat"><b className="num">{v}</b><small>{k}</small></span>;
+
+function GidRead({ d }: { d: Data }) {
+  const usual = ({ "0-1": 2, "2-4": 3, "5+": 5 } as Record<string, number>)[d.profile?.workoutsAWeek ?? "2-4"] ?? 3;
+  const r = gidRead(d, todayKey(), usual);
   return (
-    <button className="card gid-done" onClick={() => openAssistant()}>
-      <span className="gid-top"><span className="gid-av" aria-hidden>✦</span><span className="grow"><b>With Gid</b> <small>· your trainer</small></span></span>
-      {n ? (
-        <span className="gid-stats">{stat(g!.workouts, "workouts built")}{stat(g!.plans, "plans")}{stat(g!.changes, "changes made")}{stat(g!.logs, "logs")}</span>
-      ) : <span className="small muted">Ask Gid for a workout, a plan or a change. What he does for you shows up here.</span>}
-    </button>
+    <section className="card gid-card" aria-label="Gid's read on your week">
+      <div className="gid-top"><span className="gid-av" aria-hidden>✦</span><span className="grow"><b>Gid</b> <small>· your week</small></span></div>
+      <p className="gid-say">{r.say}</p>
+      {r.ask && <button className="btn small primary" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(r.ask!, false, true)}>{r.ask}</button>}
+    </section>
   );
 }
