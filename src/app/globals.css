@@ -2190,3 +2190,7 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .feel-btn small { font-size: 13px; font-weight: 600; }
 .feel-btn.on { border-color: var(--accent-border); background: var(--accent-done-bg); }
 .ai-ex-top { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; width: 100%; gap: 10px; cursor: pointer; }
+.pop-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 200px; display: flex; flex-direction: column; padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.pop-menu button { background: none; border: 0; padding: 12px 12px; text-align: left; font: inherit; font-weight: 600; color: inherit; border-radius: 10px; cursor: pointer; }
+.pop-menu button:active { background: var(--surface-2, rgba(127,127,127,.12)); }
+.pop-menu button.danger { color: var(--danger-text); }

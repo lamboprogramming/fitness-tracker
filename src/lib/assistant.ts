@@ -20,7 +20,7 @@ import { allExercises } from "./workouts";
 import { defaultFit, inCategory, libWorkout, toWorkout, type CategoryKey } from "./library";
 import { BODY_PARTS, type BodyPart, type ProgramRun, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
 
-export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal; supersets?: boolean };
+export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal; supersets?: boolean; level?: "" | "beginner" | "intermediate" | "advanced" };
 export type AiMeal = { label: string; items: string; kcal: number; protein: number };
 export type AiMeals = { days: number; meals: AiMeal[]; shopping: { aisle: string; items: string[] }[] };
 export type AiLog = { meals: { text: string; kcal: number; protein: number; cat: MealCategory }[]; waterOz: number; weightLb: number; note: string };
@@ -73,7 +73,7 @@ export function placeFor(text: string): PlaceKey | null {
 export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
 
 /** A built workout in the chat: the moves, editable in place. */
-export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean };
+export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean; level?: 0 | 1 | 2 /* who it's for, when not you */ };
 
 export type ChatMsg = {
   id: string;
@@ -104,17 +104,22 @@ export function answers(d: Data, goal: CoachGoal = "muscle"): CoachAnswers {
   return { parts: [], span: "day", days: 3, start: "today", mins: 45, count: null, equipment: usual.equipment, place: usual, max: null, goal, level: (d.profile?.level ?? 0) as 0 | 1 | 2, warmup: [] };
 }
 
+// Built for someone else, or at another level ("for my friend, he's a beginner"): use that level, not yours (Dec 12).
+const LV: Record<string, 0 | 1 | 2> = { beginner: 0, intermediate: 1, advanced: 2 };
+const answersFor = (d: Data, goal: CoachGoal, level?: 0 | 1 | 2): CoachAnswers => { const a = answers(d, goal); return level == null ? a : { ...a, level }; };
+
 export function buildChatPlan(d: Data, w: AiWorkout, seed = Math.floor(Math.random() * 7)): ChatPlan {
-  const a = answers(d, w.goal);
+  const lv = w.level ? LV[w.level] : undefined;
+  const a = answersFor(d, w.goal, lv);
   const parts = w.parts.length ? w.parts : (["Full body"] as BodyPart[]);
   const n = countFor(w.minutes || 45, w.goal, a.level);
-  return { name: w.name || dayName(parts), parts, goal: w.goal, items: pickItems(parts, Math.max(n, parts.length), { ...a, parts }, seed), seed, supersets: !!w.supersets };
+  return { name: w.name || dayName(parts), parts, goal: w.goal, items: pickItems(parts, Math.max(n, parts.length), { ...a, parts }, seed), seed, supersets: !!w.supersets, level: lv };
 }
 
 /** Swap [part]: another move for the same muscle (same body part and focus), cycling through them in place. */
 export function swapSame(d: Data, p: ChatPlan, i: number): ChatPlan {
   const cur = exerciseById(p.items[i].exId);
-  const a = answers(d, p.goal);
+  const a = answersFor(d, p.goal, p.level);
   const taken = new Set(p.items.map((it) => it.exId));
   const pool = options(cur.body_part, focusOf(cur), a);
   const free = pool.filter((e) => !taken.has(e.id));
@@ -129,7 +134,7 @@ export function swapSame(d: Data, p: ChatPlan, i: number): ChatPlan {
 /** Change exercise: a different movement altogether (another focus, or another part of the workout). */
 export function changeMove(d: Data, p: ChatPlan, i: number): ChatPlan {
   const cur = exerciseById(p.items[i].exId);
-  const a = answers(d, p.goal);
+  const a = answersFor(d, p.goal, p.level);
   const taken = new Set(p.items.map((it) => it.exId));
   const parts = p.parts.includes("Full body") ? (BODY_PARTS.filter((x) => x !== "Full body") as BodyPart[]) : p.parts;
   const others = parts.flatMap((part) => options(part, null, a)).filter((e) => !taken.has(e.id) && focusOf(e) !== focusOf(cur));
@@ -143,7 +148,7 @@ export function changeMove(d: Data, p: ChatPlan, i: number): ChatPlan {
 export const removeMove = (p: ChatPlan, i: number): ChatPlan => ({ ...p, items: p.items.filter((_, k) => k !== i) });
 
 export function planWorkout(d: Data, p: ChatPlan, status: Workout["status"], date = todayKey()): Workout {
-  const w = toWorkoutFromPlan({ date, parts: p.parts, items: p.items }, answers(d, p.goal), status);
+  const w = toWorkoutFromPlan({ date, parts: p.parts, items: p.items }, answersFor(d, p.goal, p.level), status);
   w.name = p.name;
   if (p.supersets) pairUp(w);
   return w;
@@ -225,7 +230,8 @@ export function localAnswer(text: string): AiAnswer {
   if (parts.length && /workout|train|work on|hit|day|session|build|routine|exercise/.test(t)) {
     const goal: CoachGoal = /strong|heavy|strength/.test(t) ? "strength" : /tone|endurance|light/.test(t) ? "tone" : "muscle";
     const uniq = [...new Set(parts)];
-    return { ...none, reply: `Here's a ${uniq.join(" & ").toLowerCase()} workout. Swap, change or remove any move.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal } };
+    const level = /beginner|brand new|never (lifted|trained|worked out)|first time|just starting/.test(t) ? "beginner" : /intermediate|some experience/.test(t) ? "intermediate" : /advanced|experienced|athlete/.test(t) ? "advanced" : "";
+    return { ...none, reply: `Here's a ${level ? `${level} ` : ""}${uniq.join(" & ").toLowerCase()} workout. Tap a move to swap or remove it.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal, level } };
   }
   const topic = /stretch|mobility|yoga|pilates|hiit|cardio|boxing|warm[- ]?up|recovery|injur|plan|program|running|run\b/.exec(t);
   if (topic) return { ...none, reply: "Here are a few that fit. Tap one to open it.", find: topic[0] };

@@ -24,6 +24,7 @@ const Answer = z.object({
     parts: z.array(Part).describe("Body parts to train, in order"),
     minutes: z.number().describe("About how long, 15–90"),
     goal: z.enum(["tone", "muscle", "strength"]),
+    level: z.enum(["", "beginner", "intermediate", "advanced"]).describe("The level of who it's for when they say (\"my friend is a beginner\"); empty to use their own level"),
     supersets: z.boolean().describe("true only when they said yes to supersets: moves get paired back to back"),
   }).nullable().describe("Only when they want a workout built (also inside a plan for someone else)"),
   meals: z.object({

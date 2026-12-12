@@ -6,7 +6,7 @@ import { blankEntry } from "@/lib/journal";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { FoldAll, FoldChevron, useFolds } from "@/components/Fold";
+import { FoldChevron, useFolds } from "@/components/Fold";
 import { countSkipped, skippedSummary } from "@/lib/workouts";
 import { RepeatTimes } from "@/components/Icons";
 import { BackButton, Screen } from "@/components/Chrome";
@@ -384,14 +384,21 @@ function WorkoutView({ d }: { d: Data }) {
         </div>
       )}
       {!editing && <FeelCheck d={d} w={w} />}
+      {/* One clean row (owner, Dec 12): Switch and Share; the rest (open all, delete) sits behind ⋯. */}
       {!editing && !(w.status === "in_progress" || w.status === "paused") && (
-        <div className="row wrap" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 8, position: "relative" }}>
           {w.status === "planned" && <button className="btn small" onClick={() => setSwitching(true)}>⇄ Switch</button>}
           {w.status === "planned" && <button className="btn small" onClick={async () => setShared(await shareLink(w.name, shareUrl(workoutPayload(w, d.profile?.firstName))))}>↗ Share</button>}
-          <span className="grow" />
-          <FoldAll folds={folds} keys={[...(w.extras.some((x) => x.where === "warmup") ? ["warmup"] : []), ...w.blocks.map((b) => b.uid), ...(w.extras.some((x) => x.where === "after") ? ["after"] : [])]} />
           {w.status === "incomplete" && <button className="btn small primary" onClick={resume}>Pick it back up</button>}
-          <button className="btn small ghost" style={{ color: "var(--danger-text)" }} onClick={() => { setMore(false); setConfirm("delete"); }}>Delete…</button>
+          <span className="grow" />
+          <button className="icon-btn sm" aria-label="More" aria-expanded={more} onClick={() => setMore(!more)}>⋯</button>
+          {more && (
+            <div className="pop-menu" role="menu">
+              {(() => { const keys = [...(w.extras.some((x) => x.where === "warmup") ? ["warmup"] : []), ...w.blocks.map((b) => b.uid), ...(w.extras.some((x) => x.where === "after") ? ["after"] : [])]; const allOpen = keys.every((k) => folds.isOpen(k));
+                return <button role="menuitem" onClick={() => { folds.setAll(keys, !allOpen); setMore(false); }}>{allOpen ? "Close every section" : "Open every section"}</button>; })()}
+              <button role="menuitem" className="danger" onClick={() => { setMore(false); setConfirm("delete"); }}>Delete…</button>
+            </div>
+          )}
         </div>
       )}
       {confirm === "delete" && (
