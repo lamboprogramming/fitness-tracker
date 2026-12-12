@@ -63,7 +63,7 @@ function HomeBody({ d }: { d: Data }) {
   // switched everything off.
   const hasPlan = d.programs.some((r) => r.status === "active");
   const bare = !cards.some((k) => ["week", "today", "fuel", "meals", "program", "weight", "runs", "journal", "records", "saved", "learn"].includes(k));
-  const show = (k: string) => (k === "goals" || k === "try" ? !hasPlan && (cards.includes(k) || bare) : cards.includes(k));
+  const show = (k: string) => (k === "goals" ? !hasPlan && (cards.includes(k) || bare) : cards.includes(k));
   return (
     <>
       <AppHeader d={d} />

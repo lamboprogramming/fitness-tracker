@@ -37,6 +37,7 @@ export type SetEntry = {
   target: number; // reps, or seconds for a timed set
   weight: string; // "" = body
   skipped?: boolean; // passed on today, kept so you can see it later (owner, Dec 10)
+  rest?: number; // seconds of rest after this set, when it differs from the move's (Gid: "1 min, then 2 min")
 };
 
 export type WorkoutExercise = {
@@ -246,6 +247,7 @@ export type Data = {
   media?: Record<string, MediaMeta>; // photos, videos and files (Dec 9); the files themselves stay on this device (IndexedDB)
   filters?: Record<string, { sel: Record<string, string[]>; sort: string }>; // each list page's last Filter & sort (owner, Dec 9)
   sharedSeen?: string[]; // shared blocks from friends already put on this calendar (Train together)
+  gid?: { workouts: number; plans: number; changes: number; logs: number; since: number }; // what Gid has done for you (shown on You)
   mealPlan?: MealPlan; // the week's meal plan the assistant made (shown on Home, Dec 12)
   track?: "new" | "some" | "exp" | "athlete"; // Where you're starting (Workouts, Dec 12): brand new / some experience / I got this ("athlete" = old "exp")
   homeCards?: string[]; // Home cards switched on (Edit Home, Dec 12); unset = the defaults in components/HomeEdit

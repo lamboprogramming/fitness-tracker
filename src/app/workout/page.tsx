@@ -6,13 +6,13 @@ import { PickField } from "@/components/FilterSheet";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Screen } from "@/components/Chrome";
-import { CalendarIcon, ChevronRight, SearchIcon } from "@/components/Icons";
+import { CalendarIcon, SearchIcon } from "@/components/Icons";
 import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { QueueTray } from "@/components/QueueTray";
 import { PartShelfRow, ShelfFor } from "@/components/Shelf";
-import { openAssistant } from "@/components/Assistant";
+import { GidAskRow } from "@/components/GidCoach";
 import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
@@ -58,7 +58,6 @@ function Body({ d }: { d: Data }) {
 
   const first = (params.get("tab") as Tile | null) ?? (planned.length || upcoming.length ? "scheduled" : completed.length ? "completed" : "scheduled");
   const [tile, setTile] = useState<Tile | null>(params.get("tab") ? first : null);
-  const [, setShowAll] = useState(false);
   const [sort, setSort] = useState<Sort>("recent");
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"ex" | "w">("ex");
@@ -113,7 +112,6 @@ function Body({ d }: { d: Data }) {
   };
 
   const sent = d.sentPlans ?? [];
-  const filters: [Filter, string, number][] = [["all", "All", 0], ["plan", "My Plan", 0], ["mine", "Made by me", 0], ["sent", "Sent & Shared", sent.length]];
   const planRows = tile === "scheduled" ? rows : [];
   return (
     <>
@@ -143,15 +141,9 @@ function Body({ d }: { d: Data }) {
         </div>
       )}
 
-      {!text && (
-        <div className="filter-strip" role="tablist" aria-label="Show">
-          {filters.map(([k, label, n]) => (
-            <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? "on" : ""} onClick={() => { setFilter(k); setTile(k === "plan" ? "scheduled" : k === "saved" ? "saved" : k === "mine" ? "mine" : null); setShowAll(true); }}>
-              {label}{n > 0 && <i className="num">{n}</i>}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* The All / My Plan / Made by me / Sent row was cut (owner, Dec 12): your plan is on Home and You, your own and
+          sent workouts live in Saved. Those lists still open here from Saved, with a way back. */}
+      {!text && filter !== "all" && <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => { setFilter("all"); setTile(null); router.replace("/workout"); }}>‹ All workouts</button>}
       {shared && <span className="small accent" role="status">{shared}</span>}
 
       {active.map((w) => (
@@ -170,11 +162,7 @@ function Body({ d }: { d: Data }) {
           <LevelChips d={d} />
           <ShelfFor k="level" d={d} fit={fit} limit={9} />
         </>}
-        <button className="card gid-ask-row" onClick={() => openAssistant()}>
-          <span className="gid-av" aria-hidden>✦</span>
-          <span className="grow"><b>Want something else?</b><span className="small muted">Tell Gid what you want and he&apos;ll build it.</span></span>
-          <ChevronRight />
-        </button>
+        <GidAskRow />
         <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
         <PartShelfRow d={d} />
       </>}

@@ -1,11 +1,11 @@
 // The GIDDIT Trainer (Dec 12): long plans land on the calendar on the right weekdays, and mid-workout changes
 // never touch finished sets. Run with npm test (added to logic checks).
-import { placeFor, applyEdits, programWeeks, startProgram, MAX_WEEKS, type AiProgram } from "../src/lib/assistant";
+import { placeFor, applyEdits, buildChatPlan, planWorkout, whereAmI, programWeeks, startProgram, MAX_WEEKS, type AiProgram } from "../src/lib/assistant";
 import { getData, update } from "../src/lib/store";
 import { COMMON, macroCheck, maintenance } from "../src/lib/nutrition";
 import { libWorkout } from "../src/lib/library";
 import { longBuild, partnerFor, shortBuild } from "../src/lib/buildOn";
-import { dayFuel, gidToday } from "../src/lib/gid";
+import { comeback, dayFuel, gidToday } from "../src/lib/gid";
 
 let fails = 0, passes = 0;
 const ok = (cond: boolean, msg: string) => { if (cond) passes++; else { fails++; console.log("FAIL", msg); } };
@@ -99,6 +99,25 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   const g = gidToday(getData(), "2031-03-03", 12);
   ok(g.tips.some((t) => t.k === "water") && g.tips.some((t) => t.k === "kcal"), "Gid nudges water and calories");
   ok(g.week.length === 4 && g.say.length > 10, "Gid looks 3 days ahead and says something");
+}
+
+// Supersets and "where you asked from" (Dec 12).
+{
+  const p = buildChatPlan(getData(), { name: "Arms", parts: ["Arms"], minutes: 30, goal: "muscle", supersets: true });
+  const w = planWorkout(getData(), p, "planned");
+  const ex = w.blocks.flatMap((b) => b.exercises);
+  ok(ex.length >= 2 && ex[0].superset === "A" && ex[1].superset === "A" && ex[0].rest === 0, "supersets pair moves A, A");
+  ok(whereAmI({ pathname: "/workout/browse", search: "?part=Arms" }) === "Arms section", "Gid knows you're in Arms");
+  ok(whereAmI({ pathname: "/food", search: "" }) === "Nutrition", "Gid knows you're in Nutrition");
+}
+
+// Comeback after a break (Dec 12).
+{
+  const far = "2033-06-01";
+  const c = comeback(getData(), far);
+  const anyDone = Object.values(getData().workouts).some((w) => w.status === "completed");
+  ok(!anyDone || (!!c && c.days >= 14 && /months|weeks/.test(c.gap)), "Gid notices a long break");
+  ok(!anyDone || gidToday(getData(), far, 9).tips.some((t) => t.k === "back"), "offers a comeback plan");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

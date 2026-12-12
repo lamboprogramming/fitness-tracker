@@ -10,7 +10,7 @@ import { targets } from "./nutrition";
 import { totals } from "./food";
 
 export type GidDay = { date: string; offset: number; name: string | null; parts: string[]; kcal: number; protein: number };
-export type GidTip = { k: "water" | "food" | "meal" | "kcal" | "stretch" | "rest"; text: string; sub?: string; done?: boolean; mealIdx?: number };
+export type GidTip = { k: "water" | "food" | "meal" | "kcal" | "stretch" | "rest" | "back"; text: string; sub?: string; done?: boolean; mealIdx?: number };
 
 const partsOf = (blocks: Workout["blocks"]) => [...new Set(blocks.map((b) => b.part))];
 const BIG = ["Legs", "Glutes", "Full body"];
@@ -45,6 +45,23 @@ export function gidWeek(d: Data, today = todayKey()): GidDay[] {
 
 export const whenWord = (n: number) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`);
 
+/** Coming back after a break (owner, Dec 12: "last time you worked out it was here, your food was here, your numbers
+ *  were this. Want to get back to that?"). Null when the last workout was under 2 weeks ago, or there's none. */
+export function comeback(d: Data, today = todayKey()) {
+  const done = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date <= today).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const last = done[0];
+  if (!last) return null;
+  const days = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${last.date}T12:00:00`).getTime()) / 864e5);
+  if (days < 14) return null;
+  // Best set of the last session, and what you were eating that week (logged days only).
+  let top: { name: string; lb: number } | null = null;
+  for (const b of last.blocks) for (const e of b.exercises) for (const st of e.sets) { const lb = Number(st.weight) || 0; if (st.done && lb > (top?.lb ?? 0)) top = { name: e.name, lb }; }
+  const wk = Object.values(d.journal).filter((j) => j.date <= last.date && j.date > addDays(last.date, -7) && j.meals.length);
+  const kcal = wk.length ? Math.round(wk.reduce((t, j) => t + totals(j.meals).kcal, 0) / wk.length / 10) * 10 : 0;
+  const gap = days >= 60 ? `${Math.round(days / 30)} months` : `${Math.round(days / 7)} weeks`;
+  return { days, gap, last: { date: last.date, name: last.name || "Workout" }, top, kcal };
+}
+
 /** Gid's headline and to-dos for today. hour lets tests pin the time of day. */
 export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours()) {
   const week = gidWeek(d, today);
@@ -59,12 +76,17 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
   const what = w ? (w.name && w.name !== "Workout" ? w.name : w.parts.slice(0, 2).join(" + ") || "Workout") : null;
 
   let say: string;
-  if (w?.done) say = `${hi}nice work on ${w.name}. Refuel now: get some protein in and finish your water.`;
+  const back = comeback(d, today);
+  if (back && !w?.done) {
+    const when = new Date(`${back.last.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    say = `${first ? `Welcome back, ${first}` : "Welcome back"}. It's been ${back.gap}. Last time was ${back.last.name} on ${when}${back.top ? `, ${back.top.name} at ${back.top.lb} lb` : ""}${back.kcal ? `, eating about ${back.kcal.toLocaleString()} cal a day` : ""}. Want to get back there and past it, or new goals?`;
+  } else if (w?.done) say = `${hi}nice work on ${w.name}. Refuel now: get some protein in and finish your water.`;
   else if (w) say = `${hi}${what} today. Get some water in before you start, and eat something about an hour before.`;
   else if (next) say = `${hi}rest day today. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so eat well and stretch.`;
   else say = `${hi}nothing on today. Want me to put a workout on your week? Just ask.`;
 
   const tips: GidTip[] = [];
+  if (back && !w?.done) tips.push({ k: "back", text: "Build my comeback plan", sub: "Eases you back in, then past where you were" });
   tips.push({ k: "water", text: water >= waterGoal ? "Water done for today" : water ? `Keep drinking: ${water} of ${waterGoal} oz` : w && !w.done ? "Drink 16 oz before you train" : "Log your water", done: water >= waterGoal });
   const plan = d.mealPlan?.meals ?? [];
   const logged = (items: string) => !!e?.meals.some((m) => m.text === items);

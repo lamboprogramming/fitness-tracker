@@ -2076,3 +2076,13 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .gid-ask-row { display: flex; flex-direction: row; align-items: center; width: 100%; gap: 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .gid-ask-row b { display: block; }
 .build-self { align-self: center; margin-top: -6px; }
+.saved-link { padding: 12px 4px; border-bottom: 1px solid var(--divider); color: inherit; } .saved-link:last-child { border-bottom: 0; }
+.ai-undo { align-self: flex-start; margin: 0 16px 6px; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--line, rgba(127,127,127,.3)); background: var(--card, #fff); font: inherit; font-size: 13px; font-weight: 700; color: inherit; cursor: pointer; }
+.gid-done { display: flex; flex-direction: column; gap: 10px; text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+.gid-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.gid-stat { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 4px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.08)); }
+.gid-stat b { font-size: 20px; }
+.gid-stat small { font-size: 11px; color: var(--muted); line-height: 1.2; }
+.ai-sugs { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 14px; }
+.ai-sug { padding: 11px 14px; border-radius: 18px; border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--card, #fff); font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
+.li-art .cat-word { font-size: 12px; letter-spacing: .02em; }

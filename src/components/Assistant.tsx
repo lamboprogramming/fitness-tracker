@@ -8,12 +8,12 @@ import { QuickLog } from "./food/QuickLog";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  PLACES, applyEdits, ask, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
+  PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
 import { encodeLink } from "@/lib/share";
-import { uid, update } from "@/lib/store";
+import { getData, onChange, uid, update } from "@/lib/store";
 import type { Data, SentPlan } from "@/lib/types";
 import { getRecognition, type Recognition } from "./MicButton";
 import { XIcon } from "./Icons";
@@ -85,6 +85,18 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
 // Kept for the session, so closing and reopening the drawer doesn't lose the conversation.
 let session: ChatMsg[] = [];
 
+// Undo anything Gid did (owner, Dec 12: "you didn't mean to say that? All right, let's do this"). A copy of your data
+// is kept before each change Gid makes or you tap in the chat; Undo puts it back. Last 5, this session only.
+const undoStack: string[] = [];
+let undoListeners: (() => void)[] = [];
+const ping = () => undoListeners.forEach((l) => l());
+export function gidSnap() { undoStack.push(JSON.stringify(getData())); if (undoStack.length > 5) undoStack.shift(); ping(); }
+export function gidUndo(): boolean { const s = undoStack.pop(); if (!s) return false; update(() => JSON.parse(s)); ping(); return true; }
+type GidKind = "workouts" | "plans" | "changes" | "logs";
+export function gidCount(k: GidKind) {
+  update((x) => { const g = (x.gid ??= { workouts: 0, plans: 0, changes: 0, logs: 0, since: Date.now() }); g[k]++; });
+}
+
 function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: Data; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean; auto?: string | null; onAuto?: () => void }) {
   const [plus, setPlus] = useState(false);
   const router = useRouter();
@@ -101,6 +113,24 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ""; rec.current?.stop(); };
   }, [onClose]);
 
+  // A tap on a card (Start now, Save, Put it on my calendar, Log it): copy the data first so it can be undone, and count
+  // what Gid helped with once the tap changes something.
+  const armed = useRef<{ snap: string; kind: GidKind | null } | null>(null);
+  const armTap = (m: ChatMsg) => { armed.current = { snap: JSON.stringify(getData()), kind: m.plan ? "workouts" : m.program ? "plans" : m.log || m.meals ? "logs" : null }; setTimeout(() => { armed.current = null; }, 1500); };
+  const [canUndo, setCanUndo] = useState(undoStack.length > 0);
+  useEffect(() => {
+    const l = () => setCanUndo(undoStack.length > 0);
+    undoListeners.push(l);
+    const off = onChange(() => {
+      const a = armed.current;
+      if (!a) return;
+      armed.current = null;
+      undoStack.push(a.snap); if (undoStack.length > 5) undoStack.shift(); ping();
+      if (a.kind) setTimeout(() => gidCount(a.kind!), 0);
+    });
+    return () => { undoListeners = undoListeners.filter((x) => x !== l); off(); };
+  }, []);
+
   const patch = (id: string, fn: (m: ChatMsg) => ChatMsg) => setMsgs((ms) => ms.map((m) => (m.id === id ? fn(m) : m)));
 
   const send = async (text = draft) => {
@@ -114,6 +144,11 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     const a = await ask(d, next);
     setBusy(false);
     const reply: ChatMsg = { id: uid(), role: "assistant", text: a.reply };
+    if (a.undo && gidUndo()) reply.changed = ["Undone: put back how it was"];
+    if (a.settings) {
+      const st = a.settings;
+      if (st.level || st.waterGoalOz > 0 || st.kcal > 0 || st.protein > 0) { gidSnap(); reply.changed = [...(reply.changed ?? []), ...applySettings(st)]; gidCount("changes"); }
+    }
     if (a.workout) reply.plan = buildChatPlan(d, a.workout);
     if (a.meals && a.meals.meals.length) reply.meals = a.meals;
     if (a.log && (a.log.meals.length || a.log.waterOz || a.log.weightLb || a.log.note)) reply.log = a.log;
@@ -121,7 +156,8 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     if (a.go && PLACES[a.go]) reply.go = a.go;
     if (a.program && a.program.phases.length) reply.program = a.program;
     const live = liveOf(d);
-    if (a.edits && a.edits.length && live) reply.edits = { list: a.edits, workoutId: live.id };
+    // Live changes happen straight away (owner, Dec 12: "it should be done"); Undo takes them back.
+    if (a.edits && a.edits.length && live) { gidSnap(); reply.edits = { list: a.edits, workoutId: live.id, done: applyEdits(getData(), live.id, a.edits) }; gidCount("changes"); }
     setMsgs((ms) => [...ms, reply]);
   };  useEffect(() => { if (auto) { onAuto?.(); void send(auto); } }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -163,16 +199,19 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
             <div className="ai-hello">
               <span className="ai-mark lg" aria-hidden><Sparkle size={26} /></span>
               <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, what are we working on?` : "What are we working on today?"}</b>
-              <span className="small muted">Workouts, plans, food, or anything in the app. Type it or tap the mic.</span>
+              <span className="small muted">Workouts, plans, food, or anything in the app. Type it, tap the mic, or pick one.</span>
+              {/* Ready-made asks for this screen (owner, Dec 12: not everyone wants the mic). */}
+              <div className="ai-sugs">{suggestFor(d).map((t) => <button key={t} className="ai-sug" onClick={() => void send(t)}>{t}</button>)}</div>
             </div>
           )}
           {msgs.map((m) => (
-            <div key={m.id} className={`ai-msg ${m.role}`}>
+            <div key={m.id} className={`ai-msg ${m.role}`} onClickCapture={(ev) => { if ((ev.target as HTMLElement).closest("button")) armTap(m); }}>
               {m.text && <div className={`ai-bubble ${m.role === "user" ? "me" : "bot"}`}>{m.text}</div>}
               {m.plan && <PlanCard d={d} p={m.plan} onChange={(p) => patch(m.id, (x) => ({ ...x, plan: p }))} onClose={onClose} />}
               {m.meals && <MealsCard m={m.meals} />}
               {m.log && <LogCard msg={m} onSave={() => { saveLog({ ...m.log!, meals: [] }); patch(m.id, (x) => ({ ...x, log: { ...x.log!, saved: true } })); }} />}
               {m.program && <ProgramCard d={d} p={m.program} startedId={m.program.startedId} onStarted={(id) => patch(m.id, (x) => ({ ...x, program: { ...x.program!, startedId: id } }))} onDone={onClose} />}
+              {m.changed && <div className="ai-card"><b>Done ✓</b><ul className="ai-caps">{m.changed.map((t) => <li key={t}>{t}</li>)}</ul></div>}
               {m.edits && <EditsCard d={d} e={m.edits} onDone={(done) => patch(m.id, (x) => ({ ...x, edits: { ...x.edits!, done } }))} />}
               {m.go && PLACES[m.go] && <button className="btn small primary ai-go" onClick={() => { onClose(); router.push(PLACES[m.go!].href); }}>Open {PLACES[m.go].name} ›</button>}
               {m.person && <PersonCard msg={m} d={d} onSaved={(id) => patch(m.id, (x) => ({ ...x, sharedId: id }))} />}
@@ -186,6 +225,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
             {liveOf(d) ? <LiveChips onSend={(t) => { setPlus(false); void send(t); }} /> : <QuickPick onSend={(t) => { setPlus(false); void send(t); }} />}
           </div>
         )}
+        {canUndo && <button className="ai-undo" onClick={() => { if (gidUndo()) setMsgs((ms) => [...ms, { id: uid(), role: "assistant", text: "Done, I put it back how it was. What would you like instead?" }]); }}>↺ Undo last change</button>}
         <form className="ai-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <textarea className="ai-field" rows={1} placeholder="Ask Gid" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask Gid"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} autoFocus />
@@ -206,6 +246,20 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
       </section>
     </div>
   );
+}
+
+/** 3 asks that fit the screen you opened Gid from. */
+export function suggestFor(d: Data, where = whereAmI()): string[] {
+  if (liveOf(d)) return ["Set my rest to 90 seconds", "Swap this move", "Add 5 lb to my next sets"];
+  const part = /^(.+) section$/.exec(where)?.[1];
+  if (part) return [`Build me a ${part.toLowerCase()} workout`, `${part} plus another body part`, `${part} with supersets`];
+  if (where.startsWith("workout page")) return ["Make this one shorter", "Make it easier for me", "Put this on my week"];
+  if (where === "Workouts") return ["Build a workout by body part", "Build a workout by type (HIIT, yoga, strength…)", "Plan my whole week"];
+  if (where === "Nutrition") return ["Log a meal", "Plan my meals for the week", "How much should I eat?"];
+  if (where === "You") return ["How am I doing?", "Change my goals", "Plan my next month"];
+  if (where === "Train" || where === "Running") return ["Pick a workout for right now", "Plan a run for me", "Something quick, 20 minutes"];
+  if (where === "Saved") return ["Plan my week with my saved workouts", "Mix my saved moves into a workout", "Build a meal plan"];
+  return ["What should I do today?", "Build me a plan", "Log my water"];
 }
 
 /** Pick for me, folded in (owner, Dec 12): two taps (what and how long) and Gid builds it; no typing needed.

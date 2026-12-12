@@ -14,12 +14,13 @@ import { autoCount, totals } from "./food";
 import { addDays, todayKey } from "./dates";
 import { nextMonday } from "./programs";
 import { runsOf } from "./run";
-import { gidWeek, waterOzOf, whenWord } from "./gid";
+import { comeback, gidWeek, waterOzOf, whenWord } from "./gid";
 import { swapOptions } from "./swap";
+import { allExercises } from "./workouts";
 import { defaultFit, inCategory, libWorkout, toWorkout, type CategoryKey } from "./library";
 import { BODY_PARTS, type BodyPart, type ProgramRun, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
 
-export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal };
+export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal; supersets?: boolean };
 export type AiMeal = { label: string; items: string; kcal: number; protein: number };
 export type AiMeals = { days: number; meals: AiMeal[]; shopping: { aisle: string; items: string[] }[] };
 export type AiLog = { meals: { text: string; kcal: number; protein: number; cat: MealCategory }[]; waterOz: number; weightLb: number; note: string };
@@ -30,7 +31,9 @@ export type DayStyle = "lift" | Exclude<CategoryKey, "strength" | "gym">;
 export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: BodyPart[]; minutes: number; lib?: string; lv?: 0 | 1 | 2 };
 export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
 export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
-export type AiEdit = { action: "swap" | "remove" | "add" | "sets"; move: string; part: BodyPart; sets: number; reps: number; weight: string };
+export type AiEdit = { action: "swap" | "replace" | "remove" | "add" | "sets" | "timer" | "warmup"; move: string; part: BodyPart; sets: number; reps: number; weight: string;
+  to?: string; weights?: string[]; rest?: number; rests?: number[]; seconds?: number; warmup?: { name: string; details: string }[] };
+export type AiSettings = { level: "" | "beginner" | "intermediate" | "advanced"; waterGoalOz: number; kcal: number; protein: number };
 /** Places Gid can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
 export const PLACES: Record<string, { name: string; href: string; words: RegExp }> = {
   home: { name: "Home", href: "/", words: /\bhome\b/ },
@@ -67,10 +70,10 @@ export function placeFor(text: string): PlaceKey | null {
   return order.find((k) => hit.includes(k)) ?? null;
 }
 
-export type AiAnswer = { reply: string; go?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null };
+export type AiAnswer = { reply: string; go?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
 
 /** A built workout in the chat: the moves, editable in place. */
-export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number };
+export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean };
 
 export type ChatMsg = {
   id: string;
@@ -82,6 +85,7 @@ export type ChatMsg = {
   person?: AiPerson;
   program?: AiProgram & { startedId?: string };
   edits?: { list: AiEdit[]; workoutId: string; done?: string[] };
+  changed?: string[]; // settings Gid changed, or "Undone"
   go?: string; // a place in the app (PLACES) Git offers to open
   sharedId?: string; // a plan for someone else, saved under Workouts → Sent & Shared
 };
@@ -103,7 +107,7 @@ export function buildChatPlan(d: Data, w: AiWorkout, seed = Math.floor(Math.rand
   const a = answers(d, w.goal);
   const parts = w.parts.length ? w.parts : (["Full body"] as BodyPart[]);
   const n = countFor(w.minutes || 45, w.goal, a.level);
-  return { name: w.name || dayName(parts), parts, goal: w.goal, items: pickItems(parts, Math.max(n, parts.length), { ...a, parts }, seed), seed };
+  return { name: w.name || dayName(parts), parts, goal: w.goal, items: pickItems(parts, Math.max(n, parts.length), { ...a, parts }, seed), seed, supersets: !!w.supersets };
 }
 
 /** Swap [part]: another move for the same muscle (same body part and focus), cycling through them in place. */
@@ -140,7 +144,18 @@ export const removeMove = (p: ChatPlan, i: number): ChatPlan => ({ ...p, items: 
 export function planWorkout(d: Data, p: ChatPlan, status: Workout["status"], date = todayKey()): Workout {
   const w = toWorkoutFromPlan({ date, parts: p.parts, items: p.items }, answers(d, p.goal), status);
   w.name = p.name;
+  if (p.supersets) pairUp(w);
   return w;
+}
+
+/** Supersets (owner, Dec 12): pair moves back to back, A, B, C… Each pair shares a letter; the first move's rest drops to 0
+ *  so you go straight into its partner. An odd one out stays on its own. */
+export function pairUp(w: Workout) {
+  const all = w.blocks.flatMap((b) => b.exercises);
+  for (let i = 0; i + 1 < all.length; i += 2) {
+    const L = String.fromCharCode(65 + i / 2);
+    all[i].superset = L; all[i + 1].superset = L; all[i].rest = 0;
+  }
 }
 
 export function planRoutine(d: Data, p: ChatPlan): Routine {
@@ -228,6 +243,17 @@ export function lastWeights(d: Data): string[] {
   return [...out.values()].slice(0, 12);
 }
 
+/** Where you asked from (owner, Dec 12): in the Arms section, Gid builds around arms but offers to add more. */
+export function whereAmI(loc: { pathname: string; search: string } | null = typeof window === "undefined" ? null : window.location): string {
+  if (!loc) return "";
+  const q = new URLSearchParams(loc.search);
+  if (q.get("part")) return `${q.get("part")} section`;
+  const m = /^\/workout\/browse\/([^/?]+)/.exec(loc.pathname);
+  if (m) { const w = libWorkout(decodeURIComponent(m[1])); return w ? `workout page: ${w.name} (${w.cat})` : "a workout page"; }
+  const names: [RegExp, string][] = [[/^\/$/, "Home"], [/^\/workout\/?$/, "Workouts"], [/^\/train/, "Train"], [/^\/food/, "Nutrition"], [/^\/progress/, "You"], [/^\/saved/, "Saved"], [/^\/run/, "Running"], [/^\/workout\/[^/]+$/, "their workout"]];
+  return names.find(([r]) => r.test(loc.pathname))?.[1] ?? loc.pathname;
+}
+
 export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   const today = todayKey();
   const e = d.journal[today];
@@ -246,6 +272,8 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     waterOzToday: waterOzOf(d, todayKey()),
     lifts: lastWeights(d),
     activePlan: d.programs.find((r) => r.status === "active")?.name ?? null,
+    screen: whereAmI(),
+    comeback: comeback(d),
   };
   const res = await api<Partial<AiAnswer> & { message?: string }>("/api/assistant", {
     context, messages: history.slice(-12).map((m) => ({ role: m.role, text: m.text })),
@@ -256,7 +284,19 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     if (res.error === "signin" || res.error === "setup" || res.error?.startsWith("Couldn't reach")) return local;
     return { ...local, reply: local.workout || local.log ? local.reply : (res.message ?? local.reply) };
   }
-  return { reply: res.reply, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null };
+  return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null };
+}
+
+/** Settings Gid can change by asking (owner, Dec 12: "anything I would normally edit"). Returns what changed. */
+export function applySettings(st: AiSettings): string[] {
+  const out: string[] = [];
+  update((x) => {
+    if (st.level) { const lv = ["beginner", "intermediate", "advanced"].indexOf(st.level) as 0 | 1 | 2; if (x.profile) x.profile.level = lv; x.track = (["new", "some", "exp"] as const)[lv]; out.push(`Level: ${st.level}`); }
+    if (st.waterGoalOz > 0) { x.waterGoal = Math.round(st.waterGoalOz); out.push(`Water goal: ${Math.round(st.waterGoalOz)} oz`); }
+    if (st.kcal > 0) { x.foodGoal = { ...(x.foodGoal ?? {}), kcal: Math.round(st.kcal) }; out.push(`Calorie goal: ${Math.round(st.kcal).toLocaleString()}`); }
+    if (st.protein > 0) { x.foodGoal = { ...(x.foodGoal ?? {}), protein: Math.round(st.protein) }; out.push(`Protein goal: ${Math.round(st.protein)} g`); }
+  });
+  return out;
 }
 
 // ---------- The workout in progress (changes on the fly) ----------
@@ -266,16 +306,22 @@ export function liveOf(d: Data): Workout | null {
 }
 const workoutBrief = (w: Workout) => ({
   name: w.name,
-  moves: w.blocks.flatMap((b) => b.exercises.map((e) => ({ name: e.name, part: b.part, sets: e.sets.length, done: e.sets.filter((s) => s.done).length, reps: e.sets[0]?.target ?? 0, weight: e.sets[0]?.weight || "body", timed: e.kind === "timed" }))),
+  moves: w.blocks.flatMap((b) => b.exercises.map((e) => ({ name: e.name, part: b.part, sets: e.sets.length, done: e.sets.filter((s) => s.done).length, reps: e.sets[0]?.target ?? 0, weights: e.sets.map((s) => s.weight || "body"), rest: e.rest, timed: e.kind === "timed", superset: e.superset ?? "" }))),
+  warmup: w.extras.filter((x) => x.where === "warmup").map((x) => `${x.name}${x.details ? ` (${x.details})` : ""}`),
 });
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /** A plain line for each change, e.g. "Swap Bench Press", shown before they tap Make the changes. */
 export function editLine(e: AiEdit): string {
-  if (e.action === "add") return `Add a ${e.part.toLowerCase()} move`;
+  if (e.action === "add") return e.to ? `Add ${e.to}` : `Add a ${e.part.toLowerCase()} move`;
   if (e.action === "remove") return `Remove ${e.move}`;
   if (e.action === "swap") return `Swap ${e.move} for another ${e.part.toLowerCase()} move`;
-  const bits = [e.sets ? `${e.sets} sets` : "", e.reps ? `${e.reps} reps` : "", e.weight ? (/^body/i.test(e.weight) ? "bodyweight" : `${e.weight} lb`) : ""].filter(Boolean);
+  if (e.action === "replace") return `Swap ${e.move} for ${e.to}`;
+  if (e.action === "timer") return e.seconds ? `Rest timer: ${e.seconds >= 60 && e.seconds % 60 === 0 ? `${e.seconds / 60} min` : `${e.seconds} sec`}` : "Stop the timer";
+  if (e.action === "warmup") return `Warm-up: ${(e.warmup ?? []).map((x) => x.name).join(", ") || "none"}`;
+  const sec = (n: number) => (n >= 60 && n % 60 === 0 ? `${n / 60} min` : `${n} sec`);
+  const bits = [e.sets ? `${e.sets} sets` : "", e.reps ? `${e.reps} reps` : "", e.weight ? (/^body/i.test(e.weight) ? "bodyweight" : `${e.weight} lb`) : "",
+    e.weights?.length ? `${e.weights.map((w) => (/^body/i.test(w) ? "BW" : w)).join(" / ")} lb` : "", e.rest ? `rest ${sec(e.rest)}` : "", e.rests?.length ? `rest ${e.rests.map(sec).join(", then ")}` : ""].filter(Boolean);
   return `${e.move}: ${bits.join(", ") || "no change"}`;
 }
 
@@ -293,7 +339,37 @@ export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
       }
       return null;
     };
+    const byName = (name: string) => { const n = norm(name); const all = allExercises(d); return all.find((x) => norm(x.name) === n) ?? all.find((x) => norm(x.name).includes(n) || n.includes(norm(x.name))); };
     for (const ed of edits) {
+      if (ed.action === "timer") {
+        try {
+          const t = ed.seconds ? { mode: "down", label: "Rest", running: true, ref: Date.now() + ed.seconds * 1000, stored: 0 } : null;
+          if (t) localStorage.setItem(`giddit:timer:${wid}`, JSON.stringify(t)); else localStorage.removeItem(`giddit:timer:${wid}`);
+          window.dispatchEvent(new CustomEvent("giddit:timer", { detail: wid }));
+        } catch { /* no storage */ }
+        done.push(editLine(ed));
+        continue;
+      }
+      if (ed.action === "warmup") {
+        const keep = w.extras.filter((x) => x.where !== "warmup" || x.done);
+        w.extras = [...(ed.warmup ?? []).map((m) => ({ uid: uid(), name: m.name, details: m.details, where: "warmup" as const, done: false })), ...keep];
+        delete w.noWarmup;
+        done.push(editLine(ed));
+        continue;
+      }
+      if (ed.action === "add" && ed.to) {
+        const x0 = byName(ed.to);
+        if (x0) {
+          const ref = w.blocks.flatMap((b) => b.exercises)[0];
+          const n = ed.sets || ref?.sets.length || 3;
+          const ex = { uid: uid(), exerciseId: x0.id, name: x0.name, equipment: x0.equipment, kind: (ref?.kind ?? "reps") as "reps" | "timed", rest: ref?.rest ?? 90, sets: Array.from({ length: n }, () => ({ done: false, target: ed.reps || ref?.sets[0]?.target || 10, weight: "" })) };
+          const part = (x0.body_part as BodyPart) ?? ed.part;
+          const b = w.blocks.find((k) => k.part === part) ?? (w.blocks.push({ uid: uid(), part, exercises: [] }), w.blocks[w.blocks.length - 1]);
+          b.exercises.push(ex);
+          done.push(`Added ${x0.name}`);
+          continue;
+        }
+      }
       if (ed.action === "add") {
         const plan = buildChatPlan(d, { name: "", parts: [ed.part], minutes: 15, goal: "muscle" });
         const inW = w.blocks.flatMap((b) => b.exercises.map((e) => e.exerciseId));
@@ -313,7 +389,14 @@ export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
         if (e.sets.some((s) => s.done)) b.exercises[i] = { ...e, sets: e.sets.filter((s) => s.done) };
         else b.exercises.splice(i, 1);
         done.push(`Removed ${e.name}`);
-      } else if (ed.action === "swap") {
+      } else if (ed.action === "replace" && ed.to && byName(ed.to)) {
+        const x0 = byName(ed.to)!;
+        const left = e.sets.filter((s) => !s.done);
+        const fresh = { ...e, uid: uid(), exerciseId: x0.id, name: x0.name, equipment: x0.equipment, perSide: undefined, sets: left.map((s) => ({ ...s, weight: x0.equipment === "Bodyweight" ? "" : s.weight })) };
+        if (left.length < e.sets.length) { b.exercises[i] = { ...e, sets: e.sets.filter((s) => s.done) }; b.exercises.splice(i + 1, 0, fresh); }
+        else b.exercises[i] = { ...fresh, uid: e.uid };
+        done.push(`Swapped ${e.name} for ${x0.name}`);
+      } else if (ed.action === "swap" || ed.action === "replace") {
         const inW = w.blocks.flatMap((k) => k.exercises.map((z) => z.exerciseId));
         const opt = swapOptions(d, e, "change", inW)[0];
         if (!opt) continue;
@@ -327,7 +410,14 @@ export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
         let sets = e.sets.map((s) => (s.done ? s : { ...s, target: ed.reps || s.target, weight: weight ?? s.weight }));
         if (ed.sets && ed.sets > sets.length) sets = [...sets, ...Array.from({ length: ed.sets - sets.length }, () => ({ ...sets[sets.length - 1], done: false, skipped: undefined }))];
         if (ed.sets && ed.sets < sets.length) { const keepDone = sets.filter((s) => s.done); sets = [...keepDone, ...sets.filter((s) => !s.done)].slice(0, Math.max(ed.sets, keepDone.length)); }
-        b.exercises[i] = { ...e, sets };
+        // Per-set weights and rest (owner, Dec 12: "15 for the first set, then up 5"; "1 minute, then 2 minutes").
+        let k = 0;
+        sets = sets.map((s) => {
+          if (s.done) return s;
+          const wt = ed.weights?.[k], rs = ed.rests?.[k]; k++;
+          return { ...s, ...(wt != null && wt !== "" ? { weight: /^body/i.test(wt) ? "" : wt.replace(/[^\d.]/g, "") } : {}), ...(rs ? { rest: rs } : {}) };
+        });
+        b.exercises[i] = { ...e, sets, ...(ed.rest ? { rest: ed.rest } : {}) };
         done.push(editLine(ed));
       }
     }

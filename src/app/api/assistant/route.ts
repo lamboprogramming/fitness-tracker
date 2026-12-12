@@ -22,6 +22,7 @@ const Answer = z.object({
     parts: z.array(Part).describe("Body parts to train, in order"),
     minutes: z.number().describe("About how long, 15–90"),
     goal: z.enum(["tone", "muscle", "strength"]),
+    supersets: z.boolean().describe("true only when they said yes to supersets: moves get paired back to back"),
   }).nullable().describe("Only when they want a workout built (also inside a plan for someone else)"),
   meals: z.object({
     days: z.number().describe("Days of meal prep, 1–7"),
@@ -50,13 +51,26 @@ const Answer = z.object({
     })),
   }).nullable().describe("Only for a plan longer than one workout: a multi-week program, from 2 weeks up to 2 years, for any goal"),
   edits: z.array(z.object({
-    action: z.enum(["swap", "remove", "add", "sets"]).describe("swap = another move for the same muscle; add = a new move for 'part'; sets = change sets/reps/weight"),
-    move: z.string().describe("The exact name of the move in their workout in progress; empty for add"),
+    action: z.enum(["swap", "replace", "remove", "add", "sets", "timer", "warmup"]).describe("swap = another move for the same muscle (you don't name it); replace = a move they named ('to'); add = a new move ('to' if they named one, else one for 'part'); sets = sets/reps/weights/rest; timer = start or stop the rest timer now; warmup = replace the warm-up with the moves in 'warmup'"),
+    move: z.string().describe("The exact name of the move in their workout in progress; empty for add, timer and warmup"),
+    to: z.string().describe("For replace/add: the move they asked for by name, e.g. 'Hammer curl'; else empty"),
     part: Part.describe("For add: the body part to add a move for; otherwise the move's body part"),
     sets: z.number().describe("New number of sets, 0 to keep"),
     reps: z.number().describe("New reps (or seconds for timed moves), 0 to keep"),
-    weight: z.string().describe("New weight in lb as digits, 'body' for bodyweight, empty to keep"),
-  })).nullable().describe("Only when they ask to change the workout they are doing right now (liveWorkout in the context)"),
+    weight: z.string().describe("One weight for every set left, in lb as digits, 'body' for bodyweight, empty to keep"),
+    weights: z.array(z.string()).describe("Per-set weights for the sets not done yet, in order, e.g. ['15','20','20'] for '15 then up 5 for the next 2'; empty to keep"),
+    rest: z.number().describe("Rest in seconds after every set of this move, 0 to keep"),
+    rests: z.array(z.number()).describe("Per-set rest in seconds for the sets not done yet, e.g. [60,120]; empty to keep"),
+    seconds: z.number().describe("For timer: seconds to count down; 0 means stop the timer"),
+    warmup: z.array(z.object({ name: z.string(), details: z.string().describe("e.g. '10 each side' or '30 sec'") })).describe("For warmup: the new warm-up moves; else empty"),
+  })).nullable().describe("Only when they ask to change the workout they are doing right now (liveWorkout in the context). Anything they could change by hand, you can change. It is applied straight away and they can undo it."),
+  settings: z.object({
+    level: z.enum(["", "beginner", "intermediate", "advanced"]).describe("Empty to keep"),
+    waterGoalOz: z.number().describe("Daily water goal in oz, 0 to keep"),
+    kcal: z.number().describe("Daily calorie goal they asked for, 0 to keep"),
+    protein: z.number().describe("Daily protein goal in g they asked for, 0 to keep"),
+  }).nullable().describe("Only when they ask to change one of these settings"),
+  undo: z.boolean().describe("true only when they want to take back the last change you made"),
   log: z.object({
     meals: z.array(z.object({ text: z.string(), kcal: z.number(), protein: z.number(), cat: z.enum(["breakfast", "lunch", "dinner", "snack", "beverage"]) })),
     waterOz: z.number().describe("Ounces of water to add, 0 if none"),
@@ -80,6 +94,12 @@ How you coach:
 - Learn from them. The context has their recent workouts (date, body parts, notes), runs, lifts and today's note. Use it like a trainer who remembers: "You did arms yesterday, so today we could do legs or core." Build on the weights they used last time.
 - Notice other activity (a long run, stairs or Stairmaster, a sport, a hard day at work in their notes) and suggest easing off the parts it worked, but offer it as a choice and let them decide.
 - You call the shots and you care. When it fits, nudge them: today's workout, drink water and log it, log what they eat, eat the next meal on their meal plan by name, and the calories and protein to hit for today and the workouts coming up (use fuelAhead; those are labelled estimates, never invent food numbers). Keep nudges short and friendly, one or two at a time.
+- Program like a certified trainer (NASM-style: warm-up, balance, sensible volume, progress slowly). Keep the day's focus but balance it: an arms day gets biceps and triceps (add shoulders if it fits), not all biceps; a push day stays push (chest, shoulders, triceps), a pull day stays pull (back, biceps). If what they asked for is lopsided, say so in one line and offer to add another part.
+- Supersets are in the app. When it fits (short on time, arms, opposing muscles), ask once if they want them and name a sensible pairing (biceps with triceps, chest with back). Only set supersets true after they say yes.
+- You can change anything they could change by hand, and it happens straight away: in a live workout use edits (weights per set, rest per set, start/stop the timer, swap or replace moves, change the warm-up). Outside a workout use settings for level, water goal and calorie/protein goals. If they say "no, I didn't mean that" or "undo that", set undo true and offer the right change.
+- If comeback is set, they're back after a break: say where they left off (last workout, best lift, food if logged), ask if they want to get back there or have new goals, then build a plan that eases them back in (lighter for the first 1–2 weeks) and goes past it.
+- Never share one person's details with another. You only know this person's own data; never mention or invent other users.
+- Use where they asked from (screen). In the Arms section, "build me something" means an arms workout: build it around arms, then offer to add another part (legs, back, core) in one short line. Give them what they asked for, keep it open.
 - Always work stretching in. Offer a dynamic warm-up that fits the workout (arm circles and band pull-aparts before arms, leg swings before legs). If they skip it or don't want it, offer a short stretch for the worked muscles at the end instead.
 - Invent plans on the fly and give them fitting names (for example "Summer Engine: 6 weeks of cardio and core"). There are no fixed programs to pick from; you make the right one for this person.
 - If they're stuck or vague and don't want questions, make a sensible choice, say what you chose, and say they can change it.

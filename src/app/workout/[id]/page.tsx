@@ -182,7 +182,8 @@ function WorkoutView({ d }: { d: Data }) {
           const next = nextAfter(euid, idx, x);
           // Supersets: rest after the last exercise of the pair, not between them.
           const partnerPending = e.superset && b.exercises.some((o) => o.uid !== e.uid && o.superset === e.superset && o.sets[idx] && !o.sets[idx].done);
-          if (next && e.rest > 0 && !partnerPending) restFor = { secs: e.rest, next };
+          const secs = e.sets[idx].rest ?? e.rest;
+          if (next && secs > 0 && !partnerPending) restFor = { secs, next };
         }
       }
     });

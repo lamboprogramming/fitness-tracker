@@ -14,7 +14,7 @@ import { openAssistant } from "./Assistant";
 import { LogSheetModal } from "./DayLog";
 import { OpenClose } from "./Icons";
 
-const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", kcal: "🔥", stretch: "🤸", rest: "🧘" };
+const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", back: "↩", kcal: "🔥", stretch: "🤸", rest: "🧘" };
 
 export function GidCoachCard({ d }: { d: Data }) {
   const today = todayKey();
@@ -35,6 +35,7 @@ export function GidCoachCard({ d }: { d: Data }) {
       const m = d.mealPlan!.meals[t.mealIdx];
       return <button className="btn tiny primary" onClick={() => saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" })}>Ate it</button>;
     }
+    if (t.k === "back") return <button className="btn tiny primary" onClick={() => openAssistant("I'm coming back after a break. Build me a comeback plan that gets me back to where I was and past it.", false, true)}>Build</button>;
     if (t.k === "kcal") return <Link className="btn tiny" href="/food">See</Link>;
     if (t.k === "stretch") return <button className="btn tiny" onClick={() => openAssistant("Add a 5-minute dynamic warm-up that fits today's workout to the start of it.", false, true)}>Add</button>;
     return <button className="btn tiny" onClick={() => openAssistant("Give me a 10-minute stretch for my rest day.", false, true)}>Show me</button>;
@@ -80,5 +81,17 @@ export function GidCoachCard({ d }: { d: Data }) {
       </button>
       {logging && <LogSheetModal d={d} k="meal" date={today} onClose={() => setLogging(false)} />}
     </section>
+  );
+}
+
+/** "We give them a little bit, then let them know: if you want something else, tell me" (owner, Dec 12). One row,
+ *  used after a short list anywhere. ask = what Gid gets when tapped (sent right away); none = just opens the chat. */
+export function GidAskRow({ title = "Want something else?", line = "Tell Gid what you want and he'll build it.", ask }: { title?: string; line?: string; ask?: string }) {
+  return (
+    <button className="card gid-ask-row" onClick={() => openAssistant(ask, false, !!ask)}>
+      <span className="gid-av" aria-hidden>✦</span>
+      <span className="grow"><b>{title}</b><span className="small muted">{line}</span></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+    </button>
   );
 }

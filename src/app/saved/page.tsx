@@ -72,6 +72,13 @@ function Body({ d }: { d: Data }) {
         </div>
       )}
 
+      {/* Everything that's yours, in one place (restructure, Dec 12). */}
+      <section className="card song-list" aria-label="Also yours" style={{ gap: 0 }}>
+        <Link className="set-row saved-link" href="/workout?tab=mine"><b>Made by me</b><span className="grow" /><span aria-hidden>›</span></Link>
+        <Link className="set-row saved-link" href="/workout?tab=sent"><b>Sent &amp; shared</b><span className="grow" /><span aria-hidden>›</span></Link>
+        <Link className="set-row saved-link" href="/food/plan"><b>Meal plan</b><span className="grow" /><span aria-hidden>›</span></Link>
+      </section>
+
       <QueueTray d={d} />
     </>
   );

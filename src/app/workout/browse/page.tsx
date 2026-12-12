@@ -2,6 +2,7 @@
 
 // View all / one category / one body part (3.4, Dec 9): every ready-made workout, fitted to your level, with filters
 // (goal, equipment, time, low impact).
+import { GidAskRow } from "@/components/GidCoach";
 import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { CATEGORY_ABOUT, PART_ABOUT, type About } from "@/lib/content/about";
@@ -9,7 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { OpenClose, SearchIcon } from "@/components/Icons";
 import { BackButton, Screen } from "@/components/Chrome";
-import { CategoryCard, LibRow, PartCard, levelWord } from "@/components/LibraryCards";
+import { CategoryCard, LibRow, PartCard } from "@/components/LibraryCards";
 import { PartExercises } from "@/components/PartShelf";
 import { allExercises } from "@/lib/workouts";
 import { AREA_TO_PART, PARTS, partInfo, workoutsFor } from "@/lib/parts";
@@ -19,7 +20,6 @@ import type { Data } from "@/lib/types";
 import { FilterBar, useSavedPick, type Pick as FPick } from "@/components/FilterSheet";
 import { WORKOUT_SORTS, filterWorkouts, workoutGroups } from "@/lib/browse";
 import { REHAB } from "@/lib/content/library-rehab";
-import { FOCUSES } from "@/lib/coach";
 import { SHELVES, shelfFit, shelfList, type ShelfKey } from "@/lib/shelves";
 
 export default function Browse() {
@@ -103,7 +103,7 @@ function Body({ d }: { d: Data }) {
       ) : (
         <div className="filter-bar"><PartTabs tab={tab} setTab={setTab} workouts={list.length} exercises={nEx} /></div>
       )}
-      {(!pt || tab === "workouts") && <label className="search-field">
+      {!pt && <label className="search-field">
         <SearchIcon size={18} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${where}`} aria-label={`Search ${where}`} enterKeyHint="search" />
         {q && <button aria-label="Clear search" onClick={() => setQ("")}>✕</button>}
@@ -111,19 +111,13 @@ function Body({ d }: { d: Data }) {
       {!cat && !pt && !shelf && <QuickPick pick={pick} onChange={setSaved} />}
 
       {(!pt || tab === "workouts") && <>
-      <p className="small muted" style={{ margin: 0 }}>
-        {shelf?.beginner ? "Shown at " : "Fitted to you: "}<b style={{ color: "var(--text)" }}>{levelWord(fit)}</b>{fit.joints ? " · easy on joints" : ""}. Every workout
-        changes its moves, sets and reps to your level. <Link className="link" href="/profile">Change level</Link>
-      </p>
-
-      {pt && (
-        <Link href={`/train?ask=${encodeURIComponent(`Build me a 30 min ${pt.part.toLowerCase()} workout`)}`} className="card" style={{ borderLeft: `5px solid ${pt.color}`, gap: 2, color: "inherit" }}>
-          <b>Not sure what to pick? Build me a {pt.part.toLowerCase()} workout ›</b>
-          <span className="small muted">Gid picks balanced moves ({FOCUSES[pt.part].join(", ").toLowerCase()}).</span>
-        </Link>
-      )}
+      {/* A few to start, then Gid (owner, Dec 12): in a body part he builds around it and offers to add more. */}
       <section>
-        {list.map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={!cat} />)}
+        {(pt ? list.slice(0, 4) : list).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={!cat} />)}
+      </section>
+      {pt && <GidAskRow title={`Want a different ${pt.part.toLowerCase()} workout?`} line={`Tell Gid. He'll build it around ${pt.part.toLowerCase()} and can add another part.`} ask={`Build me a ${pt.part.toLowerCase()} workout`} />}
+      <section>
+        {pt && list.slice(4).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={!cat} />)}
         {list.length === 0 && qt && <p className="muted small">No {where} match “{q.trim()}”.</p>}
         {list.length === 0 && !qt && <p className="muted small">Nothing matches those filters. <button className="link" onClick={() => setSaved({ sel: {}, sort: WORKOUT_SORTS[0] })}>Clear filters</button></p>}
       </section>
