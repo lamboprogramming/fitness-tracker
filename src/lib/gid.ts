@@ -3,6 +3,7 @@
 // calories for the workout today, tomorrow, the arm workout in 2 days. He's involved. He cares."
 // Pure: works out today's nudges from your own data. Calorie numbers are the same labelled estimate as Nutrition
 // (your set goal, else Mifflin-St Jeor / rule of thumb from your weight); Gid never invents food numbers.
+import { badges } from "./achievements";
 import type { Data, Workout } from "./types";
 import { addDays, todayKey } from "./dates";
 import { occurrences } from "./routines";
@@ -102,20 +103,28 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
   return { say, tips, week, setGoal: targets(d).set };
 }
 
-/** Gid's read on your week (Activity tab, owner Dec 12): one or two plain sentences and one suggestion to act on.
- *  From your own workouts only: how many this week against your usual, your streak, and a body part that's waited. */
-export function gidRead(d: Data, today = todayKey(), usual = 3): { say: string; ask: string | null } {
+/** Activity's note (owner, Dec 12): a little encouragement, then at most one nudge: a badge you're close to, a body
+ *  part that's waited, stretching, or your goal. No "your usual" maths. From your own data only. */
+export function gidRead(d: Data, today = todayKey()): { say: string; nudge: string | null; ask: string | null } {
   const done = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date <= today);
-  if (!done.length) return { say: "Nothing logged yet. Do your first workout and I'll keep track of how you're doing.", ask: "Build me my first workout" };
+  if (!done.length) return { say: "Your first workout starts it all. You've got this.", nudge: null, ask: "Build me my first workout" };
   const mon = (() => { const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t.toISOString().slice(0, 10); })();
   const week = done.filter((w) => w.date >= mon).length;
-  const last = done.filter((w) => w.date >= addDays(mon, -7) && w.date < mon).length;
+  const say = week ? `${week} workout${week === 1 ? "" : "s"} this week. Nice work, keep showing up.` : "New week, fresh start. Let's get one in.";
+  const daysAgo = (k: string) => Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${k}T12:00:00`).getTime()) / 864e5);
+  // 1. A badge that's close.
+  const near = badges(d).filter((b) => !b.earned && b.need - b.have <= 2 && b.have > 0).sort((a, b) => (a.need - a.have) - (b.need - b.have))[0];
+  if (near) { const n = near.need - near.have; return { say, nudge: `${n} more and you earn “${near.name}”.`, ask: null }; }
+  // 2. A body part that's waited 10+ days.
   const lastHit = new Map<string, string>();
   for (const w of done) for (const b of w.blocks) if (!lastHit.has(b.part) || lastHit.get(b.part)! < w.date) lastHit.set(b.part, w.date);
-  const daysAgo = (k: string) => Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${k}T12:00:00`).getTime()) / 864e5);
   const waited = [...lastHit.entries()].filter(([p]) => ["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core"].includes(p)).sort((a, b) => (a[1] < b[1] ? -1 : 1))[0];
-  const left = Math.max(0, usual - week);
-  const first = week === 0 ? "No workouts yet this week." : week >= usual ? `${week} workouts this week. You hit your usual, nice work.` : `${week} of your usual ${usual} this week${week > last ? `, already more than last week` : ""}. ${left} to go.`;
-  if (waited && daysAgo(waited[1]) >= 7) return { say: `${first} ${waited[0]} hasn't had a turn in ${daysAgo(waited[1])} days. Want me to put it on your week?`, ask: `Put a ${waited[0].toLowerCase()} workout on my week` };
-  return { say: `${first} ${week >= usual ? "Keep it rolling, showing up is what wins." : "Want me to plan the rest of the week?"}`, ask: week >= usual ? null : "Plan the rest of my week" };
+  if (waited && daysAgo(waited[1]) >= 10) return { say, nudge: `${waited[0]} hasn't had a turn in ${daysAgo(waited[1])} days.`, ask: `Put a ${waited[0].toLowerCase()} workout on my week` };
+  // 3. Stretching.
+  const stretched = done.some((w) => daysAgo(w.date) <= 14 && (/stretch|yoga|mobility|recovery/i.test(w.name || "") || w.blocks.some((b) => /Mobility|Yoga|Stretch/i.test(b.part))));
+  if (!stretched) return { say, nudge: "No stretching in a while. Even 10 minutes helps you recover.", ask: "Add a 10-minute stretch to my week" };
+  // 4. Your goal.
+  const goal = d.profile?.goals?.[0];
+  if (goal) return { say, nudge: `Your goal: ${goal.toLowerCase()}. Every workout counts toward it.`, ask: null };
+  return { say, nudge: null, ask: null };
 }

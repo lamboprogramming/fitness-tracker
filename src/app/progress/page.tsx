@@ -140,12 +140,11 @@ function ProgressPhotos({ d }: { d: Data }) {
 
 
 function GidRead({ d }: { d: Data }) {
-  const usual = ({ "0-1": 2, "2-4": 3, "5+": 5 } as Record<string, number>)[d.profile?.workoutsAWeek ?? "2-4"] ?? 3;
-  const r = gidRead(d, todayKey(), usual);
+  const r = gidRead(d, todayKey());
   return (
-    <section className="card gid-card" aria-label="Next up">
-      <span className="sec-label">Next up</span>
+    <section className="card gid-card" aria-label="How you're doing">
       <p className="gid-say">{r.say}</p>
+      {r.nudge && <span className="small" style={{ lineHeight: 1.45 }}>{r.nudge}</span>}
       {r.ask && <button className="btn small primary" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(r.ask!, false, true)}>{r.ask}</button>}
     </section>
   );

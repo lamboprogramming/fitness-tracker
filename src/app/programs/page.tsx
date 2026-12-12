@@ -9,7 +9,7 @@ import { Suspense, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { KINDS, L, LV, MUSCLE, MUSCLES, PRESETS } from "@/lib/content/programs";
 import { shortDate, todayKey } from "@/lib/dates";
-import { countEdits, editDay, moveName, nextMonday, programWeek, programWorkouts, suggestions } from "@/lib/programs";
+import { countEdits, editDay, moveName, schemeFor, nextMonday, programWeek, programWorkouts, suggestions } from "@/lib/programs";
 import { uid, update } from "@/lib/store";
 import type { Data, ProgramChoice, ProgramRun } from "@/lib/types";
 
@@ -83,7 +83,7 @@ function Body({ d }: { d: Data }) {
       <section className="card plan-step">
         <span className="plan-n">2</span>
         <b>Your days</b>
-        <span className="small muted">Tap a day to swap or take out a move.</span>
+        <span className="small muted">Tap a day to see its moves. Tap a move to set sets, reps and weight.</span>
         {programWeek(c, 0).map((day, i) => (
           <DayCard key={day.weekday} c={c} setC={setC} day={day} w={0} editing={editDayIdx === i}
             onEdit={() => setEditDayIdx(i)} onDone={() => setEditDayIdx(-1)} />
@@ -127,6 +127,9 @@ function DayCard({ c, setC, day, w, editing, onEdit, onDone }: {
   const [confirm, setConfirm] = useState(-1);
   const [own, setOwn] = useState("");
   const lv = day.level === "easy" ? 0 : day.level;
+  const def = schemeFor(KINDS[c.kind].type, lv); // the day's sets × reps, shown until you change them
+  const [detail, setDetail] = useState(-1); // tap a move to set its sets, reps (or seconds) and weight
+  const num = (j: number, k: "sets" | "reps" | "wt", v: string, max: number) => { const n = Number(v.replace(/\D/g, "")); setC((x) => ({ ...x, ov: editDay(x, day.name, w, scope, (l) => { l[j] = { ...l[j], [k]: n ? Math.min(max, n) : undefined }; return l; }) })); };
   const edit = (fn: Parameters<typeof editDay>[4]) => { setC((x) => ({ ...x, ov: editDay(x, day.name, w, scope, fn) })); setPick(null); setConfirm(-1); setOwn(""); };
   const sug = pick ? suggestions(c, day.name, w, lv, pick.mode === "swap" ? pick.idx : null, pick.muscle, pick.lvf) : null;
 
@@ -143,19 +146,25 @@ function DayCard({ c, setC, day, w, editing, onEdit, onDone }: {
       {editing && (
         <>
           {day.items.map((it, j) => {
-            const shown = it.own ? null : it.lv == null ? lv : it.lv;
             return (
               <div key={j} className="stack-sm" style={{ gap: 4, borderTop: "1px solid var(--divider)", paddingTop: 8 }}>
                 <div className="row">
-                  <span className="grow">
+                  <button className="grow plan-move" aria-expanded={detail === j} onClick={() => setDetail(detail === j ? -1 : j)}>
                     <b style={{ fontSize: 15 }}>{moveName(it, lv)}</b>
-                    <span style={{ display: "block", fontSize: 11.5, fontWeight: 800, letterSpacing: ".04em", textTransform: "uppercase", color: shown === null ? "#C9B8FF" : LV[shown][1] }}>
-                      {it.own ? "Your own" : `${MUSCLE[it.slot!]} · ${LV[shown!][0]}${it.lv != null && it.lv !== lv ? " (changed)" : ""}`}
+                    <span className="small muted" style={{ display: "block" }}>
+                      {it.sets ?? def.sets} × {it.reps ?? def.timed ?? def.reps}{def.timed ? " sec" : ""}{it.wt ? ` · ${it.wt} lb` : ""}{it.own ? "" : ` · ${MUSCLE[it.slot!]}`}
                     </span>
-                  </span>
+                  </button>
                   <button className={`btn tiny ${pick?.mode === "swap" && pick.idx === j ? "primary" : "ghost"}`} onClick={() => setPick(pick?.mode === "swap" && pick.idx === j ? null : { mode: "swap", idx: j, muscle: "same", lvf: -1 })}>Swap</button>
                   <button className="btn tiny ghost" aria-label="Remove" onClick={() => setConfirm(j)}>×</button>
                 </div>
+                {detail === j && day.name !== "Recovery" && (
+                  <div className="plan-nums">
+                    <label><span>Sets</span><input className="input sm" inputMode="numeric" placeholder={String(def.sets)} value={it.sets ?? ""} onChange={(e) => num(j, "sets", e.target.value, 10)} /></label>
+                    <label><span>{def.timed ? "Seconds" : "Reps"}</span><input className="input sm" inputMode="numeric" placeholder={String(def.timed ?? def.reps)} value={it.reps ?? ""} onChange={(e) => num(j, "reps", e.target.value, 999)} /></label>
+                    <label><span>Weight</span><input className="input sm" inputMode="numeric" placeholder="lb" value={it.wt ?? ""} onChange={(e) => num(j, "wt", e.target.value, 999)} /></label>
+                  </div>
+                )}
                 {confirm === j && (
                   <div className="row small">
                     <span className="grow">Take this out?</span>

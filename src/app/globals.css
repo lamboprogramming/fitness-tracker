@@ -1953,7 +1953,7 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .macro-warn input { margin-top: 2px; accent-color: var(--accent-fill); }
 
 /* One app header on every main screen (owner, Dec 12): avatar menu · GIDDIT badge · Saved and Git. */
-.app-hdr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.app-hdr { display: flex; justify-content: space-between; align-items: center; }
 .app-hdr > .row { justify-self: end; }
 .app-hdr .avatar-wrap { justify-self: start; }
 .hdr-logo { display: inline-flex; }
@@ -2141,6 +2141,29 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .tool-row { grid-template-columns: repeat(2, 1fr); }
 /* Gid's sheet: half height first so the page stays in view (Dec 12) */
 .ai-back { background: rgba(11, 13, 15, .18); }
-.ai-drawer.half { height: min(62dvh, 560px); }
+.ai-drawer.half { height: min(72dvh, 620px); }
 .ai-handle { align-self: center; background: none; border: 0; padding: 8px 30px 2px; cursor: pointer; }
 .ai-handle i { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--surface-3, rgba(127,127,127,.4)); }
+.plan-move { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.plan-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.plan-nums label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.plan-nums input { width: 100%; text-align: center; }
+/* Gid sheet hello, tighter so it fits the smaller sheet (Dec 12) */
+.ai-drawer.half .ai-hello { padding: 4px 4px; gap: 4px; margin: 0; }
+.ai-drawer.half .ai-hello .ai-mark.lg { display: none; }
+.ai-drawer.half .ai-hello b { font-size: 19px; }
+.ai-sugs { gap: 10px; margin-top: 10px; }
+.ai-sug { padding: 12px 16px; line-height: 1.3; }
+/* Build my own in 3 steps (Dec 12) */
+.build-step3 { display: flex; flex-direction: column; gap: 4px; padding: 4px 2px 0; }
+.plan-n.static { position: static; flex: none; }
+.ex-head.tap { cursor: pointer; border-radius: 12px; }
+.ex-head.tap.picked { outline: 2px solid #B8F227; outline-offset: 4px; }
+.open-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--surface-2, rgba(127,127,127,.12)); }
+/* Search (Dec 12) */
+.search-box { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border-radius: 16px; background: var(--card, #fff); border: 1px solid var(--line, rgba(127,127,127,.25)); }
+.search-box input { border: 0; background: none; font: inherit; font-size: 16px; color: inherit; outline: none; min-width: 0; }
+.search-group { gap: 4px; }
+.search-hit { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.15)); color: inherit; text-decoration: none; }
+.search-hit b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-hit .small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -93,7 +93,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
   const [listening, setListening] = useState(false);
   const rec = useRef<Recognition | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { session = msgs; end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs]);
+  useEffect(() => { session = msgs; if (msgs.length) end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
@@ -188,7 +188,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
             <div className="ai-hello">
               <span className="ai-mark lg" aria-hidden><Sparkle size={26} /></span>
               <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, what are we working on?` : "What are we working on today?"}</b>
-              <span className="small muted">Workouts, plans, food, or anything in the app. Type it, tap the mic, or pick one.</span>
+              <span className="small muted">Tap one below, or type or talk to me.</span>
               {/* Ready-made asks for this screen (owner, Dec 12: not everyone wants the mic). */}
               <div className="ai-sugs">{suggestFor(d).map((t) => <button key={t} className="ai-sug" onClick={() => void send(t)}>{t}</button>)}</div>
             </div>
