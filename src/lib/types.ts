@@ -249,6 +249,7 @@ export type Data = {
   programStart?: string; // day 1 of the 12-week program timeline on Progress (Master UI, Dec 12)
   sentPlans?: SentPlan[]; // plans the assistant built for someone else (Workouts → Sent & Shared, Master UI Dec 12)
   waterGoal?: number;
+  runs?: Run[]; // finished runs, outdoor (GPS route) or treadmill (owner, Dec 12)
   foodBank?: { name: string; portion: string; kcal: number; protein: number; cat: "Proteins" | "Carbs" | "Fats & Produce" }[]; // your own foods for the Journal food bank // daily water goal in oz (Fuel & Hydration card); unset = 100
 };
 
@@ -288,4 +289,11 @@ export type MediaMeta = {
   exerciseName?: string; // so "your photos of this" shows again next time the exercise comes up
   mealUid?: string; // a photo of a logged meal (Journal food diary, Dec 12)
   date: string; // YYYY-MM-DD it belongs to
+};
+
+/** A GPS fix on a run: latitude, longitude, ms since the start, altitude in metres when the phone gives one. */
+export type RunPoint = [number, number, number, number?];
+export type Run = {
+  id: string; kind: "outdoor" | "treadmill"; startedAt: number; ms: number; miles: number; kcal: number; name: string;
+  laps: { ms: number; miles: number }[]; points?: RunPoint[]; elevFt?: number; mph?: number; incline?: number; note?: string;
 };

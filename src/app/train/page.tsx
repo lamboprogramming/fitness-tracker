@@ -33,6 +33,12 @@ function Body({ d }: { d: Data }) {
       {/* Today's workout first, right here (owner, Dec 10: Train shouldn't send you back to Home to start it). */}
       <TodayCard d={d} all={all} today={today} />
       <GetReady d={d} start={ready} />
+      {/* Runs (owner, Dec 12): outside with GPS or on a treadmill. */}
+      <Link href="/run" className="train-run">
+        <span className="tr-ic" aria-hidden>🏃</span>
+        <span className="grow"><b>Go for a run</b><span className="small">Outdoor with GPS, or treadmill with a stopwatch and laps</span></span>
+        <span className="tr-go">Run ›</span>
+      </Link>
       {/* The same four choices as + on Home, same names and icons. */}
       <section className="stack-sm">
         <span className="label">{anyToday ? "Or train something else" : "How do you want to train?"}</span>
