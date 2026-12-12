@@ -70,6 +70,53 @@ export const CATS: LibWorkout[] = [
     ],
     cool: RUN_COOL,
   },
+  // Running basics (owner, Dec 12: "running a mile, 2, or more… walk or jog into sprinting or striding, runner warm ups
+  // like high knees and track and field drills, plyometric drills… pushups and core").
+  {
+    key: "run-mile", cat: "running", name: "Run a Mile", focus: "Aerobic Base, Pacing", equipment: "Running shoes", gear: "none", impact: "high",
+    format: "Distance", fig: "1460", parts: ["Legs"],
+    desc: "One mile at a pace you can hold the whole way. Walk breaks are fine at first; each week, take fewer. Track it with GPS outside or on the treadmill.",
+    prep: RUN_PREP,
+    blocks: [
+      { name: "The Mile", rounds: 1, rest: 0, part: "Full body", items: [[["Run-walk 1 mile", "Run 1 mile", "Run 1 mile, hold a steady pace"], 1, "Your pace. Breathe through the nose as long as you can"]] },
+      { name: "Finish", rounds: [1, 2, 2], rest: 30, part: "Core", items: [[["Knee push-up", "Push-up", "Push-up"], [8, 12, 20]], [["Plank", "Plank", "Plank"], ["20s", "40s", "60s"]]] },
+    ],
+    cool: RUN_COOL,
+  },
+  {
+    key: "run-two-mile", cat: "running", name: "Run 2 Miles (or More)", focus: "Endurance", equipment: "Running shoes", gear: "none", impact: "high",
+    format: "Distance", fig: "0630", parts: ["Legs"],
+    desc: "Two miles at an easy, talking pace. When two feels good, add half a mile a week. Most of your running should feel like this.",
+    prep: RUN_PREP,
+    blocks: [
+      { name: "The Run", rounds: 1, rest: 0, part: "Full body", items: [[["Run-walk 2 miles", "Run 2 miles", "Run 3 miles"], 1, "Easy enough to talk in full sentences"]] },
+      { name: "Finish", rounds: [1, 2, 2], rest: 30, part: "Core", items: [[["Dead bug", "Dead bug", "Hollow hold"], [8, 10, "30s"]], [["Glute bridge", "Single-leg glute bridge", "Single-leg glute bridge"], [10, 8, 10], "Each side for single-leg"]] },
+    ],
+    cool: RUN_COOL,
+  },
+  {
+    key: "run-strides", cat: "running", name: "Walk, Jog, Stride", focus: "Speed, Form", equipment: "Running shoes, Grass or track", gear: "none", impact: "high",
+    format: "Build-ups", fig: "1460", parts: ["Legs"],
+    desc: "Walk into a jog, jog into a stride, stride into a sprint, then walk back. Builds speed and good form without beating up your legs.",
+    prep: RUN_PREP,
+    blocks: [
+      { name: "Easy In", rounds: 1, rest: 0, part: "Full body", items: [["Walk, then easy jog", ["6min", "8min", "10min"]]] },
+      { name: "Build-Ups", rounds: [4, 6, 8], rest: 0, part: "Full body", items: [[["Jog into stride", "Jog into stride, then sprint", "Stride into sprint"], ["20s", "20s", "20s"], "Smooth, tall, quick feet"], ["Walk back", ["60s", "60s", "45s"]]] },
+    ],
+    cool: RUN_COOL,
+  },
+  {
+    key: "run-drills", cat: "running", name: "Runner Warm-Up & Track Drills", focus: "Form, Warm-Up, Power", equipment: "None, 20–30 m of space", gear: "none", impact: "high",
+    format: "Drills", fig: "0630", parts: ["Legs", "Core"],
+    desc: "The warm-up track athletes do before every session: high knees, skips, butt kicks and side shuffles, then a few bounds. Do it alone or before any run.",
+    prep: [["Brisk walk or easy jog", "3min"], ["Leg swings", 10, "Each side, front and side"]],
+    blocks: [
+      { name: "Drills", rounds: [1, 2, 2], rest: 30, part: "Legs", items: [["High knees", "20s", "Quick, tall, arms drive"], ["A-skip", "20s", "Knee up, toe up, land under you"], ["Butt kicks", "20s"], ["Carioca", "20s", "Each way"]] },
+      { name: "Plyos", rounds: [1, 2, 3], rest: 45, part: "Legs", items: [[["Pogo hops", "Pogo hops", "Bounding"], [15, 20, "20m"], "Stiff ankles, quick off the ground"], [["Squat jump", "Squat jump", "Broad jump"], [6, 8, 5]]] },
+      { name: "Strength", rounds: [1, 2, 2], rest: 30, part: "Core", items: [[["Knee push-up", "Push-up", "Push-up"], [8, 12, 15]], [["Plank", "Side plank", "Side plank"], ["20s", "30s", "40s"], "Each side for side plank"]] },
+    ],
+    cool: RUN_COOL,
+  },
   {
     key: "run-5k-pace", cat: "running", name: "5K Race Pace", focus: "Race Speed", equipment: "Running shoes, Track or treadmill", gear: "none", impact: "high",
     format: "Intervals, zone 3", fig: "0630", parts: ["Legs"],

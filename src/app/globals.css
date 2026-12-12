@@ -2104,3 +2104,18 @@ body:has(.app-hdr) .gid-pin, body:has(.ck-top) .gid-pin, body:has(.ai-drawer) .g
 .ck-gid { display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px; border-radius: 14px; border: 1.5px solid #b8f227; background: #111315; color: #b8f227; font: inherit; font-weight: 800; font-size: 14px; flex: none; }
 .ck-gid b { color: #fff; }
 body:has(.float-top) .gid-pin { right: max(72px, calc(50% - var(--app-w) / 2 + 72px)); top: calc(14px + env(safe-area-inset-top)); }
+
+/* Gid folds away (Dec 12) and Train's trainer card */
+button.gid-top { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; width: 100%; }
+.gid-fold-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500 !important; }
+.gid-card.folded { padding-top: 12px; padding-bottom: 12px; }
+.gid-starts { display: flex; flex-wrap: wrap; gap: 8px; }
+.gid-starts .chip { font-size: 13.5px; }
+.train-own { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.train-own a { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 16px; border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--card, transparent); color: inherit; text-decoration: none; }
+.train-own a b { font-size: 15px; }
+/* Round 11 cleanup: Gid's pin scrolls with the page like Back and Save (nothing floats over content), and the big
+   gap under Start only shows when the gym bag is on screen. */
+.gid-pin { position: absolute; }
+.lib-actions { margin-bottom: 8px; }
+body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }

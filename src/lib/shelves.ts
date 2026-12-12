@@ -4,7 +4,7 @@
 import { LIBRARY, plan, type Fit, type LibWorkout } from "./library";
 import type { Data } from "./types";
 
-export type ShelfKey = "quick" | "calm" | "start" | "again" | "athlete" | "basics" | "level";
+export type ShelfKey = "quick" | "calm" | "start" | "again" | "athlete" | "basics" | "level" | "running";
 export type ShelfDef = { key: ShelfKey; title: string; line: string; beginner?: boolean };
 
 export const SHELVES: Record<ShelfKey, ShelfDef> = {
@@ -12,6 +12,7 @@ export const SHELVES: Record<ShelfKey, ShelfDef> = {
   calm: { key: "calm", title: "Pilates, yoga & stretch", line: "Pilates, yoga, mobility and recovery." },
   start: { key: "start", title: "New to training? Start here", line: "Beginner versions, 25 minutes or less, easy on joints first.", beginner: true },
   athlete: { key: "athlete", title: "Track & speed", line: "Sprints, track laps, plyometrics, agility and the strength work that goes with them." },
+  running: { key: "running", title: "Running", line: "A mile, two or more, fartlek, strides, runner drills and the strength that goes with them. Track any run with GPS or the treadmill." },
   level: { key: "level", title: "Workouts at your level", line: "Nine workouts picked for your level. Change the level any time." },
   basics: { key: "basics", title: "Learn to move · never worked out", line: "Stretching first, then easy moves with lots of reps so you learn good form without getting hurt.", beginner: true },
   again: { key: "again", title: "Jump back in", line: "Ready-made workouts you've done, newest first." },
@@ -53,6 +54,11 @@ export function shelfList(key: ShelfKey, d: Data, fit: Fit): LibWorkout[] {
         .sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat) || mins(a) - mins(b));
     }
     case "athlete": return mix(LIBRARY.filter((w) => w.key.startsWith("track-") || ((w.cat === "running" || w.cat === "cross" || w.cat === "hiit") && /speed|agility|power|race|athletic|hill|sprint|runner|plyo/i.test(`${w.name} ${w.focus}`))));
+    case "running": {
+      const first = ["run-mile", "run-two-mile", "run-strides", "run-fartlek", "run-drills", "track-plyo", "run-strength"];
+      const all = LIBRARY.filter((w) => w.cat === "running" || w.key.startsWith("track-"));
+      return [...first.map((k) => all.find((w) => w.key === k)).filter((w): w is LibWorkout => !!w), ...all.filter((w) => !first.includes(w.key))];
+    }
     case "level": {
       // Nine per level (restructure, Dec 12): a mix of kinds so the row isn't all one style.
       const cats = f.level === 0 ? ["mobility", "strength", "yoga", "hiit", "pilates", "running"] : f.level === 1 ? ["strength", "hiit", "gym", "running", "yoga", "cross"] : ["gym", "cross", "hiit", "strength", "running"];

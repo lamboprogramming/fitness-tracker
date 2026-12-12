@@ -3,7 +3,7 @@
 // Gid's card at the top of Home (owner, Dec 12): he calls the shots for today. What's on, water, what to eat (your
 // meal plan if you have one), and calories for today and the workouts coming up. Every row does something.
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Data } from "@/lib/types";
 import { gidToday, whenWord, type GidTip } from "@/lib/gid";
 import { update, uid } from "@/lib/store";
@@ -16,9 +16,29 @@ import { OpenClose } from "./Icons";
 
 const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", back: "↩", kcal: "🔥", stretch: "🤸", rest: "🧘" };
 
+/** Gid folds away (owner, Dec 12: "if someone doesn't want to use him he'll be in the way"). One tap on − shrinks
+ *  his card to a single line and it stays that way (per card) until they open it again. */
+export function useGidFold(key: string): [boolean, () => void] {
+  const k = `giddit:gid-fold:${key}`;
+  const [folded, setFolded] = useState(false);
+  useEffect(() => { try { setFolded(localStorage.getItem(k) === "1"); } catch {} }, [k]);
+  return [folded, () => setFolded((f) => { try { localStorage.setItem(k, f ? "0" : "1"); } catch {} return !f; })];
+}
+
+export function GidTop({ folded, onToggle, line }: { folded: boolean; onToggle: () => void; line?: string }) {
+  return (
+    <button className="gid-top" onClick={onToggle} aria-expanded={!folded} aria-label={folded ? "Open Gid's card" : "Fold Gid's card away"}>
+      <span className="gid-av" aria-hidden>✦</span>
+      <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b>Gid</b> <small>· your trainer</small>{folded && line && <small className="gid-fold-line">{line}</small>}</span>
+      <OpenClose open={!folded} />
+    </button>
+  );
+}
+
 export function GidCoachCard({ d }: { d: Data }) {
   const today = todayKey();
   const g = gidToday(d, today);
+  const [folded, toggle] = useGidFold("home");
   const [logging, setLogging] = useState(false);
   const [ahead, setAhead] = useState(false);
   const addWater = (oz: number) => update((x) => {
@@ -42,11 +62,9 @@ export function GidCoachCard({ d }: { d: Data }) {
   };
   const coming = g.week.slice(1).filter((x) => x.name);
   return (
-    <section className="card gid-card" aria-label="Gid, your trainer">
-      <div className="gid-top">
-        <span className="gid-av" aria-hidden>✦</span>
-        <span className="grow"><b>Gid</b> <small>· your trainer</small></span>
-      </div>
+    <section className={`card gid-card ${folded ? "folded" : ""}`} aria-label="Gid, your trainer">
+      <GidTop folded={folded} onToggle={toggle} line={g.say} />
+      {!folded && <>
       <p className="gid-say">{g.say}</p>
       <div className="gid-list">
         {g.tips.map((t) => (
@@ -79,6 +97,7 @@ export function GidCoachCard({ d }: { d: Data }) {
         <span className="grow">Talk to Gid…</span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
       </button>
+      </>}
       {logging && <LogSheetModal d={d} k="meal" date={today} onClose={() => setLogging(false)} />}
     </section>
   );

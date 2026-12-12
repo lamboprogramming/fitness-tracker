@@ -57,8 +57,8 @@ export function Assistant({ d }: { d: Data; fab?: boolean }) {
     <>
       {intro && !open && (
         <div className="git-intro" role="note">
-          <b>Hey, I&apos;m Gid, your trainer.</b>
-          <span>I&apos;m here to help you find your way around, build your workouts and plans, and keep your food on track. Tap Gid up top and just say it. I can:</span>
+          <b>Hey, I&apos;m Gid, your trainer. Glad you&apos;re here!</b>
+          <span>I&apos;m here whenever you need me: type or talk to me with Gid up top. Rather do it yourself? All good, I&apos;ll stay out of your way. I can:</span>
           <ul className="git-caps">
             <li>Build a workout, or a plan for months or years</li>
             <li>Swap a move in the middle of a workout</li>
@@ -253,7 +253,8 @@ export function suggestFor(d: Data, where = whereAmI()): string[] {
   if (where === "Workouts") return ["Build a workout by body part", "Build a workout by type (HIIT, yoga, strength…)", "Plan my whole week"];
   if (where === "Nutrition") return ["Log a meal", "Plan my meals for the week", "How much should I eat?"];
   if (where === "You") return ["How am I doing?", "Change my goals", "Plan my next month"];
-  if (where === "Train" || where === "Running") return ["Pick a workout for right now", "Plan a run for me", "Something quick, 20 minutes"];
+  if (where === "Train") return ["Build my workout for today", "Something quick, 20 minutes", "I don't have a machine, swap it"];
+  if (where === "Running") return ["Plan a run for me", "Help me run a faster mile", "Build me a 5K plan"];
   if (where === "Saved") return ["Plan my week with my saved workouts", "Mix my saved moves into a workout", "Build a meal plan"];
   return ["What should I do today?", "Build me a plan", "Log my water"];
 }

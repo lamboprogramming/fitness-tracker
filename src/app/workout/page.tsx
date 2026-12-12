@@ -162,6 +162,8 @@ function Body({ d }: { d: Data }) {
           <LevelChips d={d} />
           <ShelfFor k="level" d={d} fit={fit} limit={9} />
         </>}
+        {/* Running is a category of its own (owner, Dec 12), not a card on Train. */}
+        <ShelfFor k="running" d={d} fit={fit} />
         <GidAskRow />
         <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
         <PartShelfRow d={d} />

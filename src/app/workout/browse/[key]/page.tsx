@@ -156,6 +156,12 @@ function Body({ d }: { d: Data }) {
         <button className="btn primary grow" onClick={start}>{`Start · ${p.minutes} min`}</button>
         <MusicButton d={d} />
       </div>
+      {/* Runs live in Workouts now (owner, Dec 12); the GPS / treadmill tracker launches from here. */}
+      {(w.cat === "running" || key.startsWith("track-")) && (
+        <Link href="/run" className="saved-link card" style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <span aria-hidden>🏃</span><span className="grow"><b>Track your run</b><span className="small muted" style={{ display: "block" }}>Outdoor GPS miles and pace, or treadmill</span></span><span aria-hidden>›</span>
+        </Link>
+      )}
       <button className="build-on" onClick={() => setBuild(true)}>
         <b>＋ Build on this</b><span className="small muted">Next time, this week, or a 4–8 week plan</span>
       </button>

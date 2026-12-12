@@ -79,11 +79,11 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
   const back = comeback(d, today);
   if (back && !w?.done) {
     const when = new Date(`${back.last.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    say = `${first ? `Welcome back, ${first}` : "Welcome back"}. It's been ${back.gap}. Last time was ${back.last.name} on ${when}${back.top ? `, ${back.top.name} at ${back.top.lb} lb` : ""}${back.kcal ? `, eating about ${back.kcal.toLocaleString()} cal a day` : ""}. Want to get back there and past it, or new goals?`;
-  } else if (w?.done) say = `${hi}nice work on ${w.name}. Refuel now: get some protein in and finish your water.`;
-  else if (w) say = `${hi}${what} today. Get some water in before you start, and eat something about an hour before.`;
-  else if (next) say = `${hi}rest day today. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so eat well and stretch.`;
-  else say = `${hi}nothing on today. Want me to put a workout on your week? Just ask.`;
+    say = `${first ? `Welcome back, ${first}` : "Welcome back"}. It's been ${back.gap}. Last time was ${back.last.name} on ${when}${back.top ? `, ${back.top.name} at ${back.top.lb} lb` : ""}${back.kcal ? `, eating about ${back.kcal.toLocaleString()} cal a day` : ""}. Good to see you. Want to get back there and past it, or go for new goals?`;
+  } else if (w?.done) say = `${hi}nice work on ${w.name}! Now refuel: get some protein in and finish your water.`;
+  else if (w) say = `${hi}${what} today. Let's get it. Get some water in first, and eat something about an hour before.`;
+  else if (next) say = `${hi}rest day today, you earned it. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so eat well and stretch.`;
+  else say = `${hi}nothing on today. Want me to line something up? Just ask.`;
 
   const tips: GidTip[] = [];
   if (back && !w?.done) tips.push({ k: "back", text: "Build my comeback plan", sub: "Eases you back in, then past where you were" });
@@ -117,5 +117,5 @@ export function gidRead(d: Data, today = todayKey(), usual = 3): { say: string; 
   const left = Math.max(0, usual - week);
   const first = week === 0 ? "No workouts yet this week." : week >= usual ? `${week} workouts this week. You hit your usual, nice work.` : `${week} of your usual ${usual} this week${week > last ? `, already more than last week` : ""}. ${left} to go.`;
   if (waited && daysAgo(waited[1]) >= 7) return { say: `${first} ${waited[0]} hasn't had a turn in ${daysAgo(waited[1])} days. Want me to put it on your week?`, ask: `Put a ${waited[0].toLowerCase()} workout on my week` };
-  return { say: `${first} ${week >= usual ? "Keep it steady, consistency wins." : "Want me to plan the rest of the week?"}`, ask: week >= usual ? null : "Plan the rest of my week" };
+  return { say: `${first} ${week >= usual ? "Keep it rolling, showing up is what wins." : "Want me to plan the rest of the week?"}`, ask: week >= usual ? null : "Plan the rest of my week" };
 }

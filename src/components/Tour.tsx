@@ -24,7 +24,8 @@ export const TOURS: Record<TourKey, Stop> = {
     ["Browse by body part", "Every move for chest, back, arms and more, with how-to videos."]] },
   train: { title: "Train", href: "/train", intro: "Where you start moving.", items: [
     ["Today's workout", "If one's planned, it's here to start."],
-    ["Go for a run", "Outdoor with GPS miles and pace, or treadmill with a stopwatch."],
+    ["Nothing planned?", "Tell me what you feel like and how long you've got, and I'll build it. Or pick one yourself, or go again on a past one."],
+    ["Runs", "Running workouts are in Workouts. Start one to track GPS miles or a treadmill run."],
     ["During a workout", "Check off sets, the rest timer runs by itself. − shrinks it, X stops the timer."]] },
   nutrition: { title: "Nutrition", href: "/food", intro: "What you eat and drink, with real food numbers.", items: [
     ["Log food", "Say it, type it, scan a barcode or search. Numbers come from USDA and Open Food Facts."],
