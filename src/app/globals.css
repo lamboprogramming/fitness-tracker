@@ -2131,3 +2131,4 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .program-phases .pp b { font-size: 13.5px; overflow-wrap: normal; }
 .gid-hello { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #B8F227 16%, transparent); font-size: 14px; line-height: 1.4; }
 .gid-hello .link { align-self: flex-end; }
+.shelf-line { margin: -6px 0 8px; display: block; }

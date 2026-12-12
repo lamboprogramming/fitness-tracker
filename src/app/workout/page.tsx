@@ -11,7 +11,7 @@ import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { QueueTray } from "@/components/QueueTray";
-import { CategoryRow, PartShelfRow, PlanShelf, ShelfFor } from "@/components/Shelf";
+import { PartShelfRow, PlanShelf, ShelfFor } from "@/components/Shelf";
 import { GidAskRow } from "@/components/GidCoach";
 import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
@@ -158,15 +158,18 @@ function Body({ d }: { d: Data }) {
         {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
             Programs grid, Browse tab or category rows: anything else, you tell Gid. Where you're starting is asked
             once (3 levels); after that the level chips switch the row. */}
-        {/* Workouts (owner, Dec 12): your level, then every category in one row (Running is one of them), the
-            workouts at your level, ready-made plans you can change or break up, then Gid, then moves by body part. */}
-        {!d.track ? <StartPick /> : <LevelChips d={d} />}
-        <CategoryRow />
-        {d.track && <ShelfFor k="level" d={d} fit={fit} limit={4} />}
+        {/* Workouts (owner, Dec 12: "way too much going on"): 3 sections, each opens into more when tapped.
+            1. Workouts Gid would build for your experience. 2. Plans you can change. 3. Body parts & styles (each
+            opens with Workouts | Exercises, the same moves reused). Then "Want something else? Tell Gid". */}
+        {/* The level switch sits at the top and sets everything below (owner, Dec 12). */}
+        {!d.track ? <StartPick /> : <>
+          <LevelChips d={d} />
+          <ShelfFor k="level" d={d} fit={fit} limit={4} title="Workouts for you" line={LEVEL_LINE[trackLevel(d.track)]} />
+        </>}
         <PlanShelf level={trackLevel(d.track)} />
+        <PartShelfRow d={d} />
         <GidAskRow title="Want something else?" line="Tell Gid. He'll build a workout or a plan around you." />
         <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
-        <PartShelfRow d={d} />
       </>}
 
       {!text && filter === "plan" && <>
@@ -229,6 +232,12 @@ function StartPick() {
 }
 
 const LV_NAMES = ["Beginner", "Intermediate", "Advanced"];
+const LEVEL_LINE = [
+  "New here? Gid built these for day one. Try one, or let Gid make yours.",
+  "Still learning? These build on the basics. Try one, or ask Gid.",
+  "You know your way around. These bring real work.",
+];
+
 function LevelChips({ d }: { d: Data }) {
   const lv = d.profile?.level ?? trackLevel(d.track);
   return (

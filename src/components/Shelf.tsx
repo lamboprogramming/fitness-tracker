@@ -14,7 +14,7 @@ import { CategoryIcon } from "./CategoryIcons";
 import { SHELVES, shelfFit, shelfList, type ShelfKey } from "@/lib/shelves";
 import type { Data } from "@/lib/types";
 
-export function Shelf({ title, href, children }: { title: string; href?: string; children: ReactNode }) {
+export function Shelf({ title, href, children, line, top }: { title: string; href?: string; children: ReactNode; line?: string; top?: ReactNode }) {
   return (
     <section className="shelf">
       {href ? (
@@ -22,6 +22,8 @@ export function Shelf({ title, href, children }: { title: string; href?: string;
       ) : (
         <h2 className="shelf-title">{title}</h2>
       )}
+      {line && <span className="small muted shelf-line">{line}</span>}
+      {top}
       <div className="hscroll shelf-row">{children}</div>
     </section>
   );
@@ -111,7 +113,7 @@ const PLAN_LINE: Record<string, string> = { ppl: "Push, pull and legs that level
 export function PlanShelf({ level = 0 }: { level?: number }) {
   const order = PRESETS.map((p, i) => ({ p, i })).sort((a, b) => Math.abs(a.p[3] - Math.min(1, level)) - Math.abs(b.p[3] - Math.min(1, level)));
   return (
-    <Shelf title="Plans you can change" href="/programs">
+    <Shelf title="Plans you can change" href="/programs" line="A few weeks, laid out. Change any day, or take just one week.">
       {order.map(({ p, i }) => {
         const c = category(PLAN_CAT[p[1]] ?? "strength")!;
         return (
@@ -141,21 +143,21 @@ export function PartCard({ part, female, color, to }: { part: string; female: bo
 /** Browse by body part row: the old cards, 4 then Show all. */
 export function PartShelfRow({ d, limit = 4 }: { d: Data; limit?: number }) {
   return (
-    <Shelf title="Browse by body part" href="/workout/categories#parts">
+    <Shelf title="Body parts & styles" href="/workout/categories" line="Each one has its workouts and the exercises that make them.">
       {PARTS.slice(0, limit).map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}
-      {PARTS.length > limit && <ShowAllCard href="/workout/categories#parts" n={PARTS.length} sm />}
+      <ShowAllCard href="/workout/categories" n={PARTS.length} sm />
     </Shelf>
   );
 }
 
 /** A shelf by its rule (lib/shelves.ts): the first 4, then Show all; "›" opens every match. */
-export function ShelfFor({ k, d, fit, sub, limit = 4 }: { k: ShelfKey; d: Data; fit: Fit; sub?: string; limit?: number }) {
+export function ShelfFor({ k, d, fit, sub, limit = 4, title, line, top }: { k: ShelfKey; d: Data; fit: Fit; sub?: string; limit?: number; title?: string; line?: string; top?: ReactNode }) {
   const list = shelfList(k, d, fit);
   if (!list.length) return null;
   const f = shelfFit(k, fit);
   const href = `/workout/browse?shelf=${k}`;
   return (
-    <Shelf title={SHELVES[k].title} href={href}>
+    <Shelf title={title ?? SHELVES[k].title} href={href} line={line} top={top}>
       {list.slice(0, limit).map((w) => <ShelfCard key={w.key} w={w} fit={f} sub={sub} />)}
       {list.length > limit && <ShowAllCard href={href} n={list.length} />}
     </Shelf>
