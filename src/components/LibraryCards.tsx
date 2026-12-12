@@ -37,7 +37,7 @@ export function PartCard({ p, fit, hero = false, female = false }: { p: PartInfo
   const ex = exerciseCount(p.part);
   const inner = (
     <>
-      <span className="fig body-fig"><BodyFigure part={p.part} female={female} height={hero ? 180 : 148} color="#FF5A1F" /></span>
+      <span className="fig body-fig"><BodyFigure part={p.part} female={female} height={hero ? 180 : 148} color={hero ? p.color : "#FF5A1F"} /></span>
       <span className="txt">
         <span className="name">{p.part}</span>
         <span className="sub">{p.line}</span>
@@ -45,8 +45,10 @@ export function PartCard({ p, fit, hero = false, female = false }: { p: PartInfo
       {!hero && <span className="count">{n} workouts · {ex} exercises →</span>}
     </>
   );
-  const style = { "--from": p.color, "--to": p.to } as CSSProperties;
-  if (hero) return <div className="cat-card cat-hero part" style={style}>{inner}</div>;
+  const style = { "--from": p.color, "--to": p.to, "--c": p.color } as CSSProperties;
+  // Open page (owner, Dec 12: "I like B but also A"): the cards zoom in (B), the page you open shows the whole body,
+  // front and back, in the part's colour (A).
+  if (hero) return <div className="cat-card cat-hero part cat-look part-hero" style={style}>{inner}</div>;
   return <Link href={`/workout/browse?part=${encodeURIComponent(p.part)}`} className="cat-card part" style={style} aria-label={`${p.part}: ${n} workouts, ${ex} exercises`}>{inner}</Link>;
 }
 
