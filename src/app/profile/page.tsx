@@ -263,6 +263,7 @@ function Profile({ d }: { d: Data }) {
       {/* 7. Privacy */}
       <section className="card">
         <span className="label">Privacy</span>
+        <Link className="link small" href="/privacy" style={{ alignSelf: "flex-start" }}>Read how GIDDIT uses your data ›</Link>
         {a.user && (
           <>
             <span style={{ fontWeight: 600 }}>Who can see my workouts</span>

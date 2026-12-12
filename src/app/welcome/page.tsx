@@ -96,7 +96,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
           <label className="row"><input type="checkbox" checked={tips} onChange={(e) => setTips(e.target.checked)} />
             <span>Email me tips and new programs</span></label>
           <label className="row"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            <span>I agree to the Terms and Privacy Policy</span></label>
+            <span>I agree to the Terms and <Link className="link" href="/privacy">Privacy Policy</Link></span></label>
           <button className="link small" style={{ alignSelf: "flex-start" }} onClick={trySample}>Just looking? Try it with sample data</button>
         </>
       )}
