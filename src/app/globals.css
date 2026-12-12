@@ -2033,3 +2033,21 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .ck-top .ck-rest button { min-width: 48px; font-size: 15px; }
 .ck-top .ck-rest button.ck-x { width: 40px; min-width: 40px; height: 40px; padding: 0; border-radius: 50%; background: #f43f5e; color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 3px rgba(244,63,94,.25); }
 .ck-top .ck-rest button.ck-play { width: 40px; min-width: 40px; height: 40px; padding: 0; border-radius: 50%; background: #b8f227; color: #111315; display: grid; place-items: center; }
+
+/* GIDDIT Trainer chat, messaging-app style (Dec 12) */
+.ai-drawer { height: calc(100dvh - 40px - env(safe-area-inset-top)); max-height: none; }
+.ai-head { border-bottom: 0; }
+.ai-hello { margin: auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 24px 12px; }
+.ai-hello b { font-size: 22px; line-height: 1.25; }
+.ai-mark.lg { width: 52px; height: 52px; }
+.ai-plus { margin: 0 12px 8px; padding: 12px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 28px rgba(0,0,0,.12); max-height: 46dvh; overflow-y: auto; }
+.ai-plus .ai-quick { border: 0; padding: 0; background: none; }
+.ai-compose { margin: 0 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 26px; padding: 12px 10px 10px 16px; display: flex; flex-direction: column; gap: 8px; }
+.ai-compose .ai-field { border: 0; background: none; outline: none; resize: none; font: inherit; font-size: 17px; color: var(--text); padding: 2px 0; min-height: 26px; max-height: 140px; width: 100%; box-shadow: none; }
+.ai-compose .ai-field::placeholder { color: var(--text-muted); }
+.ai-row { display: flex; align-items: center; gap: 8px; }
+.ai-round { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: grid; place-items: center; padding: 0; flex: none; }
+.ai-round.on { background: var(--accent); border-color: var(--accent); color: #111315; }
+.ai-round.send { background: var(--text); border-color: var(--text); color: var(--bg); }
+.ai-round.send:disabled { background: var(--surface); border-color: var(--border); color: var(--text-muted); }
+.ai-drawer > .ai-note { padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); }

@@ -8,7 +8,7 @@ import { QuickLog } from "./food/QuickLog";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  CAPABILITIES, PLACES, applyEdits, ask, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
+  PLACES, applyEdits, ask, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
@@ -86,6 +86,7 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
 let session: ChatMsg[] = [];
 
 function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: Data; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean; auto?: string | null; onAuto?: () => void }) {
+  const [plus, setPlus] = useState(false);
   const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>(session);
   const [busy, setBusy] = useState(false);
@@ -151,16 +152,20 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
       <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="the GIDDIT Trainer" onClick={(e) => e.stopPropagation()}>
         <header className="ai-head">
           <span className="ai-mark" aria-hidden><Sparkle size={18} /></span>
-          <span className="grow ai-name"><b>GIDDIT Trainer</b><small>Your personal trainer</small></span>
+          <span className="grow ai-name"><b>GIDDIT Trainer</b></span>
           {msgs.length > 0 && <button className="link small" onClick={() => setMsgs([])}>New chat</button>}
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </header>
+        {/* Chat like a messaging app (owner, Dec 12): just the conversation, one rounded box at the bottom
+            with + (quick asks), mic and send. */}
         <div className="ai-scroll">
-          <div className="ai-bubble bot">
-            <b>How can I help you?</b>
-            <ul className="ai-caps">{CAPABILITIES.map((c) => <li key={c}>{c}</li>)}</ul>
-          </div>
-          {msgs.length === 0 && (liveOf(d) ? <LiveChips onSend={(t) => void send(t)} /> : <QuickPick onSend={(t) => void send(t)} />)}
+          {msgs.length === 0 && (
+            <div className="ai-hello">
+              <span className="ai-mark lg" aria-hidden><Sparkle size={26} /></span>
+              <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, what are we working on?` : "What are we working on today?"}</b>
+              <span className="small muted">Workouts, plans, food, or anything in the app. Type it or tap the mic.</span>
+            </div>
+          )}
           {msgs.map((m) => (
             <div key={m.id} className={`ai-msg ${m.role}`}>
               {m.text && <div className={`ai-bubble ${m.role === "user" ? "me" : "bot"}`}>{m.text}</div>}
@@ -176,16 +181,28 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
           {busy && <div className="ai-bubble bot ai-typing" aria-label="Thinking"><i /><i /><i /></div>}
           <div ref={end} />
         </div>
-        <span className="ai-note">General fitness and food guidance, not medical advice. Food numbers come from USDA and Open Food Facts.</span>
-        <form className="ai-input" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <button type="button" className={`ai-mic ${listening ? "on" : ""}`} aria-label={listening ? "Stop listening" : "Speak"} aria-pressed={listening} onClick={mic}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
-          </button>
-          <input className="ai-field" placeholder="Ask your trainer anything..." value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask GIDDIT Trainer anything" autoFocus />
-          <button type="submit" className="ai-send" aria-label="Send" disabled={!draft.trim() || busy}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg>
-          </button>
+        {plus && (
+          <div className="ai-plus" role="menu">
+            {liveOf(d) ? <LiveChips onSend={(t) => { setPlus(false); void send(t); }} /> : <QuickPick onSend={(t) => { setPlus(false); void send(t); }} />}
+          </div>
+        )}
+        <form className="ai-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+          <textarea className="ai-field" rows={1} placeholder="Ask GIDDIT Trainer" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask GIDDIT Trainer"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} autoFocus />
+          <div className="ai-row">
+            <button type="button" className={`ai-round ${plus ? "on" : ""}`} aria-label={plus ? "Close quick asks" : "Quick asks"} aria-expanded={plus} onClick={() => setPlus(!plus)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d={plus ? "M6 6l12 12M18 6L6 18" : "M12 5v14M5 12h14"} /></svg>
+            </button>
+            <span className="grow" />
+            <button type="button" className={`ai-round ${listening ? "on" : ""}`} aria-label={listening ? "Stop listening" : "Speak"} aria-pressed={listening} onClick={mic}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
+            </button>
+            <button type="submit" className="ai-round send" aria-label="Send" disabled={!draft.trim() || busy}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+            </button>
+          </div>
         </form>
+        <span className="ai-note">Fitness and food guidance, not medical advice. Food numbers come from USDA and Open Food Facts.</span>
       </section>
     </div>
   );
@@ -280,7 +297,7 @@ function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange:
       <div className="row" style={{ gap: 8 }}>
         <button className="btn small grow" onClick={edit} disabled={!p.items.length}>Edit first</button>
         <button className="btn small grow" onClick={save} disabled={saved || !p.items.length}>{saved ? "Saved ✓" : "Save"}</button>
-        <button className="btn small primary grow" onClick={start} disabled={!p.items.length}>Start Workout Now</button>
+        <button className="btn small primary grow" onClick={start} disabled={!p.items.length}>Start now</button>
       </div>
     </div>
   );
