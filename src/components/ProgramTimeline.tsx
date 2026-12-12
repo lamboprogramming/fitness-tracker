@@ -69,7 +69,6 @@ export function ProgramTimeline({ d }: { d: Data }) {
           <button key={p.name} className={`pp ${i === phase && !over ? "on" : ""}`} onClick={() => setOpen({ phase: i })}>
             <span className="label">Month {i + 1}</span>
             <b>{p.name}</b>
-            <span className="small muted">{p.what}</span>
           </button>
         ))}
       </div>

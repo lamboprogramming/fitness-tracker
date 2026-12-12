@@ -138,8 +138,8 @@ function Body({ d }: { d: Data }) {
 function PartTabs({ tab, setTab, workouts, exercises }: { tab: "workouts" | "exercises"; setTab: (t: "workouts" | "exercises") => void; workouts: number; exercises: number }) {
   return (
     <div className="seg browse-seg view-tabs" role="tablist" aria-label="Show">
-      <button role="tab" className={tab === "workouts" ? "on" : ""} aria-selected={tab === "workouts"} onClick={() => setTab("workouts")}><b className="num">{workouts}</b> Workouts</button>
-      <button role="tab" className={tab === "exercises" ? "on" : ""} aria-selected={tab === "exercises"} onClick={() => setTab("exercises")}><b className="num">{exercises}</b> Exercises</button>
+      <button role="tab" className={tab === "workouts" ? "on" : ""} aria-selected={tab === "workouts"} onClick={() => setTab("workouts")}>Workouts</button>
+      <button role="tab" className={tab === "exercises" ? "on" : ""} aria-selected={tab === "exercises"} onClick={() => setTab("exercises")}>Exercises</button>
     </div>
   );
 }

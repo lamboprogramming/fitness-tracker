@@ -101,7 +101,7 @@ function Body({ d }: { d: Data }) {
         <h1 className="title" style={{ fontSize: 30 }}>{w.name}</h1>
         {hist.times > 0 && <span className="small muted">Done {hist.times}× · last {shortDate(hist.last!)}</span>}
         {/* Why, in one line (owner, Dec 12: say what it's for; the rest is in More info). */}
-        <p className="why-line"><b>Why:</b> {w.focus}. {firstSentence(CATEGORY_ABOUT[w.cat]?.good ?? "")}</p>
+        <p className="why-line"><b>Why:</b> {firstSentence(CATEGORY_ABOUT[w.cat]?.good ?? "") || `${w.focus}.`}</p>
       </div>
 
       <div className="stat-strip">

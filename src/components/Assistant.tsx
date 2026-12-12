@@ -5,7 +5,7 @@
 // workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
 import { todayKey } from "@/lib/dates";
 import { QuickLog } from "./food/QuickLog";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
@@ -43,36 +43,23 @@ export function Assistant({ d }: { d: Data; fab?: boolean }) {
     const q = new URLSearchParams(window.location.search).get("ask");
     if (q !== null) {
       setOpen(true);
-      if (q) setDraft(q);
+      if (q) { if (/:\s*$/.test(q)) setDraft(q); else setAuto(q); } // a full question goes straight to Gid
       const u = new URL(window.location.href); u.searchParams.delete("ask"); window.history.replaceState(null, "", u.toString());
     }
     return () => window.removeEventListener("giddit:assistant", on);
   }, []);
   // First visits (owner, Dec 12): a quiet one-time note that the trainer is here, until they tap it or Got it.
   const [intro, setIntro] = useState(false);
+  const path = usePathname();
   useEffect(() => { try { setIntro(!!d.profile && !localStorage.getItem(INTRO)); } catch { /* private mode */ } }, [d.profile]);
   const seen = () => { setIntro(false); try { localStorage.setItem(INTRO, "1"); } catch { /* private mode */ } };
   useEffect(() => { if (open && intro) seen(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
   return (
     <>
-      {intro && !open && (
-        <div className="git-intro" role="note">
-          <b>Hey, I&apos;m Gid, your trainer. Glad you&apos;re here!</b>
-          <span>I&apos;m here whenever you need me: type or talk to me with Gid up top. Rather do it yourself? All good, I&apos;ll stay out of your way. I can:</span>
-          <ul className="git-caps">
-            <li>Build a workout, or a plan for months or years</li>
-            <li>Swap a move in the middle of a workout</li>
-            <li>Make a meal plan with real food numbers</li>
-            <li>Log food, water and weight by talking</li>
-            <li>Take you anywhere in the app</li>
-          </ul>
-          <button className="link small" onClick={seen}>Got it</button>
-        </div>
-      )}
       {/* Gid lives at the top only (owner, Dec 12: "top header only"). Pages with the app header already have his
           button; every other page (details, builders) gets the same button pinned top right. Mid-workout, it sits in
           the workout's own top bar. */}
-      <button className="hdr-git gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask Gid, your trainer" aria-haspopup="dialog"><Sparkle size={17} /><b>Gid</b></button>
+      {path !== "/welcome" && <button className="hdr-git gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask Gid, your trainer" aria-haspopup="dialog"><Sparkle size={17} /><b>Gid</b></button>}
       {open && <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} />}
     </>
   );
@@ -223,7 +210,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
         )}
         {canUndo && <button className="ai-undo" onClick={() => { if (gidUndo()) setMsgs((ms) => [...ms, { id: uid(), role: "assistant", text: "Done, I put it back how it was. What would you like instead?" }]); }}>↺ Undo last change</button>}
         <form className="ai-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <textarea className="ai-field" rows={1} placeholder="Ask Gid" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask Gid"
+          <textarea className="ai-field" rows={1} placeholder="Talk to Gid…" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask Gid"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} autoFocus />
           <div className="ai-row">
             <button type="button" className={`ai-round ${plus ? "on" : ""}`} aria-label={plus ? "Close quick asks" : "Quick asks"} aria-expanded={plus} onClick={() => setPlus(!plus)}>

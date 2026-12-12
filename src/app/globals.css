@@ -2119,3 +2119,15 @@ button.gid-top { background: none; border: 0; padding: 0; color: inherit; font: 
 .gid-pin { position: absolute; }
 .lib-actions { margin-bottom: 8px; }
 body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
+.program-phases .pp b { font-size: 15px; overflow-wrap: anywhere; color: inherit; }
+.wm-track { width: auto; flex: 1 1 40px; min-width: 40px; max-width: 120px; }
+.water-mini { min-width: 0; }
+.build-head { padding-right: 84px; }
+.ck-set { grid-template-columns: 22px minmax(0,1.35fr) minmax(0,1fr) 40px; }
+.ck-step button { width: 24px; }
+.ck-check { width: 40px; height: 40px; }
+.ck-step button.ck-val { width: auto; flex: 1; font-size: 15px; font-weight: 800; }
+.pp.on b { color: #fff; }
+.program-phases .pp b { font-size: 13.5px; overflow-wrap: normal; }
+.gid-hello { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #B8F227 16%, transparent); font-size: 14px; line-height: 1.4; }
+.gid-hello .link { align-self: flex-end; }

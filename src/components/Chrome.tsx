@@ -22,8 +22,8 @@ export { Logo } from "./Brand";
 // Before (owner, Dec 10): Home · Workouts · Train · Progress · More. Train in the middle always goes to the workout
 // that matters right now: the one running, else today's planned one, else Train (Build a workout or Programs). Calendar lives inside
 // You (was Progress, Dec 12): your progress, then More (Journal, Friends, Learn, Equipment, Settings, Account).
-const ACTIVITY = ["/progress", "/goals", "/achievements", "/report", "/calendar", "/food"];
-const YOU = ["/you", "/journal", "/friends", "/learn", "/places", "/profile", "/theme", "/account", "/admin", "/more"];
+const ACTIVITY = ["/progress", "/goals", "/achievements", "/report", "/calendar"];
+const YOU = ["/you", "/food", "/journal", "/friends", "/learn", "/places", "/profile", "/theme", "/account", "/admin", "/more"];
 
 function trainTarget(d: Data): { href: string; live: boolean; label: string; w?: Workout } {
   const ws = Object.values(d.workouts);

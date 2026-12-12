@@ -40,8 +40,8 @@ function Body({ d }: { d: Data }) {
       <span className="small muted">Tap the bookmark on any workout or exercise to keep it here. It stays saved after you use it.</span>
 
       <div className="seg search-scope" role="tablist" aria-label="Saved">
-        <button role="tab" className={tab === "w" ? "on" : ""} aria-selected={tab === "w"} onClick={() => setTab("w")}>Workouts <span className="num">{keys.length}</span></button>
-        <button role="tab" className={tab === "ex" ? "on" : ""} aria-selected={tab === "ex"} onClick={() => setTab("ex")}>Exercises <span className="num">{exercises.length}</span></button>
+        <button role="tab" className={tab === "w" ? "on" : ""} aria-selected={tab === "w"} onClick={() => setTab("w")}>Workouts</button>
+        <button role="tab" className={tab === "ex" ? "on" : ""} aria-selected={tab === "ex"} onClick={() => setTab("ex")}>Exercises</button>
       </div>
 
       {tab === "w" ? (

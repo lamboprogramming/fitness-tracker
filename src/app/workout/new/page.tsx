@@ -189,7 +189,7 @@ function Builder({ d }: { d: Data }) {
 
   return (
     <>
-      <div className="head">
+      <div className="head build-head">
         <BackButton />
         <div className="grow stack-sm">
           <span className="label">{fromWorkout ? "REPEAT A DAY" : baseRoutine ? `FROM MY ROUTINE · ${baseRoutine.name.toUpperCase()}` : "BUILD A WORKOUT"}</span>

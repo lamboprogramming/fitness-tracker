@@ -39,6 +39,10 @@ export function GidCoachCard({ d }: { d: Data }) {
   const today = todayKey();
   const g = gidToday(d, today);
   const [folded, toggle] = useGidFold("home");
+  // First visit (owner, Dec 12): Gid says hi inside his own card, not as a pop-up over the page.
+  const [hello, setHello] = useState(false);
+  useEffect(() => { try { setHello(!localStorage.getItem("giddit:git-intro")); } catch {} }, []);
+  const gotIt = () => { setHello(false); try { localStorage.setItem("giddit:git-intro", "1"); } catch {} };
   const [logging, setLogging] = useState(false);
   const [ahead, setAhead] = useState(false);
   const addWater = (oz: number) => update((x) => {
@@ -65,6 +69,12 @@ export function GidCoachCard({ d }: { d: Data }) {
     <section className={`card gid-card ${folded ? "folded" : ""}`} aria-label="Gid, your trainer">
       <GidTop folded={folded} onToggle={toggle} line={g.say} />
       {!folded && <>
+      {hello && (
+        <div className="gid-hello" role="note">
+          <span><b>Hey, I&apos;m Gid, your trainer!</b> Tap Gid up top any time to type or talk: workouts, plans, food, or finding your way around. Rather do it yourself? All good.</span>
+          <button className="link small" onClick={gotIt}>Got it</button>
+        </div>
+      )}
       <p className="gid-say">{g.say}</p>
       <div className="gid-list">
         {g.tips.map((t) => (
