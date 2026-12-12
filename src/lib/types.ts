@@ -86,6 +86,8 @@ export type Workout = {
   extras: Extra[];
   noWarmup?: boolean; // "No warm-up today": the warm-up card folds to one line
   feeling?: number; // 1–5, journal card at the end
+  preFeel?: "low" | "ok" | "great"; // how you felt before starting (owner, Dec 12); "low" eased the workout
+  easedFrom?: Block[]; // the workout as written, kept so "Back to as written" can undo the easier version
   routineId?: string; // the routine it came from
   scheduleId?: string; // the routine schedule it came from (once or weekly)
   programId?: string; // the program run it belongs to (3.19)

@@ -15,6 +15,7 @@ import { MicButton } from "@/components/MicButton";
 import { ExerciseCard, type SetRun } from "@/components/workout/ExerciseCard";
 import { ExtrasCard } from "@/components/workout/ExtrasCard";
 import { SwapSheet } from "@/components/workout/SwapSheet";
+import { FeelCheck } from "@/components/workout/FeelCheck";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { ExerciseMedia, MediaStrip } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
@@ -382,6 +383,7 @@ function WorkoutView({ d }: { d: Data }) {
           <button className="btn small" style={{ color: "var(--danger-text)" }} onClick={() => { setMore(false); setConfirm("delete"); }}>Delete…</button>
         </div>
       )}
+      {!editing && <FeelCheck d={d} w={w} />}
       {!editing && !(w.status === "in_progress" || w.status === "paused") && (
         <div className="row wrap" style={{ gap: 8 }}>
           {w.status === "planned" && <button className="btn small" onClick={() => setSwitching(true)}>⇄ Switch</button>}
@@ -605,7 +607,7 @@ function WorkoutView({ d }: { d: Data }) {
           );
         })()}
 
-        <section className="card journal">
+        {w.status !== "planned" && <section className="card journal">
           <span className="card-title">How did it go?</span>
           <div className="row" style={{ justifyContent: "space-between" }}>
             {FEELINGS.map((f) => (
@@ -631,7 +633,7 @@ function WorkoutView({ d }: { d: Data }) {
           ) : (
             <span className="small muted">Saves to your journal when you finish.</span>
           )}
-        </section>
+        </section>}
         </>
       )}
 

@@ -11,6 +11,7 @@ import { DayPlanner, RestWarning, type DayPlan } from "@/components/RepeatSheet"
 import { applyPlan, repeatDays } from "@/lib/repeat";
 import { defaultFit } from "@/lib/library";
 import { SaveRoutine } from "@/components/SaveRoutine";
+import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { getData, uid, update } from "@/lib/store";
 import { BAG_EVENT } from "@/lib/queue";
@@ -72,6 +73,7 @@ function Builder({ d }: { d: Data }) {
   });
   const [savingRoutine, setSavingRoutine] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false); // Save… (owner, Dec 10): today, another day, or as a routine
+  const [sentMsg, setSentMsg] = useState("");
   const [otherDay, setOtherDay] = useState(addDays(todayKey(), 1));
   const [picking, setPicking] = useState(false);
   // Step 1 (owner, Dec 12): what you're working on and how you count it, set once; every move you pick starts there.
@@ -425,6 +427,9 @@ function Builder({ d }: { d: Data }) {
                 <button className="btn small primary" onClick={() => { setSaveOpen(false); save(false, otherDay); }}>Plan it</button>
               </div>
             </div>
+            <button className="add-opt" onClick={async () => setSentMsg(await shareLink(name.trim() || finalKind || "Workout", shareUrl(workoutPayload({ name: name.trim() || finalKind || "Workout", kind: finalKind, blocks }, d.profile?.firstName))))}>
+              <span className="add-opt-ic" aria-hidden>↗</span><span className="grow" style={{ textAlign: "left" }}><b>Send to someone</b><span className="small muted" style={{ display: "block" }}>{sentMsg || "A private link: they open it to start it or put it on a day. Only the workout and your first name go with it."}</span></span>
+            </button>
             <button className="add-opt" onClick={() => { setSaveOpen(false); setSavingRoutine(true); setTimeout(() => document.getElementById("save-routine")?.scrollIntoView({ behavior: "smooth", block: "center" }), 100); }}>
               <span className="add-opt-ic" aria-hidden>🔁</span><span className="grow" style={{ textAlign: "left" }}><b>As a routine</b><span className="small muted" style={{ display: "block" }}>Reuse it any time, or repeat it every week.</span></span>
             </button>

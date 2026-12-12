@@ -4,12 +4,13 @@
 // (also mid-workout), opening a clean chat drawer. New people get a one-time hint that he's there to help. He builds
 // workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
 import { findHits } from "@/lib/search";
+import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import { todayKey } from "@/lib/dates";
 import { QuickLog } from "./food/QuickLog";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
+  PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
@@ -308,6 +309,8 @@ function EditsCard({ d, e, onDone }: { d: Data; e: NonNullable<ChatMsg["edits"]>
 function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange: (p: ChatPlan) => void; onClose: () => void }) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
+  const [sent, setSent] = useState("");
+  const [openIdx, setOpenIdx] = useState(-1);
   const mins = Math.round(p.items.reduce((t, it) => t + it.sets * ((it.timed ? it.reps : it.reps * 4) + 75) + 30, 0) / 60);
   const start = () => {
     const w = planWorkout(d, p, "in_progress");
@@ -330,22 +333,27 @@ function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange:
         const e = exerciseById(it.exId);
         return (
           <div key={`${it.exId}-${i}`} className="ai-ex">
-            <div className="between" style={{ alignItems: "flex-start" }}>
+            {/* Tap a move for its options (Dec 12: same pattern as the builder, nothing extra until you tap). */}
+            <button className="between ai-ex-top" aria-expanded={openIdx === i} onClick={() => setOpenIdx(openIdx === i ? -1 : i)}>
               <span><b style={{ display: "block" }}>{e.name}</b><span className="small muted num">{e.body_part} · {it.sets} × {it.timed ? `${it.reps}s` : it.reps}{it.weight ? ` · ${it.weight} lb` : ""}</span></span>
-            </div>
-            <div className="ai-ex-btns">
-              <button onClick={() => onChange(swapSame(d, p, i))}>Swap {e.body_part === "Full body" ? "move" : e.body_part}</button>
-              <button onClick={() => onChange(changeMove(d, p, i))}>Change exercise</button>
-              <button className="danger" onClick={() => onChange(removeMove(p, i))}>Remove</button>
-            </div>
+              <span className="open-ic" aria-hidden>{openIdx === i ? "−" : "+"}</span>
+            </button>
+            {openIdx === i && (
+              <div className="ai-ex-btns">
+                <button onClick={() => onChange(swapSame(d, p, i))}>Swap</button>
+                <button className="danger" onClick={() => { onChange(removeMove(p, i)); setOpenIdx(-1); }}>Remove</button>
+              </div>
+            )}
           </div>
         );
       })}
       <div className="row" style={{ gap: 8 }}>
         <button className="btn small grow" onClick={edit} disabled={!p.items.length}>Edit first</button>
         <button className="btn small grow" onClick={save} disabled={saved || !p.items.length}>{saved ? "Saved ✓" : "Save"}</button>
+        <button className="btn small" aria-label="Send to someone" onClick={async () => { const w = planWorkout(d, p, "planned"); setSent(await shareLink(w.name, shareUrl(workoutPayload(w, d.profile?.firstName)))); }} disabled={!p.items.length}>↗ Send</button>
         <button className="btn small primary grow" onClick={start} disabled={!p.items.length}>Start now</button>
       </div>
+      {sent && <span className="small accent" role="status">{sent} They open it to start it or put it on a day. Only the workout and your first name are in the link.</span>}
     </div>
   );
 }
