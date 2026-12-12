@@ -7,6 +7,7 @@ import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
+import { GidCoachCard } from "@/components/GidCoach";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
@@ -74,6 +75,9 @@ function HomeBody({ d }: { d: Data }) {
           <Link href="/achievements" className={`streak-flame s${streak >= 30 ? 3 : streak >= 14 ? 2 : streak >= 7 ? 1 : 0}`} aria-label={`${streak}-day streak`}><Gym name="flame" size={18} /><b className="num">{streak}</b></Link>
         )}
       </div>
+
+      {/* Gid calls the shots (owner, Dec 12): always first on Home, not an Edit Home switch. */}
+      {wk === 0 && !day && <GidCoachCard d={d} />}
 
       {/* Time-machine week (Master UI, Dec 12): tap a past day for its receipt, a future day for its plan. */}
       {show("week") && <section className="card week-card" aria-label="Your week">

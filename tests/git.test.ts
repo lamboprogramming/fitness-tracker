@@ -5,6 +5,7 @@ import { getData, update } from "../src/lib/store";
 import { COMMON, macroCheck, maintenance } from "../src/lib/nutrition";
 import { libWorkout } from "../src/lib/library";
 import { longBuild, partnerFor, shortBuild } from "../src/lib/buildOn";
+import { dayFuel, gidToday } from "../src/lib/gid";
 
 let fails = 0, passes = 0;
 const ok = (cond: boolean, msg: string) => { if (cond) passes++; else { fails++; console.log("FAIL", msg); } };
@@ -88,6 +89,17 @@ for (const f of COMMON) ok(macroCheck(f) === null, `built-in USDA food passes 4/
 const m = maintenance(180, { heightIn: 70, sex: "m", age: 30 });
 ok(m.how === "Mifflin-St Jeor" && m.kcal > 2700 && m.kcal < 2850, `Mifflin-St Jeor for 180 lb 5'10" 30 M ≈ 2,780 (got ${m.kcal})`);
 ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb without height/sex/age");
+
+// Gid calls the shots (Dec 12): rest days eat a bit less, leg days a bit more; nudges cover water, food and calories.
+{
+  const base = { kcal: 2400, protein: 180 };
+  ok(dayFuel(base, null).kcal === 2160, "rest day is about 10% less");
+  ok(dayFuel(base, ["Legs"]).kcal === 2520, "leg day is a bit more");
+  ok(dayFuel(base, ["Arms"]).kcal === 2400, "arm day is the target");
+  const g = gidToday(getData(), "2031-03-03", 12);
+  ok(g.tips.some((t) => t.k === "water") && g.tips.some((t) => t.k === "kcal"), "Gid nudges water and calories");
+  ok(g.week.length === 4 && g.say.length > 10, "Gid looks 3 days ahead and says something");
+}
 
 console.log(`${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);

@@ -1,0 +1,81 @@
+// Gid calls the shots (owner, Dec 12): "this workout is coming up today… get some water and log it… log what you eat
+// today… if they have a meal plan, they're supposed to eat their chicken… make sure you're getting a certain amount of
+// calories for the workout today, tomorrow, the arm workout in 2 days. He's involved. He cares."
+// Pure: works out today's nudges from your own data. Calorie numbers are the same labelled estimate as Nutrition
+// (your set goal, else Mifflin-St Jeor / rule of thumb from your weight); Gid never invents food numbers.
+import type { Data, Workout } from "./types";
+import { addDays, todayKey } from "./dates";
+import { occurrences } from "./routines";
+import { targets } from "./nutrition";
+import { totals } from "./food";
+
+export type GidDay = { date: string; offset: number; name: string | null; parts: string[]; kcal: number; protein: number };
+export type GidTip = { k: "water" | "food" | "meal" | "kcal" | "stretch" | "rest"; text: string; sub?: string; done?: boolean; mealIdx?: number };
+
+const partsOf = (blocks: Workout["blocks"]) => [...new Set(blocks.map((b) => b.part))];
+const BIG = ["Legs", "Glutes", "Full body"];
+
+/** What's on a day: a planned / live workout, else a scheduled routine. */
+function onDay(d: Data, date: string): { name: string; parts: string[]; done: boolean } | null {
+  const ws = Object.values(d.workouts).filter((w) => w.date === date);
+  const w = ws.find((x) => x.status === "in_progress" || x.status === "paused") ?? ws.find((x) => x.status === "planned") ?? ws.find((x) => x.status === "completed");
+  if (w) return { name: w.name || "Workout", parts: partsOf(w.blocks), done: w.status === "completed" };
+  const o = occurrences(d, date, date)[0];
+  return o ? { name: o.routine.name, parts: partsOf(o.routine.blocks), done: false } : null;
+}
+
+/** Training days get your full target (a little more on leg / full-body days); rest days about 10% less. */
+export function dayFuel(base: { kcal: number; protein: number }, parts: string[] | null) {
+  const f = parts == null ? 0.9 : parts.some((p) => BIG.includes(p)) ? 1.05 : 1;
+  return { kcal: Math.round((base.kcal * f) / 10) * 10, protein: base.protein };
+}
+
+export const waterOzOf = (d: Data, date: string) => { const e = d.journal[date]; return e?.waterOz ?? Math.round((e?.water ?? 0) * 8); };
+
+/** Today plus the next 3 days, each with its fuel target. */
+export function gidWeek(d: Data, today = todayKey()): GidDay[] {
+  const base = targets(d);
+  return [0, 1, 2, 3].map((n) => {
+    const date = addDays(today, n);
+    const w = onDay(d, date);
+    const f = dayFuel(base, w ? w.parts : null);
+    return { date, offset: n, name: w?.name ?? null, parts: w?.parts ?? [], ...f };
+  });
+}
+
+export const whenWord = (n: number) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`);
+
+/** Gid's headline and to-dos for today. hour lets tests pin the time of day. */
+export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours()) {
+  const week = gidWeek(d, today);
+  const t = week[0];
+  const w = onDay(d, today);
+  const e = d.journal[today];
+  const eaten = totals(e?.meals ?? []);
+  const water = waterOzOf(d, today), waterGoal = d.waterGoal ?? 100;
+  const next = week.slice(1).find((x) => x.name);
+  const first = d.profile?.firstName?.trim();
+  const hi = first ? `${first}, ` : "";
+  const what = w ? (w.name && w.name !== "Workout" ? w.name : w.parts.slice(0, 2).join(" + ") || "Workout") : null;
+
+  let say: string;
+  if (w?.done) say = `${hi}nice work on ${w.name}. Refuel now: get some protein in and finish your water.`;
+  else if (w) say = `${hi}${what} today. Get some water in before you start, and eat something about an hour before.`;
+  else if (next) say = `${hi}rest day today. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so eat well and stretch.`;
+  else say = `${hi}nothing on today. Want me to put a workout on your week? Just ask.`;
+
+  const tips: GidTip[] = [];
+  tips.push({ k: "water", text: water >= waterGoal ? "Water done for today" : water ? `Keep drinking: ${water} of ${waterGoal} oz` : w && !w.done ? "Drink 16 oz before you train" : "Log your water", done: water >= waterGoal });
+  const plan = d.mealPlan?.meals ?? [];
+  const logged = (items: string) => !!e?.meals.some((m) => m.text === items);
+  const slot = hour < 10 ? 0 : hour < 14 ? 1 : hour < 18 ? 2 : 3;
+  const mi = plan.findIndex((m, i) => !logged(m.items) && i >= Math.min(slot, plan.length - 1));
+  const pick = mi >= 0 ? mi : plan.findIndex((m) => !logged(m.items));
+  if (pick >= 0) tips.push({ k: "meal", text: `${plan[pick].label}: ${plan[pick].items}`, sub: `Your plan · ${plan[pick].kcal} cal · ${plan[pick].protein}g protein`, mealIdx: pick });
+  else if (!plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: e?.meals.length ? `${eaten.kcal.toLocaleString()} cal logged so far` : "Tell me or scan it. I'll use real numbers.", done: false });
+  const left = Math.max(0, t.kcal - eaten.kcal);
+  tips.push({ k: "kcal", text: w ? `Eat about ${t.kcal.toLocaleString()} cal today` : `About ${t.kcal.toLocaleString()} cal on a rest day`, sub: `${left.toLocaleString()} left · ${Math.max(0, t.protein - eaten.protein)}g protein left`, done: eaten.kcal >= t.kcal });
+  if (w && !w.done) tips.push({ k: "stretch", text: "Warm up first: 5 min of dynamic stretches" });
+  else if (!w) tips.push({ k: "rest", text: "Stretch 10 minutes today", sub: "Helps you recover for the next one" });
+  return { say, tips, week, setGoal: targets(d).set };
+}

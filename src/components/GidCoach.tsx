@@ -1,0 +1,84 @@
+"use client";
+
+// Gid's card at the top of Home (owner, Dec 12): he calls the shots for today. What's on, water, what to eat (your
+// meal plan if you have one), and calories for today and the workouts coming up. Every row does something.
+import Link from "next/link";
+import { useState } from "react";
+import type { Data } from "@/lib/types";
+import { gidToday, whenWord, type GidTip } from "@/lib/gid";
+import { update, uid } from "@/lib/store";
+import { blankEntry } from "@/lib/journal";
+import { nowHM, todayKey } from "@/lib/dates";
+import { mealCatOf, saveLog } from "@/lib/assistant";
+import { openAssistant } from "./Assistant";
+import { LogSheetModal } from "./DayLog";
+import { OpenClose } from "./Icons";
+
+const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", kcal: "🔥", stretch: "🤸", rest: "🧘" };
+
+export function GidCoachCard({ d }: { d: Data }) {
+  const today = todayKey();
+  const g = gidToday(d, today);
+  const [logging, setLogging] = useState(false);
+  const [ahead, setAhead] = useState(false);
+  const addWater = (oz: number) => update((x) => {
+    const j = (x.journal[today] ??= blankEntry(today));
+    j.waterOz = (j.waterOz ?? Math.round((j.water ?? 0) * 8)) + oz;
+    j.waterLog = [...(j.waterLog ?? []), { uid: uid(), oz, time: nowHM() }];
+    j.updatedAt = Date.now();
+  });
+  const act = (t: GidTip) => {
+    if (t.done) return null;
+    if (t.k === "water") return <button className="btn tiny primary" onClick={() => addWater(16)}>+16 oz</button>;
+    if (t.k === "food") return <button className="btn tiny primary" onClick={() => setLogging(true)}>Log</button>;
+    if (t.k === "meal" && t.mealIdx != null) {
+      const m = d.mealPlan!.meals[t.mealIdx];
+      return <button className="btn tiny primary" onClick={() => saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" })}>Ate it</button>;
+    }
+    if (t.k === "kcal") return <Link className="btn tiny" href="/food">See</Link>;
+    if (t.k === "stretch") return <button className="btn tiny" onClick={() => openAssistant("Add a 5-minute dynamic warm-up that fits today's workout to the start of it.", false, true)}>Add</button>;
+    return <button className="btn tiny" onClick={() => openAssistant("Give me a 10-minute stretch for my rest day.", false, true)}>Show me</button>;
+  };
+  const coming = g.week.slice(1).filter((x) => x.name);
+  return (
+    <section className="card gid-card" aria-label="Gid, your trainer">
+      <div className="gid-top">
+        <span className="gid-av" aria-hidden>✦</span>
+        <span className="grow"><b>Gid</b> <small>· your trainer</small></span>
+      </div>
+      <p className="gid-say">{g.say}</p>
+      <div className="gid-list">
+        {g.tips.map((t) => (
+          <div key={t.k} className={`gid-row ${t.done ? "done" : ""}`}>
+            <span className="gid-ic" aria-hidden>{t.done ? "✓" : ICON[t.k]}</span>
+            <span className="grow" style={{ minWidth: 0 }}><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}</span>
+            {act(t)}
+          </div>
+        ))}
+      </div>
+      {coming.length > 0 && (
+        <>
+          <button className="gid-ahead" aria-expanded={ahead} onClick={() => setAhead(!ahead)}>
+            <span className="grow">Fuel for what&apos;s coming up</span><OpenClose open={ahead} />
+          </button>
+          {ahead && (
+            <div className="gid-list">
+              {g.week.slice(1).map((x) => (
+                <div key={x.date} className="gid-row">
+                  <span className="gid-day">{whenWord(x.offset)}</span>
+                  <span className="grow" style={{ minWidth: 0 }}><b>{x.name ?? "Rest day"}</b><small>About {x.kcal.toLocaleString()} cal · {x.protein}g protein</small></span>
+                </div>
+              ))}
+            </div>
+          )}
+          <small className="gid-note">{g.setGoal ? "From your calorie goal." : "Estimates from your weight."} Training days a bit more, rest days a bit less. Not medical advice.</small>
+        </>
+      )}
+      <button className="gid-talk" onClick={() => openAssistant()}>
+        <span className="grow">Talk to Gid…</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
+      </button>
+      {logging && <LogSheetModal d={d} k="meal" date={today} onClose={() => setLogging(false)} />}
+    </section>
+  );
+}

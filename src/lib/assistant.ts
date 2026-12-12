@@ -14,6 +14,7 @@ import { autoCount, totals } from "./food";
 import { addDays, todayKey } from "./dates";
 import { nextMonday } from "./programs";
 import { runsOf } from "./run";
+import { gidWeek, waterOzOf, whenWord } from "./gid";
 import { swapOptions } from "./swap";
 import { defaultFit, inCategory, libWorkout, toWorkout, type CategoryKey } from "./library";
 import { BODY_PARTS, type BodyPart, type ProgramRun, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
@@ -241,6 +242,8 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
       .map((w) => `${w.date} ${w.name} (${[...new Set(w.blocks.map((b) => b.part))].join(", ")})${w.noWarmup ? ", skipped warm-up" : ""}${w.note ? `: "${w.note.slice(0, 80)}"` : ""}`),
     runs: runsOf(d).slice(0, 3).map((r) => `${new Date(r.startedAt).toISOString().slice(0, 10)} ${r.kind} ${r.miles.toFixed(1)} mi${r.incline ? ` at ${r.incline}% incline` : ""}${r.note ? `: "${r.note.slice(0, 60)}"` : ""}`),
     todayNote: (e?.notes ?? "").slice(0, 200),
+    fuelAhead: gidWeek(d).map((x) => ({ when: whenWord(x.offset), workout: x.name ?? "rest", kcalEstimate: x.kcal, protein: x.protein })),
+    waterOzToday: waterOzOf(d, todayKey()),
     lifts: lastWeights(d),
     activePlan: d.programs.find((r) => r.status === "active")?.name ?? null,
   };
