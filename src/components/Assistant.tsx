@@ -10,7 +10,7 @@ import { QuickLog } from "./food/QuickLog";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
+  PLACES, applyEdits, applySettings, ask, whereAmI, buildChatPlan, editLine, liveOf, targetOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
@@ -146,7 +146,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     if (a.go && PLACES[a.go]) reply.go = a.go;
     if (a.find && a.find.trim() && findHits(getData(), a.find).length) reply.find = a.find.trim();
     if (a.program && a.program.phases.length) reply.program = a.program;
-    const live = liveOf(d);
+    const live = targetOf(d);
     // Live changes happen straight away (owner, Dec 12: "it should be done"); Undo takes them back.
     if (a.edits && a.edits.length && live) { gidSnap(); reply.edits = { list: a.edits, workoutId: live.id, done: applyEdits(getData(), live.id, a.edits) }; gidCount("changes"); }
     setMsgs((ms) => [...ms, reply]);

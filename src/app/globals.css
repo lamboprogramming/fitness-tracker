@@ -2195,3 +2195,14 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .pop-menu button:active { background: var(--surface-2, rgba(127,127,127,.12)); }
 .pop-menu button.danger { color: var(--danger-text); }
 .water-nudge { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+/* Sections you can add, swap or remove (Dec 12) */
+.add-sec-row { display: flex; flex-direction: column; gap: 8px; }
+.sec-head .pop-menu, .cam-wrap { z-index: 30; }
+.cam-wrap { position: relative; display: inline-flex; }
+.cam-msg { position: absolute; top: calc(100% + 4px); right: 0; white-space: nowrap; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px 8px; }
+.ck-cam { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: inherit; display: grid; place-items: center; }
+.photo-list { display: flex; flex-direction: column; gap: 10px; }
+.photo-item { display: flex; align-items: center; gap: 12px; }
+.sec-card:has(.pop-menu) { overflow: visible; position: relative; z-index: 31; }
+.sec-card:has(.pop-menu) .sec-head { border-radius: 22px 22px 0 0; }
+.sec-card.closed:has(.pop-menu) .sec-head { border-radius: 22px; }

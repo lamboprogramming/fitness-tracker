@@ -1,5 +1,6 @@
 "use client";
 
+import { CameraButton } from "../CameraButton";
 import { Sparkle, openAssistant } from "../Assistant";
 
 // Active session cockpit (Master UI, Dec 12). Top bar: Minimize · title + live timer (tap to pause) · + Co-Train ·
@@ -112,6 +113,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         <button className="ck-title" onClick={paused ? onResume : onPause} aria-label={paused ? "Resume the clock" : "Pause the clock"}>
           <b>{w.name}</b><span className="num">{paused ? "Paused · " : ""}{elapsed}</span>
         </button>
+        <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} className="ck-cam" />
         <button className="ck-gid" onClick={() => openAssistant()} aria-label="Ask Gid, your trainer"><Sparkle size={15} /><b>Gid</b></button>
         <button className="ck-end" onClick={onEnd}>End</button>
       </div>

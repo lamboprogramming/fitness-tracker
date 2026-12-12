@@ -54,7 +54,7 @@ const Answer = z.object({
     })),
   }).nullable().describe("Only for a plan longer than one workout: a multi-week program, from 2 weeks up to 2 years, for any goal"),
   edits: z.array(z.object({
-    action: z.enum(["swap", "replace", "remove", "add", "sets", "timer", "warmup"]).describe("swap = another move for the same muscle (you don't name it); replace = a move they named ('to'); add = a new move ('to' if they named one, else one for 'part'); sets = sets/reps/weights/rest; timer = start or stop the rest timer now; warmup = replace the warm-up with the moves in 'warmup'"),
+    action: z.enum(["swap", "replace", "remove", "add", "sets", "timer", "warmup", "cooldown", "section_remove", "section_swap", "section_add"]).describe("swap = another move for the same muscle (you don't name it); replace = a move they named ('to'); add = a new move ('to' if they named one, else one for 'part'); sets = sets/reps/weights/rest; timer = start or stop the rest timer now; warmup / cooldown = replace the warm-up / cool-down with the moves in 'warmup'; section_remove = take out a whole section ('move' = 'warm-up' or 'cool-down', else the section's 'part'); section_swap = a fresh set of moves for a whole section (same rules); section_add = a new section for 'part', or cardio first when 'to' is 'Run', 'Bike' or 'Row' with 'seconds' (e.g. 600 for 10 min)"),
     move: z.string().describe("The exact name of the move in their workout in progress; empty for add, timer and warmup"),
     to: z.string().describe("For replace/add: the move they asked for by name, e.g. 'Hammer curl'; else empty"),
     part: Part.describe("For add: the body part to add a move for; otherwise the move's body part"),
@@ -66,7 +66,7 @@ const Answer = z.object({
     rests: z.array(z.number()).describe("Per-set rest in seconds for the sets not done yet, e.g. [60,120]; empty to keep"),
     seconds: z.number().describe("For timer: seconds to count down; 0 means stop the timer"),
     warmup: z.array(z.object({ name: z.string(), details: z.string().describe("e.g. '10 each side' or '30 sec'") })).describe("For warmup: the new warm-up moves; else empty"),
-  })).nullable().describe("Only when they ask to change the workout they are doing right now (liveWorkout in the context). Anything they could change by hand, you can change. It is applied straight away and they can undo it."),
+  })).nullable().describe("Only when they ask to change the workout in progress or open on their screen (liveWorkout in the context, with its sections). Anything they could change by hand, you can change, including whole sections. It is applied straight away and they can undo it. A warm-up is recommended: when they drop it, do it, and mention once that it helps prevent injury."),
   settings: z.object({
     level: z.enum(["", "beginner", "intermediate", "advanced"]).describe("Empty to keep"),
     waterGoalOz: z.number().describe("Daily water goal in oz, 0 to keep"),

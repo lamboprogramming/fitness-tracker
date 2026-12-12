@@ -15,6 +15,8 @@ import { ExerciseCard, type SetRun } from "@/components/workout/ExerciseCard";
 import { ExtrasCard } from "@/components/workout/ExtrasCard";
 import { SwapSheet } from "@/components/workout/SwapSheet";
 import { WaterNudge } from "@/components/workout/FeelCheck";
+import { CameraButton } from "@/components/CameraButton";
+import { CARDIO, addSection, moveSection, removeExtras, removeSection, sectionTitle, swapExtras, swapSection } from "@/lib/sections";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { ExerciseMedia, MediaStrip } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
@@ -66,11 +68,12 @@ function WorkoutView({ d }: { d: Data }) {
   const [run, setRun] = useState<SetRun | null>(null);
   const [swapFor, setSwapFor] = useState<string | null>(null); // exercise uid with the Swap sheet open
   const [undo, setUndo] = useState<{ text: string; before: Workout } | null>(null);
+  const [secMenu, setSecMenu] = useState<string | null>(null);
+  const [addingSec, setAddingSec] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [justDone, setJustDone] = useState(false); // the celebration plays once, right after Finish
   const [repeating, setRepeating] = useState(false);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
-  const [mediaOpen, setMediaOpen] = useState(false); // block uid with the exercise picker open
   // Fold any block (owner, Dec 10): close the warm-up or a section when you're done with it, open it to change it.
   const folds = useFolds(`w:${id}`);
   // When a section's last set (or the warm-up's last item) is checked, fold it so the next one moves up (owner, Dec 10).
@@ -147,6 +150,7 @@ function WorkoutView({ d }: { d: Data }) {
   const canCheck = w.status === "in_progress" || editing;
   const canEdit = editing || w.status === "planned" || w.status === "in_progress" || w.status === "paused";
   const mutate = (fn: (x: Workout) => void) => update((dd) => { const x = dd.workouts[id]; if (x) fn(x); });
+  const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
 
   const all = w.blocks.flatMap((b) => b.exercises);
   const total = countSets(w);
@@ -386,6 +390,7 @@ function WorkoutView({ d }: { d: Data }) {
           {w.status === "planned" && <button className="btn small" onClick={async () => setShared(await shareLink(w.name, shareUrl(workoutPayload(w, d.profile?.firstName))))}>↗ Share</button>}
           {w.status === "incomplete" && <button className="btn small primary" onClick={resume}>Pick it back up</button>}
           <span className="grow" />
+          <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} />
           <button className="icon-btn sm" aria-label="More" aria-expanded={more} onClick={() => setMore(!more)}>⋯</button>
           {more && (
             <div className="pop-menu" role="menu">
@@ -463,7 +468,8 @@ function WorkoutView({ d }: { d: Data }) {
         return (
           <>
             <ExtrasCard n={1} canSkip={canCheck} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
-              skipped={!!w.noWarmup} onSkip={(skip) => mutate((x) => { x.noWarmup = skip; })} />
+              skipped={!!w.noWarmup} onSkip={(skip) => mutate((x) => { x.noWarmup = skip; })}
+              onSwapAll={() => mutate((x) => swapExtras(x, "warmup"))} onRemoveAll={() => { keepUndo("Warm-up removed"); mutate((x) => removeExtras(x, "warmup")); }} />
           </>
         );
       })()}
@@ -475,12 +481,24 @@ function WorkoutView({ d }: { d: Data }) {
             <button className="row sec-toggle block-fold" style={{ gap: 12, alignItems: "center" }} onClick={() => folds.toggle(b.uid)} aria-expanded={bOpen}>
               <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)}</span>
               <span className="sec-titles">
-                <h3>{b.part}{b.from ? ` · ${b.from}` : ""}</h3>
+                <h3>{sectionTitle(b)}</h3>
                 <small className="num">{b.exercises.length} exercise{b.exercises.length === 1 ? "" : "s"} · {bAll && bDone === bAll ? "✓ all done" : bSkip && bDone + bSkip === bAll ? (bDone ? `${bDone} done · ${bSkip} skipped` : "Skipped") : `${bDone} of ${bAll} sets${bSkip ? ` · ${bSkip} skipped` : ""}`}{bOpen ? "" : " · tap to open"}{b.part === "HIIT" && bOpen ? " · rounds of work, then rest" : ""}</small>
               </span>
               <FoldChevron open={bOpen} />
             </button>
-            {(() => { const m = Math.max(0, ...b.exercises.map((e) => e.sets.length)); return <span className={`repeat-badge ${m > 1 ? "" : "one"}`}><RepeatTimes n={m} size={34} /><span className="repeat-word">{m === 1 ? "set" : "sets"}</span></span>; })()}
+            {canEdit && !bDone ? (
+              <span style={{ position: "relative" }}>
+                <button className="icon-btn sm plain" aria-label={`${sectionTitle(b)} options`} aria-expanded={secMenu === b.uid} onClick={() => setSecMenu(secMenu === b.uid ? null : b.uid)}>⋯</button>
+                {secMenu === b.uid && (
+                  <span className="pop-menu" role="menu">
+                    {b.from !== "Cardio" && b.part !== "HIIT" && <button role="menuitem" onClick={() => { keepUndo(`${sectionTitle(b)} swapped`); mutate((x) => swapSection(d, x, b.uid)); setSecMenu(null); }}>Swap the whole section</button>}
+                    {bi > 0 && <button role="menuitem" onClick={() => { mutate((x) => moveSection(x, b.uid, -1)); setSecMenu(null); }}>Move up</button>}
+                    {bi < w.blocks.length - 1 && <button role="menuitem" onClick={() => { mutate((x) => moveSection(x, b.uid, 1)); setSecMenu(null); }}>Move down</button>}
+                    <button role="menuitem" className="danger" onClick={() => { keepUndo(`${sectionTitle(b)} removed`); mutate((x) => removeSection(x, b.uid)); setSecMenu(null); }}>Remove section</button>
+                  </span>
+                )}
+              </span>
+            ) : (() => { const m = Math.max(0, ...b.exercises.map((e) => e.sets.length)); return <span className={`repeat-badge ${m > 1 ? "" : "one"}`}><RepeatTimes n={m} size={34} /><span className="repeat-word">{m === 1 ? "set" : "sets"}</span></span>; })()}
           </div>
           {bOpen && <div className="sec-body">
           {(b.partner || canEdit) && (
@@ -585,6 +603,19 @@ function WorkoutView({ d }: { d: Data }) {
         </div>
       )}
 
+      {canEdit && (
+        <div className="add-sec-row">
+          <button className="sec-add" onClick={() => setAddingSec(!addingSec)} aria-expanded={addingSec}>+ Add a section</button>
+          {addingSec && (
+            <div className="chips">
+              {(["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core", "Full body"] as const).map((p) => (
+                <button key={p} className="chip" onClick={() => { mutate((x) => addSection(d, x, p)); setAddingSec(false); }}>{p}</button>
+              ))}
+              {CARDIO.map((c) => <button key={c.name} className="chip" onClick={() => { mutate((x) => addSection(d, x, "Cardio", { cardio: c.name, at: "start" })); setAddingSec(false); }}>🏃 {c.label}</button>)}
+            </div>
+          )}
+        </div>
+      )}
       {/* Calmer while lifting (owner, Dec 9): the end-of-workout bits fold into one row until every set is done. */}
       {(w.status === "in_progress" || w.status === "paused") && doneSets < total && !wrapOpen ? (
         <button className="card between" style={{ textAlign: "left", color: "inherit" }} onClick={() => setWrapOpen(true)} aria-expanded={false}>
@@ -593,26 +624,24 @@ function WorkoutView({ d }: { d: Data }) {
         </button>
       ) : (
         <>
-        <ExtrasCard canSkip={canCheck} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })} />
+        <ExtrasCard canSkip={canCheck} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
+          onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />
 
         {(() => {
-          // Optional (owner, Dec 9): progress pics or videos, the gym, anything. Folded until you want it.
+          // Photos (owner, Dec 12): just the 📷 icon (top row and this card); what you took shows here as small
+          // thumbnails, and in You › Photos with the workout, date and time.
           const mine = mediaWhere(d, (m) => m.where === "workout" && m.workoutId === w.id);
-          return (
-            <section className="card" style={{ gap: 10 }}>
-              <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit", textAlign: "left" }} onClick={() => setMediaOpen(!mediaOpen)} aria-expanded={mediaOpen || mine.length > 0}>
-                <span><b>📷 Photos &amp; videos</b><span className="small muted" style={{ display: "block" }}>{mine.length ? `${mine.length} saved with this workout` : "Optional: progress pics, the gym, anything. They stay on this phone."}</span></span>
-                {!mine.length && <span className="link">{mediaOpen ? "Hide" : "Add"}</span>}
-              </button>
-              {(mediaOpen || mine.length > 0) && <MediaStrip items={mine} owner={{ where: "workout", workoutId: w.id, date: w.date }} size={72} />}
-            </section>
-          );
+          if (!mine.length) return null;
+          return <MediaStrip items={mine} owner={{ where: "workout", workoutId: w.id, date: w.date }} size={56} canAdd={false} />;
         })()}
 
         {w.status !== "planned" && <section className="card journal">
           {/* After the workout (owner, Dec 12): no mood check. A proud word, and one tap on how hard it was, used
               only so next time can move you up (Easy → a little more). It never makes a workout easier. */}
-          <span className="card-title">{w.status === "completed" ? "You showed up. Be proud of that." : "How hard was that?"}</span>
+          <div className="between" style={{ gap: 10 }}>
+            <span className="card-title">{w.status === "completed" ? "You showed up. Be proud of that." : "How hard was that?"}</span>
+            <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} label="Add a photo: progress, food, anything" />
+          </div>
           {w.status === "completed" && <span className="small muted">How hard was that?</span>}
           <div className="feel-row">
             {EFFORT.map((f) => (

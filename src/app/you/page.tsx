@@ -26,6 +26,7 @@ function Body({ d }: { d: Data }) {
   const more = [
     { href: "/food", title: "Nutrition", sub: "Log food and water, scan, meal plans, your targets", ic: "🍽" },
     { href: "/journal", title: "Journal", sub: d.journal[todayKey()] ? "Today's entry started" : "How did today go?", ic: "📓" },
+    { href: "/photos", title: "Photos", sub: "Progress pics, food, anything you took", ic: "📷" },
     { href: "/friends", title: "Friends", sub: a.user ? "Train together, send workouts" : "Sign in to add friends", ic: "👥" },
     { href: "/learn", title: "Learn", sub: "Short lessons on training, food and recovery", ic: "🎓" },
     { href: "/places", title: "Equipment", sub: "Full gym or bodyweight, and what you have", ic: "🏋️" },
