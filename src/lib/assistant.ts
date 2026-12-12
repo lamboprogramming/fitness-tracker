@@ -70,7 +70,7 @@ export function placeFor(text: string): PlaceKey | null {
   return order.find((k) => hit.includes(k)) ?? null;
 }
 
-export type AiAnswer = { reply: string; go?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
+export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
 
 /** A built workout in the chat: the moves, editable in place. */
 export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean };
@@ -87,6 +87,7 @@ export type ChatMsg = {
   edits?: { list: AiEdit[]; workoutId: string; done?: string[] };
   changed?: string[]; // settings Gid changed, or "Undone"
   go?: string; // a place in the app (PLACES) Git offers to open
+  find?: string; // keywords: the top matching workouts / plans / moves show as cards to tap (Dec 12)
   sharedId?: string; // a plan for someone else, saved under Workouts → Sent & Shared
 };
 
@@ -226,6 +227,8 @@ export function localAnswer(text: string): AiAnswer {
     const uniq = [...new Set(parts)];
     return { ...none, reply: `Here's a ${uniq.join(" & ").toLowerCase()} workout. Swap, change or remove any move.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal } };
   }
+  const topic = /stretch|mobility|yoga|pilates|hiit|cardio|boxing|warm[- ]?up|recovery|injur|plan|program|running|run\b/.exec(t);
+  if (topic) return { ...none, reply: "Here are a few that fit. Tap one to open it.", find: topic[0] };
   return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Gid online, which needs you signed in." };
 }
 
@@ -284,7 +287,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     if (res.error === "signin" || res.error === "setup" || res.error?.startsWith("Couldn't reach")) return local;
     return { ...local, reply: local.workout || local.log ? local.reply : (res.message ?? local.reply) };
   }
-  return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null };
+  return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null, find: (res as { find?: string | null }).find ?? null };
 }
 
 /** Settings Gid can change by asking (owner, Dec 12: "anything I would normally edit"). Returns what changed. */

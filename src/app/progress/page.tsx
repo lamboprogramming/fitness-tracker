@@ -2,7 +2,6 @@
 
 import { TourButton } from "@/components/Tour";
 
-import { openAssistant } from "@/components/Assistant";
 import { gidRead } from "@/lib/gid";
 import { FoodCard } from "@/components/FoodCard";
 
@@ -145,7 +144,7 @@ function GidRead({ d }: { d: Data }) {
     <section className="card gid-card" aria-label="How you're doing">
       <p className="gid-say">{r.say}</p>
       {r.nudge && <span className="small" style={{ lineHeight: 1.45 }}>{r.nudge}</span>}
-      {r.ask && <button className="btn small primary" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(r.ask!, false, true)}>{r.ask}</button>}
+      {r.go && <Link className="btn small primary" style={{ alignSelf: "flex-start" }} href={r.go.href}>{r.go.label} ›</Link>}
     </section>
   );
 }
