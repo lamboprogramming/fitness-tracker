@@ -13,7 +13,6 @@ import { CategoryCard, LibRow, PartCard } from "@/components/LibraryCards";
 import { PartExercises } from "@/components/PartShelf";
 import { allExercises } from "@/lib/workouts";
 import { AREA_TO_PART, PARTS, partInfo, workoutsFor } from "@/lib/parts";
-import { QueueTray } from "@/components/QueueTray";
 import { CATEGORIES, LIBRARY, category, defaultFit } from "@/lib/library";
 import type { Data } from "@/lib/types";
 import { FilterBar, useSavedPick, type Pick as FPick } from "@/components/FilterSheet";
@@ -122,7 +121,6 @@ function Body({ d }: { d: Data }) {
           <PartExercises d={d} p={pt} workouts={list.length} onPage />
         </section>
       )}
-      <QueueTray d={d} />
     </>
   );
 }

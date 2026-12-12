@@ -14,7 +14,6 @@ import { allExercises } from "@/lib/workouts";
 import { FilterBar, useSavedPick, type Group, type Pick } from "@/components/FilterSheet";
 import { placesOf } from "@/lib/library";
 import { keywordMatch } from "@/lib/queue";
-import { QueueTray } from "@/components/QueueTray";
 
 const SORTS = ["By body part", "A to Z", "Most used by me"];
 
@@ -143,7 +142,6 @@ function Body({ d }: { d: Data }) {
         </button>
       )}
 
-      <QueueTray d={d} />
     </>
   );
 }

@@ -10,7 +10,6 @@ import { CalendarIcon, SearchIcon } from "@/components/Icons";
 import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
-import { QueueTray } from "@/components/QueueTray";
 import { PartShelfRow, PlanShelf, ShelfFor } from "@/components/Shelf";
 import { GidAskRow } from "@/components/GidCoach";
 import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
@@ -203,7 +202,6 @@ function Body({ d }: { d: Data }) {
         </section>
       )}
 
-      <QueueTray d={d} />
     </>
   );
 }

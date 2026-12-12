@@ -9,7 +9,7 @@ import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
-import { GidCoachCard } from "@/components/GidCoach";
+import { GidCoachCard, isNewcomer } from "@/components/GidCoach";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
@@ -61,6 +61,7 @@ function HomeBody({ d }: { d: Data }) {
   ].filter((c) => c.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date));
   const view = !day || day === today ? "today" : day < today ? "past" : "future";
   const cards = homeCards(d);
+  const newcomer = isNewcomer(d);
   // Home never looks empty (owner, Dec 12): with no plan yet, the goals card and a plan to try show even if you
   // switched everything off.
   const hasPlan = d.programs.some((r) => r.status === "active");
@@ -79,8 +80,8 @@ function HomeBody({ d }: { d: Data }) {
         )}
       </div>
 
-      {/* Gid calls the shots (owner, Dec 12): always first on Home, not an Edit Home switch. */}
-      {wk === 0 && !day && <GidCoachCard d={d} />}
+      {/* New here: Gid first, introducing himself. Back again (owner, Dec 12): your week on top, a smaller Gid under it. */}
+      {wk === 0 && !day && newcomer && <GidCoachCard d={d} />}
 
       {/* Time-machine week (Master UI, Dec 12): tap a past day for its receipt, a future day for its plan. */}
       {show("week") && <section className="card week-card" aria-label="Your week">
@@ -111,6 +112,7 @@ function HomeBody({ d }: { d: Data }) {
           </div>
         )}
       </section>}
+      {wk === 0 && !day && !newcomer && <GidCoachCard d={d} />}
       {adding && <AddToDay date={adding} onClose={() => setAdding(null)} />}
 
       {view === "today" && (

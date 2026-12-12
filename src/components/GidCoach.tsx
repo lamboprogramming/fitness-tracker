@@ -38,10 +38,21 @@ export function GidTop({ folded, onToggle, line }: { folded: boolean; onToggle: 
   );
 }
 
+/** New here = no finished workout yet. New people get Gid's full hello; returning people a compact card (Dec 12). */
+export const isNewcomer = (d: Data) => !Object.values(d.workouts).some((w) => w.status === "completed");
+/** Compact styles for returning people (owner, Dec 12: "make him a little bit smaller"), previewed side by side:
+ *  line = one line + his top pick, + opens the rest; chips = one line + one-tap chips; fold = a single bar. */
+export type GidLook = "line" | "chips" | "fold";
+export const gidLook = (): GidLook => { try { const v = localStorage.getItem("giddit:gid-look"); return v === "chips" || v === "fold" ? v : "line"; } catch { return "line"; } };
+
 export function GidCoachCard({ d }: { d: Data }) {
   const today = todayKey();
   const g = gidToday(d, today);
-  const [folded, toggle] = useGidFold("home");
+  const newcomer = isNewcomer(d);
+  const [look, setLook] = useState<GidLook>("line");
+  useEffect(() => { setLook(gidLook()); }, []);
+  const [more, setMore] = useState(false);
+  const [folded, toggle] = useGidFold(newcomer ? "home" : `home-${look}`);
   // First visit (owner, Dec 12): Gid says hi inside his own card, not as a pop-up over the page.
   const [hello, setHello] = useState(false);
   useEffect(() => { try { setHello(!localStorage.getItem("giddit:git-intro")); } catch {} }, []);
@@ -72,33 +83,82 @@ export function GidCoachCard({ d }: { d: Data }) {
     if (t.k === "stretch") return <button className="btn tiny" onClick={() => openAssistant("Add a 5-minute dynamic warm-up that fits today's workout to the start of it.", false, true)}>Add</button>;
     return <button className="btn tiny" aria-expanded={stretchOpen} onClick={() => setStretchOpen(!stretchOpen)}>{stretchOpen ? "Hide" : "Show me"}</button>;
   };
+  const chipText = (t: GidTip) => ({ water: t.text.startsWith("Drink") ? "+16 oz first" : "+16 oz", food: "Log a meal", meal: "Ate my meal", back: "Comeback plan", kcal: eat.picks.length ? "What to eat?" : "Calories left", stretch: "Add a warm-up", rest: "Stretch" } as Record<GidTip["k"], string>)[t.k];
+  const chipTap = (t: GidTip) => {
+    if (t.k === "water") return addWater(16);
+    if (t.k === "food") return setLogging(true);
+    if (t.k === "kcal") return eat.picks.length ? setEatOpen(!eatOpen) : void (location.href = "/food");
+    if (t.k === "rest") return setStretchOpen(!stretchOpen);
+    if (t.k === "meal" && t.mealIdx != null) { const m = d.mealPlan!.meals[t.mealIdx]; return void saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" }); }
+    if (t.k === "back") return openAssistant("I'm coming back after a break. Build me a comeback plan that gets me back to where I was and past it.", false, true);
+    if (t.k === "stretch") return openAssistant("Add a 5-minute dynamic warm-up that fits today's workout to the start of it.", false, true);
+  };
   const coming = g.week.slice(1).filter((x) => x.name);
+  const tipRow = (t: GidTip) => (
+    <Fragment key={t.k}>
+      <div className={`gid-row ${t.done ? "done" : ""}`}>
+        <span className="gid-ic" aria-hidden>{t.done ? "✓" : ICON[t.k]}</span>
+        <span className="grow" style={{ minWidth: 0 }}><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}</span>
+        {act(t)}
+      </div>
+      {t.k === "rest" && stretchOpen && <StretchPicks />}
+      {t.k === "kcal" && eatOpen && <EatPicks picks={eat.picks} />}
+    </Fragment>
+  );
+  const logSheet = logging && <LogSheetModal d={d} k="meal" date={today} onClose={() => setLogging(false)} />;
+  const open = g.tips.filter((t) => !t.done);
+
+  // Returning people: a smaller Gid (owner, Dec 12). He says one thing; the rest is a tap away.
+  if (!newcomer && look !== "fold") {
+    const top = next ? null : open[0];
+    const rest = g.tips.filter((t) => t !== top);
+    return (
+      <section className="card gid-card gid-compact" aria-label="Gid, your trainer">
+        <div className="gid-line">
+          <span className="gid-av" aria-hidden>✦</span>
+          <p className="gid-say grow">{g.say}</p>
+          {look === "line" && rest.length > 0 && <button className="icon-btn sm plain" aria-expanded={more} aria-label={more ? "Show less" : "Show the rest"} onClick={() => setMore(!more)}><OpenClose open={more} /></button>}
+        </div>
+        {look === "line" && <>
+          {next ? <SuggestRow s={next} /> : top && <div className="gid-list">{tipRow(top)}</div>}
+          {more && <div className="gid-list">{rest.map(tipRow)}</div>}
+        </>}
+        {look === "chips" && <>
+          <div className="gid-chips">
+            {next && <Link className="chip gid-chip" href={next.href ?? "/workout"}>{next.icon} {next.label ?? "Go"}</Link>}
+            {open.map((t) => <button key={t.k} className={`chip gid-chip ${(t.k === "kcal" && eatOpen) || (t.k === "rest" && stretchOpen) ? "on" : ""}`} onClick={() => chipTap(t)}>{ICON[t.k]} {chipText(t)}</button>)}
+          </div>
+          {eatOpen && <EatPicks picks={eat.picks} />}
+          {stretchOpen && <StretchPicks />}
+        </>}
+        {logSheet}
+      </section>
+    );
+  }
+  // fold: one bar; tap to open the full card.
+  const isFolded = newcomer ? folded : !more;
+  const onFold = newcomer ? toggle : () => setMore(!more);
   return (
-    <section className={`card gid-card ${folded ? "folded" : ""}`} aria-label="Gid, your trainer">
-      <GidTop folded={folded} onToggle={toggle} line={g.say} />
-      {!folded && <>
-      {hello && (
+    <section className={`card gid-card ${isFolded ? "folded" : ""}`} aria-label="Gid, your trainer">
+      <GidTop folded={isFolded} onToggle={onFold} line={g.say} />
+      {!isFolded && <>
+      {/* New here (owner, Dec 12): Gid introduces himself and what he can do. Once they tap Got it, he just talks. */}
+      {newcomer && hello ? (
         <div className="gid-hello" role="note">
-          <span><b>Hey, I&apos;m Gid, your trainer!</b> Tap Gid up top any time to type or talk: workouts, plans, food, or finding your way around. Rather do it yourself? All good.</span>
+          <span><b>Hey, I&apos;m Gid, your trainer!</b> New here? I can build today&apos;s workout, plan your week, swap moves for what you have, and show you around. Tap Gid up top any time to type or talk. Rather do it yourself? All good.</span>
           <button className="link small" onClick={gotIt}>Got it</button>
         </div>
-      )}
-      <p className="gid-say">{g.say}</p>
+      ) : <p className="gid-say">{g.say}</p>}
+      {newcomer && hello ? (
+        // First visit: just three ways to start. The day's to-dos come once they've said hi back.
+        <div className="gid-starts">
+          {([["Build today's workout", "Build me a workout for today. Ask me what I feel like and how long I've got."], ["Plan my week", "Help me plan workouts for this week."], ["Show me around", "I'm new here. Show me around the app in a few steps."]] as const).map(([l, q]) => <button key={l} className="chip" onClick={() => openAssistant(q, false, true)}>{l}</button>)}
+        </div>
+      ) : <>
       {next && <SuggestRow s={next} />}
-      <div className="gid-list">
-        {g.tips.map((t) => (
-          <Fragment key={t.k}>
-          <div className={`gid-row ${t.done ? "done" : ""}`}>
-            <span className="gid-ic" aria-hidden>{t.done ? "✓" : ICON[t.k]}</span>
-            <span className="grow" style={{ minWidth: 0 }}><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}</span>
-            {act(t)}
-          </div>
-          {t.k === "rest" && stretchOpen && <StretchPicks />}
-          {t.k === "kcal" && eatOpen && <EatPicks picks={eat.picks} />}
-          </Fragment>
-        ))}
-      </div>
-      {coming.length > 0 && wants(d, "food") && (
+      <div className="gid-list">{g.tips.map(tipRow)}</div>
+      </>}
+      {!(newcomer && hello) && coming.length > 0 && wants(d, "food") && (
         <>
           <button className="gid-ahead" aria-expanded={ahead} onClick={() => setAhead(!ahead)}>
             <span className="grow">Fuel for what&apos;s coming up</span><OpenClose open={ahead} />
@@ -121,7 +181,7 @@ export function GidCoachCard({ d }: { d: Data }) {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
       </button>
       </>}
-      {logging && <LogSheetModal d={d} k="meal" date={today} onClose={() => setLogging(false)} />}
+      {logSheet}
     </section>
   );
 }

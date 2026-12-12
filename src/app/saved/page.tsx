@@ -11,7 +11,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { MoveRow } from "@/components/PartShelf";
-import { QueueTray } from "@/components/QueueTray";
 import { savedWorkoutKeys, savedWorkoutRows } from "@/components/SavedRows";
 import { todayKey } from "@/lib/dates";
 import { defaultFit } from "@/lib/library";
@@ -81,7 +80,6 @@ function Body({ d }: { d: Data }) {
         <Link className="set-row saved-link" href="/food/plan"><b>Meal plan</b><span className="grow" /><span aria-hidden>›</span></Link>
       </section>
 
-      <QueueTray d={d} />
     </>
   );
 }
