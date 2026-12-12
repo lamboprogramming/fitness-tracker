@@ -2132,3 +2132,15 @@ body:has(.bag-fab) .lib-actions { margin-bottom: 64px; }
 .gid-hello { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #B8F227 16%, transparent); font-size: 14px; line-height: 1.4; }
 .gid-hello .link { align-self: flex-end; }
 .shelf-line { margin: -6px 0 8px; display: block; }
+/* Plans in 3 steps (Dec 12) */
+.plan-step { position: relative; gap: 10px; padding-left: 52px; }
+.plan-n { position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: #B8F227; color: #111214; font-weight: 900; font-size: 14px; display: grid; place-items: center; }
+.plan-seg { align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.plan-day { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.plan-day-top { background: none; border: 0; padding: 0; color: inherit; font: inherit; width: 100%; gap: 10px; cursor: pointer; }
+.tool-row { grid-template-columns: repeat(2, 1fr); }
+/* Gid's sheet: half height first so the page stays in view (Dec 12) */
+.ai-back { background: rgba(11, 13, 15, .18); }
+.ai-drawer.half { height: min(62dvh, 560px); }
+.ai-handle { align-self: center; background: none; border: 0; padding: 8px 30px 2px; cursor: pointer; }
+.ai-handle i { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--surface-3, rgba(127,127,127,.4)); }

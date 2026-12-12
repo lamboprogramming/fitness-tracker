@@ -84,6 +84,11 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
   const [plus, setPlus] = useState(false);
   const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>(session);
+  // Owner, Dec 12: a smaller sheet so you can still see what you're working on. It grows to full height when Gid
+  // builds something (a workout, plan or meals) or when you tap the handle.
+  const built = msgs.some((m) => m.plan || m.meals || m.program);
+  const [big, setBig] = useState(false);
+  const tall = big || built;
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const rec = useRef<Recognition | null>(null);
@@ -168,7 +173,8 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
 
   return (
     <div className="ai-back" onClick={onClose}>
-      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="Gid, your trainer" onClick={(e) => e.stopPropagation()}>
+      <section className={`ai-drawer ${tall ? "" : "half"}`} role="dialog" aria-modal="true" aria-label="Gid, your trainer" onClick={(e) => e.stopPropagation()}>
+        <button className="ai-handle" aria-label={tall ? "Make smaller" : "Make bigger"} onClick={() => setBig(!tall)}><i /></button>
         <header className="ai-head">
           <span className="ai-mark" aria-hidden><Sparkle size={18} /></span>
           <span className="grow ai-name"><b>Gid</b><small>Your trainer</small></span>

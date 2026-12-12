@@ -2,7 +2,6 @@
 
 import { TourButton } from "@/components/Tour";
 
-import { GidAskRow } from "@/components/GidCoach";
 import { openAssistant } from "@/components/Assistant";
 import { gidRead } from "@/lib/gid";
 import { FoodCard } from "@/components/FoodCard";
@@ -94,7 +93,6 @@ function Body({ d }: { d: Data }) {
         <Hub d={d} />
       </Fold>
 
-      <GidAskRow title="Want the full picture?" line="Ask Gid how you're doing, what's next, or to change your goals." ask="How am I doing? Look at my workouts, lifts and food and tell me what to do next." />
 
     </>
   );
@@ -145,8 +143,8 @@ function GidRead({ d }: { d: Data }) {
   const usual = ({ "0-1": 2, "2-4": 3, "5+": 5 } as Record<string, number>)[d.profile?.workoutsAWeek ?? "2-4"] ?? 3;
   const r = gidRead(d, todayKey(), usual);
   return (
-    <section className="card gid-card" aria-label="Gid's read on your week">
-      <div className="gid-top"><span className="gid-av" aria-hidden>✦</span><span className="grow"><b>Gid</b> <small>· your week</small></span></div>
+    <section className="card gid-card" aria-label="Next up">
+      <span className="sec-label">Next up</span>
       <p className="gid-say">{r.say}</p>
       {r.ask && <button className="btn small primary" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(r.ask!, false, true)}>{r.ask}</button>}
     </section>

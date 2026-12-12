@@ -1,6 +1,5 @@
 "use client";
 
-import { openAssistant } from "@/components/Assistant";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { newPartner } from "@/lib/together";
@@ -207,9 +206,6 @@ function Builder({ d }: { d: Data }) {
       {/* Three ways to fill it (owner, Dec 10): Pick for me, I'll pick, Start from. */}
       {nEx === 0 ? (
         <div className="fill-grid">
-          <button className="fill-card hot" onClick={() => openAssistant()}>
-            <span className="fill-ic" aria-hidden>✦</span><b>Ask Gid</b><span className="small">Tap the body part and time. Gid picks balanced moves.</span>
-          </button>
           <button className="fill-card" onClick={() => setPicking(true)}>
             <span className="fill-ic" aria-hidden>+</span><b>I&apos;ll pick</b><span className="small muted">Tick exercises by body part, or tap + on any exercise in Workouts.</span>
           </button>
@@ -221,7 +217,6 @@ function Builder({ d }: { d: Data }) {
         <>
           {/* Three tools as tiles (owner, Dec 10: cleaner, a little 3D when pressed). */}
           <div className="tool-row">
-            <button className="tool-tile hot" onClick={() => openAssistant()}><span className="tool-ic" aria-hidden>✦</span><b>Ask Gid</b></button>
             <button className="tool-tile" onClick={() => setPicking(true)}><span className="tool-ic" aria-hidden>+</span><b>Add moves</b></button>
             <button className="tool-tile" onClick={() => setFromSheet(true)}><span className="tool-ic" aria-hidden>↺</span><b>Start from…</b></button>
           </div>

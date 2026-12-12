@@ -6,7 +6,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BackButton } from "./Chrome";
-import { openAssistant } from "./Assistant";
 import { partInfo } from "@/lib/parts";
 
 export type DetailFact = { v: string; k: string };
@@ -44,7 +43,6 @@ export function ExerciseDetail({
         {similarHref
           ? <Link className="fit-chip" href={similarHref}>⇄ Similar moves</Link>
           : <button className="fit-chip" onClick={() => go("similar")}>⇄ Similar moves</button>}
-        <button className="fit-chip" style={{ borderColor: "var(--border)" }} onClick={() => openAssistant(`Help me with ${name}: `)}>✦ Ask Gid</button>
       </div>
 
       <div className="watch-actions">
