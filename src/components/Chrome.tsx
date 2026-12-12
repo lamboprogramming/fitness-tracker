@@ -99,7 +99,7 @@ export function Screen({
       <main className={tabs ? "screen" : "screen no-tabs"}>{children(d)}</main>
       {tabs && <GymBag d={d} />}
       {tabs && <MiniPlayer d={d} />}
-      {/* Git, the GIDDIT Trainer: the pill on every tab screen (also mid-workout); on full-screen pages only his
+      {/* Git, Gid: the pill on every tab screen (also mid-workout); on full-screen pages only his
           drawer, opened by their own Git button (openAssistant). */}
       <Assistant d={d} fab={!!tabs} />
       {tabs && <TabBar d={d} />}

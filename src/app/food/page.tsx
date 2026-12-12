@@ -88,10 +88,10 @@ function Body({ d }: { d: Data }) {
         right={<Link className="btn small" href={plan ? "/food/plan" : "/food/plan?new=1"}>{plan ? "Open" : "Build"}</Link>}>
         {plan ? <MealPlanCard d={d} /> : (
           <div className="stack-sm">
-            <span className="small muted">Build it yourself, or have GIDDIT Trainer build one from your goal with real food numbers. You can change anything after.</span>
+            <span className="small muted">Build it yourself, or have Gid build one from your goal with real food numbers. You can change anything after.</span>
             <div className="row" style={{ gap: 8 }}>
               <Link className="btn small primary grow" href="/food/plan?new=1">Build my own</Link>
-              <button className="btn small grow" onClick={() => openAssistant("Build me a meal plan: ")}>Ask GIDDIT Trainer</button>
+              <button className="btn small grow" onClick={() => openAssistant("Build me a meal plan: ")}>Ask Gid</button>
             </div>
           </div>
         )}

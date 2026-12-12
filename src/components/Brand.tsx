@@ -62,7 +62,7 @@ export function ModeToggle({ d, wide = false }: { d: Data; wide?: boolean }) {
 
 /** Home header: badge + wordmark on the left; mode toggle, activity ring and avatar (→ Profile & Account sheet). */
 /** One header on every main screen (owner, Dec 12): your avatar (opens You: progress, settings, more) on the left, the GIDDIT
- *  badge in the middle, then Saved and Git, the GIDDIT Trainer, on the right. Light/Gym Dark lives in the profile
+ *  badge in the middle, then Saved and Git, Gid, on the right. Light/Gym Dark lives in the profile
  *  menu; the week's ring is on Home and Progress. */
 export function AppHeader({ d }: { d: Data }) {
   const path = usePathname();
@@ -78,7 +78,7 @@ export function AppHeader({ d }: { d: Data }) {
         <Link href="/saved" className={`hdr-btn lg ${path === "/saved" ? "on" : ""}`} aria-label={`Saved${saved ? `, ${saved} items` : ""}`} aria-current={path === "/saved" ? "page" : undefined}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill={path === "/saved" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
         </Link>
-        <button className="hdr-git" aria-label="Ask the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => openAssistant()}><Sparkle size={17} /><b>Trainer</b></button>
+        <button className="hdr-git" aria-label="Ask Gid, your trainer" aria-haspopup="dialog" onClick={() => openAssistant()}><Sparkle size={17} /><b>Gid</b></button>
       </span>
     </div>
   );

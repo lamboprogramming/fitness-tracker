@@ -185,7 +185,7 @@ function Body({ d }: { d: Data }) {
             <li>Sharp pain means stop. Burning muscles are fine; hurting joints are not. Turn on <b>Easy on joints</b> under Level.</li>
             <li>New to a move? Tap it for the how-to steps and a YouTube video.</li>
           </ul>
-          <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask GIDDIT Trainer to change it</button>
+          <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask Gid to change it</button>
         </>}
       </section>
       {sheet === "switch" && (

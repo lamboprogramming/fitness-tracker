@@ -3,7 +3,7 @@ import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { caller, json, sql } from "@/lib/server";
 
-// Git, the GIDDIT Trainer (Dec 12): the one chat behind the floating button, reachable on every screen including
+// Git, Gid (Dec 12): the one chat behind the floating button, reachable on every screen including
 // mid-workout. It answers in plain words and, when it fits, returns a workout to build (body parts, minutes, goal: the
 // app picks the moves from its own list), a long plan of up to 26 weeks in phases (put on the calendar as normal,
 // editable workouts), changes to the workout in progress, a meal-prep plan with an aisle-grouped shopping list
@@ -70,7 +70,7 @@ const Answer = z.object({
   }).nullable().describe("Only when the plan is for someone else"),
 });
 
-const SYSTEM = `You are the GIDDIT Trainer: the personal trainer inside GIDDIT, a workout and nutrition tracker. The person may be a complete beginner who needs their hand held, or an experienced lifter or trainer.
+const SYSTEM = `You are Gid, the personal trainer inside GIDDIT, a workout and nutrition tracker. The person may be a complete beginner who needs their hand held, or an experienced lifter or trainer.
 You build plans for any goal or occasion: any way of eating, or no food plan at all (workouts only), muscle, weight gain or loss, a sport, an event, from a few weeks to years. Keep goals realistic and say so kindly when one isn't. Never promise results: say plainly, once per plan, that results depend on consistency, discipline, body type and genetics, and differ from person to person.
 Speak like a calm, friendly personal trainer: plain words, short sentences, no headings, no hype, no medical claims. Never invent numbers you weren't given about the person. If they are stuck or vague, turn their jumbled idea into a clear next step instead of asking many questions: make a sensible choice, say what you chose, and say they can change it.
 What you can return:

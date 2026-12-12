@@ -1,7 +1,7 @@
 "use client";
 
 // Train (owner, Dec 10): the middle button when no workout is running. Today's card first (Start what's planned, or
-// Done ✓), a run, then one row to choose another (Dec 12: Ask GIDDIT Trainer, Browse, Build my own; programs live in Workouts). Once a workout starts, the middle button is
+// Done ✓), a run, then one row to choose another (Dec 12: Ask Gid, Browse, Build my own; programs live in Workouts). Once a workout starts, the middle button is
 // all about it (with its timer) until you finish it; then it comes back here.
 import { AppHeader } from "@/components/Brand";
 import Link from "next/link";
@@ -37,9 +37,9 @@ function Body({ d }: { d: Data }) {
         <span className="grow"><b>Go for a run</b><span className="small">Outdoor with GPS, or treadmill with a stopwatch and laps</span></span>
         <span className="tr-go">Run ›</span>
       </Link>
-      {/* Train's three jobs (owner, Dec 12): today's workout, a run, or the GIDDIT Trainer builds one. Browse / Build / Programs live in Workouts. */}
+      {/* Train's three jobs (owner, Dec 12): today's workout, a run, or Gid builds one. Browse / Build / Programs live in Workouts. */}
       <section className="train-links">
-        <button className="train-ask" onClick={() => openAssistant()}><Sparkle size={18} /><span className="grow"><b>Ask GIDDIT Trainer for a workout</b><span className="small">Tap a body part and a time, or just say it</span></span>›</button>
+        <button className="train-ask" onClick={() => openAssistant()}><Sparkle size={18} /><span className="grow"><b>Ask Gid for a workout</b><span className="small">Tap a body part and a time, or just say it</span></span>›</button>
         {active && <Link className="link small" href="/programs">Following {active.name} ›</Link>}
       </section>
     </>

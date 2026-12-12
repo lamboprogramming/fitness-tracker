@@ -1,6 +1,6 @@
 "use client";
 
-// Git, the GIDDIT Trainer (Dec 12): one "Ask GIDDIT Trainer" pill bottom-right on every tab screen and on the workout screen
+// Git, Gid (Dec 12): one "Ask Gid" pill bottom-right on every tab screen and on the workout screen
 // (also mid-workout), opening a clean chat drawer. New people get a one-time hint that he's there to help. He builds
 // workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
 import { todayKey } from "@/lib/dates";
@@ -58,8 +58,8 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
     <>
       {intro && !open && (
         <div className="git-intro" role="note">
-          <b>Hi, I&apos;m your GIDDIT Trainer.</b>
-          <span>Stuck, or not sure where to start? Tap Ask GIDDIT Trainer and just say it. I can:</span>
+          <b>Hey, I&apos;m Gid, your trainer.</b>
+          <span>I&apos;m here to help you find your way around, build your workouts and plans, and keep your food on track. Tap Ask Gid and just say it. I can:</span>
           <ul className="git-caps">
             <li>Build a workout, or a plan for months or years</li>
             <li>Swap a move in the middle of a workout</li>
@@ -70,10 +70,10 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
           <button className="link small" onClick={seen}>Got it</button>
         </div>
       )}
-      {/* Ask GIDDIT Trainer (owner, Dec 12): the trainer is always one tap away; the mic half starts talking straight away. */}
+      {/* Ask Gid (owner, Dec 12): the trainer is always one tap away; the mic half starts talking straight away. */}
       <div className="ai-fab" onClick={seen}>
-        <button className="ai-fab-main" aria-label="Ask the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => { setListen(false); setOpen(true); }}><Sparkle size={18} /><b>Ask GIDDIT Trainer</b></button>
-        <button className="ai-fab-mic" aria-label="Talk to the GIDDIT Trainer" onClick={() => { setListen(true); setOpen(true); }}>
+        <button className="ai-fab-main" aria-label="Ask Gid, your trainer" aria-haspopup="dialog" onClick={() => { setListen(false); setOpen(true); }}><Sparkle size={18} /><b>Ask Gid</b></button>
+        <button className="ai-fab-mic" aria-label="Talk to Gid, your trainer" onClick={() => { setListen(true); setOpen(true); }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
         </button>
       </div>
@@ -149,10 +149,10 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
 
   return (
     <div className="ai-back" onClick={onClose}>
-      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="the GIDDIT Trainer" onClick={(e) => e.stopPropagation()}>
+      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="Gid, your trainer" onClick={(e) => e.stopPropagation()}>
         <header className="ai-head">
           <span className="ai-mark" aria-hidden><Sparkle size={18} /></span>
-          <span className="grow ai-name"><b>GIDDIT Trainer</b></span>
+          <span className="grow ai-name"><b>Gid</b><small>Your trainer</small></span>
           {msgs.length > 0 && <button className="link small" onClick={() => setMsgs([])}>New chat</button>}
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </header>
@@ -187,7 +187,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
           </div>
         )}
         <form className="ai-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <textarea className="ai-field" rows={1} placeholder="Ask GIDDIT Trainer" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask GIDDIT Trainer"
+          <textarea className="ai-field" rows={1} placeholder="Ask Gid" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask Gid"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} autoFocus />
           <div className="ai-row">
             <button type="button" className={`ai-round ${plus ? "on" : ""}`} aria-label={plus ? "Close quick asks" : "Quick asks"} aria-expanded={plus} onClick={() => setPlus(!plus)}>
@@ -208,7 +208,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
   );
 }
 
-/** Pick for me, folded in (owner, Dec 12): two taps (what and how long) and the GIDDIT Trainer builds it; no typing needed.
+/** Pick for me, folded in (owner, Dec 12): two taps (what and how long) and Gid builds it; no typing needed.
  *  Plus the other common asks as one-tap chips. */
 const QP_PARTS = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core", "Full body"];
 function QuickPick({ onSend }: { onSend: (t: string) => void }) {

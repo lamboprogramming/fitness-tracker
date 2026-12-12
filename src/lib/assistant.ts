@@ -29,7 +29,7 @@ export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: Bo
 export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
 export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
 export type AiEdit = { action: "swap" | "remove" | "add" | "sets"; move: string; part: BodyPart; sets: number; reps: number; weight: string };
-/** Places the GIDDIT Trainer can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
+/** Places Gid can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
 export const PLACES: Record<string, { name: string; href: string; words: RegExp }> = {
   home: { name: "Home", href: "/", words: /\bhome\b/ },
   workouts: { name: "Workouts", href: "/workout", words: /\bworkouts?\b(?! plan)/ },
@@ -209,7 +209,7 @@ export function localAnswer(text: string): AiAnswer {
     const uniq = [...new Set(parts)];
     return { ...none, reply: `Here's a ${uniq.join(" & ").toLowerCase()} workout. Swap, change or remove any move.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal } };
   }
-  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need the GIDDIT Trainer online, which needs you signed in." };
+  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Gid online, which needs you signed in." };
 }
 
 export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
@@ -312,7 +312,7 @@ export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
 }
 
 // ---------- Long plans (2 weeks to 2 years) ----------
-/** Longest plan the GIDDIT Trainer puts on the calendar in one go (owner, Dec 12: plans can run for years; two years at a time
+/** Longest plan Gid puts on the calendar in one go (owner, Dec 12: plans can run for years; two years at a time
  *  keeps the phone's storage sane, and a new plan can follow it). */
 export const MAX_WEEKS = 104;
 const OFFSET: Record<Weekday, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
@@ -328,7 +328,7 @@ export function startProgram(d: Data, p: AiProgram, start = nextMonday(), pick?:
   // Pick weeks (owner, Dec 12): add only the weeks you choose (say week 1 and week 3); they run back to back.
   const chosen = pick?.length ? new Set(pick) : null;
   const weeks = chosen ? Math.min(chosen.size, programWeeks(p)) : programWeeks(p);
-  const run: ProgramRun = { name: p.name, kind: "git", days: daysPerWeek(p), lv: d.profile?.level ?? 0, weeks, body: p.expect || "Built by GIDDIT Trainer", ov: {}, id, status: "active", startDate: start, createdAt: Date.now() };
+  const run: ProgramRun = { name: p.name, kind: "git", days: daysPerWeek(p), lv: d.profile?.level ?? 0, weeks, body: p.expect || "Built by Gid", ov: {}, id, status: "active", startDate: start, createdAt: Date.now() };
   const fit = defaultFit(d);
   const turn: Record<string, number> = {};
   const out: Workout[] = [];

@@ -19,7 +19,7 @@ export const HOME_CARDS: { k: string; name: string; sub: string; on: boolean }[]
   { k: "today", name: "Today's workout", sub: "Start, continue or see what you did", on: true },
   { k: "fuel", name: "Fuel & water", sub: "Calories and protein left, water", on: true },
   { k: "meals", name: "Meal plan", sub: "Today's meals, when you have a plan", on: true },
-  { k: "goals", name: "Plan my goals", sub: "Tick your goals; the GIDDIT Trainer builds the plan (hides once you have one)", on: true },
+  { k: "goals", name: "Plan my goals", sub: "Tick your goals; Gid builds the plan (hides once you have one)", on: true },
   { k: "try", name: "Try a plan", sub: "A ready-made plan picked for you (hides once you have one)", on: true },
   { k: "program", name: "Program progress", sub: "Where you are in your plan", on: false },
   { k: "weight", name: "Weight goal", sub: "Your weigh-ins and goal", on: false },
@@ -80,7 +80,7 @@ export function JournalCard({ d, today }: { d: Data; today: string }) {
   );
 }
 
-/** Goals → a plan (owner, Dec 12): tick what you want, the GIDDIT Trainer builds it. Any goal, any way of eating (or
+/** Goals → a plan (owner, Dec 12): tick what you want, Gid builds it. Any goal, any way of eating (or
  *  none), any length, kept realistic, with an honest note that results depend on the person. */
 const GOALS = ["Build muscle", "Lose fat", "Put on weight", "Get stronger", "Move better & stretch", "Run farther or faster", "Train for a sport", "Just get started"];
 const FOOD = ["Food plan too", "Workouts only"];
@@ -94,9 +94,9 @@ export function GoalsCard() {
   const build = () => openAssistant(`Build me a plan. My goals: ${g.join(", ").toLowerCase()}. ${food === FOOD[0] ? "Help me with food too." : "Workouts only, no food plan."} How long: ${len}. ${days} days a week. Keep it realistic for me.`, false, true);
   return (
     <section className="card goals-card" aria-label="Plan my goals">
-      <span className="label accent">✦ GIDDIT Trainer</span>
+      <span className="label accent">✦ Gid, your trainer</span>
       <b className="goals-q">What are you working toward?</b>
-      <span className="small muted">Your GIDDIT Trainer is here to help. Tick what fits and he&apos;ll build a plan around your goals.</span>
+      <span className="small muted">Gid, your trainer, is here to help. Tick what fits and he&apos;ll build a plan around your goals.</span>
       <div className="chips">{GOALS.map((x) => <button key={x} className={`chip sq ${g.includes(x) ? "on" : ""}`} aria-pressed={g.includes(x)} onClick={() => flip(x)}>{g.includes(x) && "✓ "}{x}</button>)}</div>
       {g.length > 0 && <>
         <OneOf label="Food" opts={FOOD} v={food} set={setFood} />

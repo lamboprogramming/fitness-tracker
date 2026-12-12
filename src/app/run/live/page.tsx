@@ -109,7 +109,7 @@ function Body({ d }: { d: Data }) {
             : `Treadmill · ${run?.mph ?? 6} mph · ${run?.incline ?? 1}%`}
         </span>
         <span className="row" style={{ gap: 8 }}>
-          <button className="git-circle" aria-label="Ask the GIDDIT Trainer" onClick={() => openAssistant()}><Sparkle size={20} /></button>
+          <button className="git-circle" aria-label="Ask Gid, your trainer" onClick={() => openAssistant()}><Sparkle size={20} /></button>
           <MusicButton d={d} className="music-btn top run-music" />
         </span>
       </div>
