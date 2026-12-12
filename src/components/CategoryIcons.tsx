@@ -6,6 +6,13 @@ import type { ReactNode } from "react";
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
 const ICONS: Record<string, ReactNode> = {
+  // Women's focus (owner, Dec 12): the plain female sign.
+  women: (
+    <g {...S}>
+      <circle cx="24" cy="18" r="11" />
+      <path d="M24 29v15M17 37h14" />
+    </g>
+  ),
   hiit: (
     <g {...S}>
       <circle cx="24" cy="27" r="15" />

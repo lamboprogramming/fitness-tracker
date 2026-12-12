@@ -4,7 +4,7 @@
 // Search inside the part with keywords ("dumbbell", "kb curl", "cable") or tap an equipment chip; every row has
 // a big + that puts it in the workout queue (✓ when it's in; tap again to take it out).
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { allExercises } from "@/lib/workouts";
 import { MUSCLE_GROUPS, exerciseCount, partInfo, partsIn, workoutsFor, type PartInfo , muscleNote } from "@/lib/parts";
@@ -13,6 +13,9 @@ import { BodyFigure } from "./BodyFigure";
 
 /** Lit muscles on the body part cards: red-orange, so the part reads on every card colour (owner, Dec 10). */
 export const MUSCLE_HOT = "#FF5A1F";
+import { toggleNamedMove } from "@/lib/queue";
+import { howtoFor } from "@/lib/content/howto";
+import { BODY_PARTS } from "@/lib/types";
 import { balanceHint, equipmentIn, inQueue, keywordMatch, lastLifted, planText, queuedExercises, toggleQueue } from "@/lib/queue";
 import type { Fit } from "@/lib/library";
 import type { BodyPart, Data, Exercise } from "@/lib/types";
@@ -41,13 +44,24 @@ export function PartShelf({ d, p, fit, open, onToggle }: { d: Data; p: PartInfo;
 }
 
 export function PartExercises({ d, p, workouts, onPage = false }: { d: Data; p: PartInfo; workouts: number; onPage?: boolean }) {
+  const pool = allExercises(d).filter((e) => p.part === "Full body" || (partsIn(p.part) as readonly string[]).includes(e.body_part));
+  const hint = p.part in MUSCLE_GROUPS ? null : balanceHint(p.part as BodyPart, queuedExercises(d));
+  return (
+    <MoveBook d={d} pool={pool} label={p.part} hint={hint}>
+      {!onPage && <Link className="link small" style={{ padding: "4px 2px" }} href={`/workout/browse?part=${encodeURIComponent(p.part)}`}>See {workouts} ready-made {p.part.toLowerCase()} workouts ›</Link>}
+    </MoveBook>
+  );
+}
+
+/** The moves half of a category's "book" (owner, Dec 12): search, equipment taps, then each move with + to add it
+ *  to the workout you're building. Same for a body part, a muscle group, a style or Women's focus. */
+export function MoveBook({ d, pool, label, hint, named = [], children }: { d: Data; pool: Exercise[]; label: string; hint?: string | null; named?: { id: string; name: string }[]; children?: ReactNode }) {
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
-  const pool = allExercises(d).filter((e) => p.part === "Full body" || (partsIn(p.part) as readonly string[]).includes(e.body_part));
+  const p = { part: label };
   const list = pool.filter((e) => keywordMatch(e, q));
   const shown = all || q ? list : list.slice(0, 6);
   const gear = equipmentIn(pool);
-  const hint = p.part in MUSCLE_GROUPS ? null : balanceHint(p.part as BodyPart, queuedExercises(d));
   const word = (g: string) => EQUIP_WORD[g] ?? g;
   const qWords = q.toLowerCase().split(/\s+/);
 
@@ -55,7 +69,7 @@ export function PartExercises({ d, p, workouts, onPage = false }: { d: Data; p: 
     <div className="part-drop">
       <label className="search-field">
         <SearchIcon size={18} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${p.part.toLowerCase()}: dumbbell, kettlebell, curl…`} aria-label={`Search ${p.part} exercises`} enterKeyHint="search" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${p.part.toLowerCase()}: ${[...gear.filter((g) => g !== "Bodyweight").slice(0, 2).map((g) => word(g).toLowerCase()), pool[0]?.name.toLowerCase()].filter(Boolean).join(", ")}…`} aria-label={`Search ${p.part} exercises`} enterKeyHint="search" />
         {q && <button aria-label="Clear search" onClick={() => setQ("")}><XIcon size={16} /></button>}
       </label>
       <div className="chips nowrap" role="group" aria-label="Equipment keywords">
@@ -72,9 +86,33 @@ export function PartExercises({ d, p, workouts, onPage = false }: { d: Data; p: 
       {hint && <span className="small" style={{ color: "var(--warn, #f0a830)" }}>Queue so far: {hint}.</span>}
 
       {shown.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
-      {list.length === 0 && <span className="small muted">Nothing for “{q}” in {p.part.toLowerCase()}. Try another word, or <button className="link" onClick={() => setQ("")}>clear</button>.</span>}
-      {!q && !all && list.length > 6 && <button className="btn small" onClick={() => setAll(true)}>Show all {list.length} {p.part.toLowerCase()} exercises</button>}
-      {!onPage && <Link className="link small" style={{ padding: "4px 2px" }} href={`/workout/browse?part=${encodeURIComponent(p.part)}`}>See {workouts} ready-made {p.part.toLowerCase()} workouts ›</Link>}
+      {(all || q || list.length <= 6) && named.filter((m) => !q || m.name.toLowerCase().includes(q.toLowerCase())).map((m) => <NamedMoveRow key={m.id} d={d} id={m.id} name={m.name} />)}
+      {list.length === 0 && !named.length && <span className="small muted">Nothing for “{q}” in {p.part.toLowerCase()}. Try another word, or <button className="link" onClick={() => setQ("")}>clear</button>.</span>}
+      {!q && !all && list.length > 6 && <button className="btn small" onClick={() => setAll(true)}>Show all {list.length + named.length} {p.part.toLowerCase()} exercises</button>}
+      {children}
+    </div>
+  );
+}
+
+/** A move that only lives in workouts (a yoga pose, a stretch, a seated move): how-to page, + to add it. */
+function NamedMoveRow({ d, id, name }: { d: Data; id: string; name: string }) {
+  const h = howtoFor(name);
+  const part: BodyPart = (BODY_PARTS as readonly string[]).includes(h?.part ?? "") ? (h!.part as BodyPart) : "Full body";
+  const on = inQueue(d, id);
+  const info = partInfo(part);
+  const href = `/moves?name=${encodeURIComponent(name)}`;
+  return (
+    <div className={`list-item ${on ? "on" : ""}`}>
+      <Link href={href} className="li-art" style={{ "--from": info?.color ?? "#555", "--to": info?.to ?? "#222" } as CSSProperties} aria-hidden tabIndex={-1}>
+        <span className="li-letter">{name[0]}</span>
+      </Link>
+      <Link href={href} className="li-txt">
+        <b>{name}</b>
+        <span className="num">{part} · How-to steps</span>
+      </Link>
+      <button className={`li-add ${on ? "on" : ""}`} onClick={() => toggleNamedMove(id, name, part)} aria-pressed={on} aria-label={on ? `Take ${name} out` : `Add ${name} to your workout`}>
+        {on ? <CheckIcon size={18} /> : <PlusIcon size={20} />}
+      </button>
     </div>
   );
 }
