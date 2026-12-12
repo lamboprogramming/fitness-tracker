@@ -2443,3 +2443,7 @@ html[data-partlook="c"] .part-look .part-fig svg { filter: drop-shadow(0 0 6px c
 /* keep the label readable: a soft dark fade behind it, and the A/C figures sit a little higher */
 html[data-partlook] .part-word { background: linear-gradient(transparent, rgba(0,0,0,.6) 55%); bottom: 0; padding: 16px 0 11px; }
 html[data-partlook="a"] .part-look .part-fig > span, html[data-partlook="c"] .part-look .part-fig > span { transform: scale(.88) translateY(-7%); transform-origin: 50% 0; }
+/* sheets: a solid band under the rounded top edge, so scrolled content never runs into the corner */
+.sheet::before { content: ""; display: block; flex: none; position: sticky; top: -18px; z-index: 4; height: 18px; margin: -18px -20px -14px; background: inherit; border-radius: 22px 22px 0 0; }
+.sheet.qsheet::before { display: none; }
+.sheet-top { position: sticky; top: 0; z-index: 3; background: var(--surface); margin: 0 -20px; padding: 0 20px 10px; box-shadow: 0 1px 0 var(--border); }
