@@ -1,6 +1,6 @@
 "use client";
 
-import { WorkoutsTabs } from "@/components/WorkoutsTabs";
+import { AppHeader } from "@/components/Brand";
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
 import { shareLink, shareUrl } from "@/lib/share";
@@ -69,8 +69,10 @@ function Body({ d }: { d: Data }) {
 
   return (
     <>
-      <WorkoutsTabs d={d} />
-      <span className="small muted">Plans that level up week by week. Want one for months or years? Ask Gid.</span>
+      <AppHeader d={d} />
+      <Link className="link small" href="/workout" style={{ alignSelf: "flex-start" }}>‹ Workouts</Link>
+      <h1 className="title page-title">Plans</h1>
+      <span className="small muted">Open one to see every day. Change any day, the weeks or the moves, or take just one week. Want one for months or years? Ask Gid.</span>
 
       {active && <ActiveCard d={d} run={active} />}
 

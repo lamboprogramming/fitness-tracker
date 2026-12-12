@@ -11,7 +11,7 @@ import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { QueueTray } from "@/components/QueueTray";
-import { PartShelfRow, ShelfFor } from "@/components/Shelf";
+import { CategoryRow, PartShelfRow, PlanShelf, ShelfFor } from "@/components/Shelf";
 import { GidAskRow } from "@/components/GidCoach";
 import { RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
@@ -158,13 +158,13 @@ function Body({ d }: { d: Data }) {
         {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
             Programs grid, Browse tab or category rows: anything else, you tell Gid. Where you're starting is asked
             once (3 levels); after that the level chips switch the row. */}
-        {!d.track ? <StartPick /> : <>
-          <LevelChips d={d} />
-          <ShelfFor k="level" d={d} fit={fit} limit={9} />
-        </>}
-        {/* Running is a category of its own (owner, Dec 12), not a card on Train. */}
-        <ShelfFor k="running" d={d} fit={fit} />
-        <GidAskRow />
+        {/* Workouts (owner, Dec 12): your level, then every category in one row (Running is one of them), the
+            workouts at your level, ready-made plans you can change or break up, then Gid, then moves by body part. */}
+        {!d.track ? <StartPick /> : <LevelChips d={d} />}
+        <CategoryRow />
+        {d.track && <ShelfFor k="level" d={d} fit={fit} limit={4} />}
+        <PlanShelf level={trackLevel(d.track)} />
+        <GidAskRow title="Want something else?" line="Tell Gid. He'll build a workout or a plan around you." />
         <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
         <PartShelfRow d={d} />
       </>}

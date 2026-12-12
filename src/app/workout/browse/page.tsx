@@ -8,7 +8,7 @@ import Link from "next/link";
 import { CATEGORY_ABOUT, PART_ABOUT, type About } from "@/lib/content/about";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { OpenClose, SearchIcon } from "@/components/Icons";
+import { OpenClose } from "@/components/Icons";
 import { BackButton, Screen } from "@/components/Chrome";
 import { CategoryCard, LibRow, PartCard } from "@/components/LibraryCards";
 import { PartExercises } from "@/components/PartShelf";
@@ -49,7 +49,7 @@ function Body({ d }: { d: Data }) {
   const setSaved = shelf ? setShelfPick : setRemembered;
   const pick = goalParam && !saved.sel.goals?.length ? { ...saved, sel: { ...saved.sel, goals: [goalParam] } } : saved;
   // Search inside this category / body part / shelf (owner, Dec 10: open a category, then type to narrow it).
-  const [q, setQ] = useState("");
+  const q = "";
   const qt = q.trim().toLowerCase().replace(/s$/, "");
   const list = filterWorkouts(base, pick, fit, d).filter((w) => !qt || [w.name, w.focus, w.equipment, w.format, category(w.cat)?.name ?? ""].join(" ").toLowerCase().includes(qt));
   // Workouts | Exercises side by side (owner, Dec 11): one tap to switch instead of scrolling to the bottom.
@@ -103,11 +103,6 @@ function Body({ d }: { d: Data }) {
       ) : (
         <div className="filter-bar"><PartTabs tab={tab} setTab={setTab} workouts={list.length} exercises={nEx} /></div>
       )}
-      {!pt && <label className="search-field">
-        <SearchIcon size={18} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${where}`} aria-label={`Search ${where}`} enterKeyHint="search" />
-        {q && <button aria-label="Clear search" onClick={() => setQ("")}>✕</button>}
-      </label>}
       {!cat && !pt && !shelf && <QuickPick pick={pick} onChange={setSaved} />}
 
       {(!pt || tab === "workouts") && <>

@@ -3,6 +3,7 @@
 // Shelves (owner, Dec 10, from the music-app "New This Week / Recent Releases" rows): a bold title with ›, then
 // big square cards you swipe sideways, name and a grey line under each. Used on the Workout tab.
 import Link from "next/link";
+import { PRESETS } from "@/lib/content/programs";
 import type { CSSProperties, ReactNode } from "react";
 import { CATEGORIES, category,  type Fit, type LibWorkout } from "@/lib/library";
 import { todayKey } from "@/lib/dates";
@@ -89,6 +90,38 @@ export function CategoryShelf({ limit = 4 }: { limit?: number }) {
     <Shelf title="Categories" href="/workout/categories">
       {list.slice(0, limit).map((c) => <CategoryCard key={c.key} c={c} />)}
       {list.length > limit && <ShowAllCard href="/workout/categories" n={list.length} />}
+    </Shelf>
+  );
+}
+
+/** Categories on Workouts (owner, Dec 12): every category in one row, in a set order, Running among them like HIIT
+ *  and Strength. No shuffle and no Show all here, so nothing goes missing. */
+export function CategoryRow() {
+  return (
+    <Shelf title="Categories" href="/workout/categories">
+      {CATEGORIES.map((c) => <CategoryCard key={c.key} c={c} />)}
+    </Shelf>
+  );
+}
+
+/** Ready-made plans (owner, Dec 12): open one to see every day, change days, weeks and moves, or take one week.
+ *  Ordered for your level; no counts on the card. */
+const PLAN_CAT: Record<string, string> = { ppl: "strength", ul: "gym", full: "strength", hiit: "hiit", pilates: "pilates", yoga: "yoga", box: "cross" };
+const PLAN_LINE: Record<string, string> = { ppl: "Push, pull and legs that level up", ul: "Upper and lower days", full: "Whole body each day", hiit: "Short, sweaty intervals", pilates: "Core, glutes and posture", yoga: "Flow, stretch and breathe", box: "Punches, footwork and cardio" };
+export function PlanShelf({ level = 0 }: { level?: number }) {
+  const order = PRESETS.map((p, i) => ({ p, i })).sort((a, b) => Math.abs(a.p[3] - Math.min(1, level)) - Math.abs(b.p[3] - Math.min(1, level)));
+  return (
+    <Shelf title="Plans you can change" href="/programs">
+      {order.map(({ p, i }) => {
+        const c = category(PLAN_CAT[p[1]] ?? "strength")!;
+        return (
+          <Link key={p[0]} href={`/programs?p=${i}`} className="shelf-card">
+            <span className="shelf-art" style={{ "--from": c.from, "--to": c.to } as CSSProperties}><span className="shelf-word sm">PLAN</span></span>
+            <span className="shelf-name">{p[0]}</span>
+            <span className="shelf-sub">{PLAN_LINE[p[1]] ?? "Change any day or week"}</span>
+          </Link>
+        );
+      })}
     </Shelf>
   );
 }
