@@ -2,6 +2,7 @@
 
 // You (owner, Dec 12): the last tab, and where the avatar goes. You, what Gid has done for you, then More: everything
 // else in the app in one list. Your progress moved to the Activity tab.
+import { wants } from "@/lib/helpWith";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Screen } from "@/components/Chrome";
@@ -24,8 +25,9 @@ function Body({ d }: { d: Data }) {
   useEffect(() => { if (a.user) void myProfile().then((p) => setAdmin(p?.role === "admin")).catch(() => {}); }, [a.user]);
   const name = `${d.profile?.firstName ?? ""} ${d.profile?.lastName ?? ""}`.trim() || "You";
   const more = [
-    { href: "/food", title: "Nutrition", sub: "Log food and water, scan, meal plans, your targets", ic: "🍽" },
+    ...(!wants(d, "food") && !wants(d, "water") ? [] : [{ href: "/food", title: "Nutrition", sub: "Log food and water, scan, meal plans, your targets", ic: "🍽" }]),
     { href: "/journal", title: "Journal", sub: d.journal[todayKey()] ? "Today's entry started" : "How did today go?", ic: "📓" },
+    ...(wants(d, "photos") ? [{ href: "/photos", title: "Photos", sub: "Progress pics, food, anything you took", ic: "📷" }] : []),
     { href: "/friends", title: "Friends", sub: a.user ? "Train together, send workouts" : "Sign in to add friends", ic: "👥" },
     { href: "/learn", title: "Learn", sub: "Short lessons on training, food and recovery", ic: "🎓" },
     { href: "/places", title: "Equipment", sub: "Full gym or bodyweight, and what you have", ic: "🏋️" },

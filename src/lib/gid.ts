@@ -3,11 +3,13 @@
 // calories for the workout today, tomorrow, the arm workout in 2 days. He's involved. He cares."
 // Pure: works out today's nudges from your own data. Calorie numbers are the same labelled estimate as Nutrition
 // (your set goal, else Mifflin-St Jeor / rule of thumb from your weight); Gid never invents food numbers.
+import { badges } from "./achievements";
 import type { Data, Workout } from "./types";
 import { addDays, todayKey } from "./dates";
 import { occurrences } from "./routines";
 import { targets } from "./nutrition";
 import { totals } from "./food";
+import { wants } from "./helpWith";
 
 export type GidDay = { date: string; offset: number; name: string | null; parts: string[]; kcal: number; protein: number };
 export type GidTip = { k: "water" | "food" | "meal" | "kcal" | "stretch" | "rest" | "back"; text: string; sub?: string; done?: boolean; mealIdx?: number };
@@ -77,45 +79,54 @@ export function gidToday(d: Data, today = todayKey(), hour = new Date().getHours
 
   let say: string;
   const back = comeback(d, today);
+  const food = wants(d, "food"), wat = wants(d, "water");
   if (back && !w?.done) {
     const when = new Date(`${back.last.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    say = `${first ? `Welcome back, ${first}` : "Welcome back"}. It's been ${back.gap}. Last time was ${back.last.name} on ${when}${back.top ? `, ${back.top.name} at ${back.top.lb} lb` : ""}${back.kcal ? `, eating about ${back.kcal.toLocaleString()} cal a day` : ""}. Good to see you. Want to get back there and past it, or go for new goals?`;
-  } else if (w?.done) say = `${hi}nice work on ${w.name}! Now refuel: get some protein in and finish your water.`;
-  else if (w) say = `${hi}${what} today. Let's get it. Get some water in first, and eat something about an hour before.`;
-  else if (next) say = `${hi}rest day today, you earned it. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so eat well and stretch.`;
+    say = `${first ? `Welcome back, ${first}` : "Welcome back"}. It's been ${back.gap}. Last time was ${back.last.name} on ${when}${back.top ? `, ${back.top.name} at ${back.top.lb} lb` : ""}${food && back.kcal ? `, eating about ${back.kcal.toLocaleString()} cal a day` : ""}. Good to see you. Want to get back there and past it, or go for new goals?`;
+  } else if (w?.done) say = `${hi}nice work on ${w.name}!${food ? " Now refuel: get some protein in" : " Now recover"}${wat ? " and finish your water." : "."}`;
+  else if (w) say = `${hi}${what} today. Let's get it.${wat ? " Get some water in first" : ""}${wat && food ? ", and eat something about an hour before." : food ? " Eat something about an hour before." : wat ? "." : ""}`;
+  else if (next) say = `${hi}rest day today, you earned it. ${next.name} is ${whenWord(next.offset).toLowerCase()}, so ${food ? "eat well and " : ""}stretch.`;
   else say = `${hi}nothing on today. Want me to line something up? Just ask.`;
 
   const tips: GidTip[] = [];
   if (back && !w?.done) tips.push({ k: "back", text: "Build my comeback plan", sub: "Eases you back in, then past where you were" });
-  tips.push({ k: "water", text: water >= waterGoal ? "Water done for today" : water ? `Keep drinking: ${water} of ${waterGoal} oz` : w && !w.done ? "Drink 16 oz before you train" : "Log your water", done: water >= waterGoal });
-  const plan = d.mealPlan?.meals ?? [];
+  if (wat) tips.push({ k: "water", text: water >= waterGoal ? "Water done for today" : water ? `Keep drinking: ${water} of ${waterGoal} oz` : w && !w.done ? "Drink 16 oz before you train" : "Log your water", done: water >= waterGoal });
+  const plan = food ? d.mealPlan?.meals ?? [] : [];
   const logged = (items: string) => !!e?.meals.some((m) => m.text === items);
   const slot = hour < 10 ? 0 : hour < 14 ? 1 : hour < 18 ? 2 : 3;
   const mi = plan.findIndex((m, i) => !logged(m.items) && i >= Math.min(slot, plan.length - 1));
   const pick = mi >= 0 ? mi : plan.findIndex((m) => !logged(m.items));
   if (pick >= 0) tips.push({ k: "meal", text: `${plan[pick].label}: ${plan[pick].items}`, sub: `Your plan · ${plan[pick].kcal} cal · ${plan[pick].protein}g protein`, mealIdx: pick });
-  else if (!plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: e?.meals.length ? `${eaten.kcal.toLocaleString()} cal logged so far` : "Tell me or scan it. I'll use real numbers.", done: false });
+  else if (food && !plan.length) tips.push({ k: "food", text: e?.meals.length ? `Log your next meal` : "Log what you eat today", sub: e?.meals.length ? `${eaten.kcal.toLocaleString()} cal logged so far` : "Tell me or scan it. I'll use real numbers.", done: false });
   const left = Math.max(0, t.kcal - eaten.kcal);
-  tips.push({ k: "kcal", text: w ? `Eat about ${t.kcal.toLocaleString()} cal today` : `About ${t.kcal.toLocaleString()} cal on a rest day`, sub: `${left.toLocaleString()} left · ${Math.max(0, t.protein - eaten.protein)}g protein left`, done: eaten.kcal >= t.kcal });
-  if (w && !w.done) tips.push({ k: "stretch", text: "Warm up first: 5 min of dynamic stretches" });
+  if (food) tips.push({ k: "kcal", text: w ? `Eat about ${t.kcal.toLocaleString()} cal today` : `About ${t.kcal.toLocaleString()} cal on a rest day`, sub: `${left.toLocaleString()} left · ${Math.max(0, t.protein - eaten.protein)}g protein left`, done: eaten.kcal >= t.kcal });
+  if (w && !w.done && !Object.values(d.workouts).some((x) => x.date === today && x.status !== "completed" && x.extras.some((e) => e.where === "warmup"))) tips.push({ k: "stretch", text: "No warm-up yet. Want one?", sub: "5 minutes helps you avoid injury" });
   else if (!w) tips.push({ k: "rest", text: "Stretch 10 minutes today", sub: "Helps you recover for the next one" });
   return { say, tips, week, setGoal: targets(d).set };
 }
 
-/** Gid's read on your week (Activity tab, owner Dec 12): one or two plain sentences and one suggestion to act on.
- *  From your own workouts only: how many this week against your usual, your streak, and a body part that's waited. */
-export function gidRead(d: Data, today = todayKey(), usual = 3): { say: string; ask: string | null } {
+/** Activity's note (owner, Dec 12): a little encouragement, then at most one nudge: a badge you're close to, a body
+ *  part that's waited, stretching, or your goal. No "your usual" maths. From your own data only. */
+export function gidRead(d: Data, today = todayKey()): { say: string; nudge: string | null; go: { label: string; href: string } | null } {
   const done = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date <= today);
-  if (!done.length) return { say: "Nothing logged yet. Do your first workout and I'll keep track of how you're doing.", ask: "Build me my first workout" };
+  if (!done.length) return { say: "Your first workout starts it all. You've got this.", nudge: null, go: { label: "Pick your first workout", href: "/workout" } };
   const mon = (() => { const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t.toISOString().slice(0, 10); })();
   const week = done.filter((w) => w.date >= mon).length;
-  const last = done.filter((w) => w.date >= addDays(mon, -7) && w.date < mon).length;
+  const say = week ? `${week} workout${week === 1 ? "" : "s"} this week. Nice work, keep showing up.` : "New week, fresh start. Let's get one in.";
+  const daysAgo = (k: string) => Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${k}T12:00:00`).getTime()) / 864e5);
+  // 1. A badge that's close.
+  const near = badges(d).filter((b) => !b.earned && b.need - b.have <= 2 && b.have > 0).sort((a, b) => (a.need - a.have) - (b.need - b.have))[0];
+  if (near) { const n = near.need - near.have; return { say, nudge: `${n} more and you earn “${near.name}”.`, go: null }; }
+  // 2. A body part that's waited 10+ days.
   const lastHit = new Map<string, string>();
   for (const w of done) for (const b of w.blocks) if (!lastHit.has(b.part) || lastHit.get(b.part)! < w.date) lastHit.set(b.part, w.date);
-  const daysAgo = (k: string) => Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${k}T12:00:00`).getTime()) / 864e5);
   const waited = [...lastHit.entries()].filter(([p]) => ["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core"].includes(p)).sort((a, b) => (a[1] < b[1] ? -1 : 1))[0];
-  const left = Math.max(0, usual - week);
-  const first = week === 0 ? "No workouts yet this week." : week >= usual ? `${week} workouts this week. You hit your usual, nice work.` : `${week} of your usual ${usual} this week${week > last ? `, already more than last week` : ""}. ${left} to go.`;
-  if (waited && daysAgo(waited[1]) >= 7) return { say: `${first} ${waited[0]} hasn't had a turn in ${daysAgo(waited[1])} days. Want me to put it on your week?`, ask: `Put a ${waited[0].toLowerCase()} workout on my week` };
-  return { say: `${first} ${week >= usual ? "Keep it rolling, showing up is what wins." : "Want me to plan the rest of the week?"}`, ask: week >= usual ? null : "Plan the rest of my week" };
+  if (waited && daysAgo(waited[1]) >= 10) return { say, nudge: `${waited[0]} hasn't had a turn in ${daysAgo(waited[1])} days.`, go: { label: `${waited[0]} workouts`, href: `/workout/browse?part=${encodeURIComponent(waited[0])}` } };
+  // 3. Stretching.
+  const stretched = done.some((w) => daysAgo(w.date) <= 14 && (/stretch|yoga|mobility|recovery/i.test(w.name || "") || w.blocks.some((b) => /Mobility|Yoga|Stretch/i.test(b.part))));
+  if (!stretched) return { say, nudge: "No stretching in a while. Even 10 minutes helps you recover.", go: { label: "Stretching", href: "/workout/browse?c=mobility" } };
+  // 4. Your goal.
+  const goal = d.profile?.goals?.[0];
+  if (goal) return { say, nudge: `Your goal: ${goal.toLowerCase()}. Every workout counts toward it.`, go: null };
+  return { say, nudge: null, go: null };
 }

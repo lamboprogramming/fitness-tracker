@@ -1,6 +1,7 @@
 "use client";
 
 
+import { wants } from "@/lib/helpWith";
 import { TourButton } from "@/components/Tour";
 
 // Train (owner, Dec 12): today's workout if one's planned. If not, Gid greets you like the trainer you walked up to
@@ -16,6 +17,8 @@ import { openAssistant } from "@/components/Assistant";
 import { todayKey } from "@/lib/dates";
 import { sortedWorkouts } from "@/lib/workouts";
 import type { Data } from "@/lib/types";
+import { SuggestRow } from "@/components/Suggest";
+import { hidden, nextUp } from "@/lib/suggest";
 
 export default function Train() {
   return <Suspense><Screen>{(d) => <Body d={d} />}</Screen></Suspense>;
@@ -35,6 +38,7 @@ function Body({ d }: { d: Data }) {
       </div>
       {anyToday ? <TodayCard d={d} all={all} today={today} /> : <>
         <GidFloor d={d} />
+        <NextUp d={d} />
         <div className="train-own" aria-label="Do it yourself">
           <Link href="/workout"><b>Pick a workout</b><span className="small muted">By level or body part</span></Link>
           <Link href="/workout/new"><b>Build my own</b><span className="small muted">Choose the moves</span></Link>
@@ -44,6 +48,12 @@ function Body({ d }: { d: Data }) {
       {active && <Link className="link small" href="/progress">Following {active.name} ›</Link>}
     </>
   );
+}
+
+/** What to train next from your own pattern (only when it makes sense). */
+function NextUp({ d }: { d: Data }) {
+  const s = nextUp(d);
+  return s && wants(d, "tips") && !hidden(d, s.key) ? <SuggestRow s={s} /> : null;
 }
 
 /** Gid on the gym floor (owner, Dec 12): a short hello, then starters for people who'd rather tap than talk. Each one

@@ -73,8 +73,11 @@ export function AppHeader({ d }: { d: Data }) {
       <Link href="/you" className="avatar-wrap" aria-label="You: settings and more">
         <span className="avatar">{initial}</span>
       </Link>
-      <Link href="/" className="hdr-logo" aria-label="GIDDIT home"><BarbellBadge size={34} /></Link>
+      {/* No logo in the middle (owner, Dec 12): the logo is the app icon and splash. Left: you. Right: search, saved, Gid. */}
       <span className="row" style={{ gap: 8 }}>
+        <Link href="/search" className={`hdr-btn lg ${path === "/search" ? "on" : ""}`} aria-label="Search" aria-current={path === "/search" ? "page" : undefined}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        </Link>
         <Link href="/saved" className={`hdr-btn lg ${path === "/saved" ? "on" : ""}`} aria-label={`Saved${saved ? `, ${saved} items` : ""}`} aria-current={path === "/saved" ? "page" : undefined}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill={path === "/saved" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
         </Link>

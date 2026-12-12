@@ -2,7 +2,6 @@
 
 // View all / one category / one body part (3.4, Dec 9): every ready-made workout, fitted to your level, with filters
 // (goal, equipment, time, low impact).
-import { GidAskRow } from "@/components/GidCoach";
 import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { CATEGORY_ABOUT, PART_ABOUT, type About } from "@/lib/content/about";
@@ -110,7 +109,6 @@ function Body({ d }: { d: Data }) {
       <section>
         {(pt ? list.slice(0, 4) : list).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={!cat} />)}
       </section>
-      {pt && <GidAskRow title={`Want a different ${pt.part.toLowerCase()} workout?`} line={`Tell Gid. He'll build it around ${pt.part.toLowerCase()} and can add another part.`} ask={`Build me a ${pt.part.toLowerCase()} workout`} />}
       <section>
         {pt && list.slice(4).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={!cat} />)}
         {list.length === 0 && qt && <p className="muted small">No {where} match “{q.trim()}”.</p>}
