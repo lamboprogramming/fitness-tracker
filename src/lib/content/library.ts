@@ -45,7 +45,7 @@ export type LibWorkout = {
   /** Done fully sitting, chair or wheelchair (Seated & Adaptive). */
   seated?: boolean;
   /** Who it suits on top of what we work out from it (lib/tags.ts), e.g. "natal" for pre/postnatal-safe. */
-  pop?: ("youth" | "aging" | "adaptive" | "natal" | "athlete")[];
+  pop?: ("youth" | "aging" | "adaptive" | "natal" | "athlete" | "women")[];
   /** Body parts it counts for on the body part pages, on top of what its moves work (owner, Dec 9: 10 per part). */
   parts?: ("Chest" | "Back" | "Shoulders" | "Arms" | "Legs" | "Glutes" | "Core" | "Full body")[];
 };
@@ -98,6 +98,7 @@ const SLOW = "Beginner: 4 s down, 2 s hold, 1 s up";
 import { CATS } from "./library-cats";
 import { REHAB } from "./library-rehab";
 import { MORE } from "./library-more";
+import { GLUTES } from "./library-glutes";
 import { ADAPTIVE } from "./library-adaptive";
 import { TEMPLATES } from "./library-templates";
 
@@ -383,6 +384,7 @@ export const LIBRARY: LibWorkout[] = [
     cool: [BREATHE],
   },
   ...MORE,
+  ...GLUTES,
   ...CATS,
   ...REHAB,
   ...ADAPTIVE,

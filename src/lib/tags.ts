@@ -6,11 +6,11 @@ import { GOAL_FILTERS, partScore, type CategoryKey, type Fit, type LibWorkout } 
 import type { BodyPart } from "./types";
 
 export type Env = "gym" | "minimal" | "none";
-export type Pop = "all" | "youth" | "aging" | "adaptive" | "natal" | "athlete";
+export type Pop = "all" | "youth" | "aging" | "adaptive" | "natal" | "athlete" | "women";
 export type Focus = "full" | "upper" | "lower" | "core" | "push" | "pull";
 
 export const ENVS: [Env, string][] = [["gym", "Full gym"], ["minimal", "Some gear"], ["none", "No equipment"]];
-export const POPS: [Pop, string][] = [["all", "All levels"], ["youth", "Teens"], ["aging", "Active aging"], ["adaptive", "Seated & adaptive"], ["natal", "Pre & postnatal"], ["athlete", "Athletes"]];
+export const POPS: [Pop, string][] = [["all", "All levels"], ["youth", "Teens"], ["aging", "Active aging"], ["adaptive", "Seated & adaptive"], ["natal", "Pre & postnatal"], ["women", "Women's focus"], ["athlete", "Athletes"]];
 export const FOCUSES: [Focus, string][] = [["full", "Full body"], ["upper", "Upper body"], ["lower", "Lower body"], ["core", "Core"], ["push", "Push"], ["pull", "Pull"]];
 
 const cats = (w: LibWorkout): CategoryKey[] => [w.cat, ...(w.also ?? [])];
@@ -59,6 +59,6 @@ export const goalsOf = (w: LibWorkout): string[] => GOAL_FILTERS.filter((g) => c
 export function tagText(w: LibWorkout): string {
   const env = ENVS.find((e) => e[0] === envOf(w))?.[1] ?? "";
   const pops = popsOf(w).map((p) => POPS.find((x) => x[0] === p)?.[1] ?? "").join(" ");
-  const extra = [envOf(w) === "none" ? "bodyweight" : "", popsOf(w).includes("aging") ? "senior seniors older" : "", popsOf(w).includes("natal") ? "prenatal postnatal pregnancy" : "", popsOf(w).includes("youth") ? "teen teens kids youth" : ""];
+  const extra = [envOf(w) === "none" ? "bodyweight" : "", popsOf(w).includes("aging") ? "senior seniors older" : "", popsOf(w).includes("natal") ? "prenatal postnatal pregnancy" : "", popsOf(w).includes("women") ? "women woman womens glutes booty butt tone toning" : "", popsOf(w).includes("youth") ? "teen teens kids youth" : ""];
   return [env, pops, ...extra].join(" ");
 }
