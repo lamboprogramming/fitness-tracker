@@ -24,7 +24,7 @@ import { materialize, occurrences, routineParts, startRoutine } from "@/lib/rout
 import type { Data } from "@/lib/types";
 import { update } from "@/lib/store";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
-import { STATUS_TEXT, sortedWorkouts } from "@/lib/workouts";
+import { sortedWorkouts } from "@/lib/workouts";
 
 // Workout tab (3.4, changed Dec 10): browsing. Your plan if you have one, the shelves (Categories first), Your workouts, then
 // Browse by Body part / Programs with one search. Building happens in one place (/workout/new); + here adds to it. Earlier:
@@ -47,7 +47,6 @@ function Body({ d }: { d: Data }) {
   const params = useSearchParams();
   const today = todayKey();
   const all = sortedWorkouts(d);
-  const active = all.filter((w) => w.status === "in_progress" || w.status === "paused");
   const planned = all.filter((w) => w.status === "planned").sort((a, b) => (a.date < b.date ? -1 : 1));
   const upcoming = occurrences(d, today, addDays(today, 60));
   const completed = all.filter((w) => w.status === "completed" || w.status === "incomplete").reverse();
@@ -146,13 +145,7 @@ function Body({ d }: { d: Data }) {
       {!text && filter !== "all" && <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => { setFilter("all"); setTile(null); router.replace("/workout"); }}>‹ All workouts</button>}
       {shared && <span className="small accent" role="status">{shared}</span>}
 
-      {active.map((w) => (
-        <Link key={w.id} href={`/workout/${w.id}`} className="card featured">
-          <span className="label accent">{STATUS_TEXT[w.status]}</span>
-          <span className="between"><span className="card-title">{w.name}</span><span className="link">Continue ›</span></span>
-        </Link>
-      ))}
-
+      {/* No "In progress" card here (owner, Dec 12: not redundant): the middle tab button is the way back. */}
       {!text && filter === "all" && <>
         <SentToYou />
         {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
