@@ -32,6 +32,13 @@ export function Assistant({ d }: { d: Data }) {
   useEffect(() => {
     const on = (e: Event) => { setOpen(true); const t = (e as CustomEvent<{ text?: string }>).detail?.text; if (t) setDraft(t); };
     window.addEventListener("giddit:assistant", on);
+    // ?ask=<text> opens it too (old Pick for me / Build my week links land here).
+    const q = new URLSearchParams(window.location.search).get("ask");
+    if (q !== null) {
+      setOpen(true);
+      if (q) setDraft(q);
+      const u = new URL(window.location.href); u.searchParams.delete("ask"); window.history.replaceState(null, "", u.toString());
+    }
     return () => window.removeEventListener("giddit:assistant", on);
   }, []);
   return (
@@ -110,6 +117,7 @@ function Drawer({ d, draft, setDraft, onClose }: { d: Data; draft: string; setDr
             <b>How can I help you?</b>
             <ul className="ai-caps">{CAPABILITIES.map((c) => <li key={c}>{c}</li>)}</ul>
           </div>
+          {msgs.length === 0 && <QuickPick onSend={(t) => void send(t)} />}
           {msgs.map((m) => (
             <div key={m.id} className={`ai-msg ${m.role}`}>
               {m.text && <div className={`ai-bubble ${m.role === "user" ? "me" : "bot"}`}>{m.text}</div>}
@@ -136,6 +144,29 @@ function Drawer({ d, draft, setDraft, onClose }: { d: Data; draft: string; setDr
   );
 }
 
+/** Pick for me, folded in (owner, Dec 12): two taps (what and how long) and GIDDIT builds it; no typing needed.
+ *  Plus the other common asks as one-tap chips. */
+const QP_PARTS = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core", "Full body"];
+function QuickPick({ onSend }: { onSend: (t: string) => void }) {
+  const [parts, setParts] = useState<string[]>([]);
+  const [min, setMin] = useState(30);
+  const flip = (p: string) => setParts((ps) => (ps.includes(p) ? ps.filter((x) => x !== p) : [...ps, p]));
+  return (
+    <div className="ai-quick">
+      <span className="label">Quick workout</span>
+      <div className="ai-chips">{QP_PARTS.map((p) => <button key={p} className={`chip ${parts.includes(p) ? "on" : ""}`} aria-pressed={parts.includes(p)} onClick={() => flip(p)}>{p}</button>)}</div>
+      <div className="ai-chips">{[20, 30, 45, 60].map((m) => <button key={m} className={`chip ${min === m ? "on" : ""}`} aria-pressed={min === m} onClick={() => setMin(m)}>{m} min</button>)}</div>
+      <button className="btn primary block" disabled={!parts.length} onClick={() => onSend(`Build me a ${min} min ${parts.join(" & ").toLowerCase()} workout`)}>
+        {parts.length ? `Build my ${min}-min ${parts.join(" & ").toLowerCase()} workout` : "Pick what to work on"}
+      </button>
+      <span className="label" style={{ marginTop: 6 }}>Or ask</span>
+      <div className="ai-chips">
+        {["Plan my week of workouts", "Make me a 5-day meal plan", "Swap a move I can't do", "What should I eat after training?"].map((t) => <button key={t} className="chip" onClick={() => onSend(t)}>{t}</button>)}
+      </div>
+    </div>
+  );
+}
+
 /** A built workout: every move has Swap <part>, Change exercise and Remove; then Start now or Save to routines. */
 function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange: (p: ChatPlan) => void; onClose: () => void }) {
   const router = useRouter();
@@ -148,6 +179,13 @@ function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange:
     router.push(`/workout/${w.id}`);
   };
   const save = () => { const r = planRoutine(d, p); update((x) => { x.routines[r.id] = r; }); setSaved(true); };
+  // Edit first (Dec 12): put it on today as a planned workout you can change move by move before starting.
+  const edit = () => {
+    const w = planWorkout(d, p, "planned");
+    update((x) => { x.workouts[w.id] = w; });
+    onClose();
+    router.push(`/workout/${w.id}`);
+  };
   return (
     <div className="ai-card">
       <div className="between"><b>{p.name}</b><span className="small muted num">{p.items.length} moves · ~{mins} min</span></div>
@@ -167,7 +205,8 @@ function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange:
         );
       })}
       <div className="row" style={{ gap: 8 }}>
-        <button className="btn small grow" onClick={save} disabled={saved || !p.items.length}>{saved ? "Saved ✓" : "Save to Routines"}</button>
+        <button className="btn small grow" onClick={edit} disabled={!p.items.length}>Edit first</button>
+        <button className="btn small grow" onClick={save} disabled={saved || !p.items.length}>{saved ? "Saved ✓" : "Save"}</button>
         <button className="btn small primary grow" onClick={start} disabled={!p.items.length}>Start Workout Now</button>
       </div>
     </div>

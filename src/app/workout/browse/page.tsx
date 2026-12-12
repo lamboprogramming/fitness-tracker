@@ -2,6 +2,7 @@
 
 // View all / one category / one body part (3.4, Dec 9): every ready-made workout, fitted to your level, with filters
 // (goal, equipment, time, low impact).
+import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { CATEGORY_ABOUT, PART_ABOUT, type About } from "@/lib/content/about";
 import { useSearchParams } from "next/navigation";
@@ -79,10 +80,7 @@ function Body({ d }: { d: Data }) {
           <span className="small muted">{shelf.line}</span>
         </div>
       ) : (
-        <div className="row" style={{ gap: 8 }}>
-          <BackButton href="/workout" />
-          <h1 className="title">All workouts</h1>
-        </div>
+        <WorkoutsTabs />
       )}
 
       {cat?.key === "mobility" && (
@@ -119,9 +117,9 @@ function Body({ d }: { d: Data }) {
       </p>
 
       {pt && (
-        <Link href={`/coach?part=${encodeURIComponent(pt.part)}`} className="card" style={{ borderLeft: `5px solid ${pt.color}`, gap: 2, color: "inherit" }}>
+        <Link href={`/train?ask=${encodeURIComponent(`Build me a 30 min ${pt.part.toLowerCase()} workout`)}`} className="card" style={{ borderLeft: `5px solid ${pt.color}`, gap: 2, color: "inherit" }}>
           <b>Not sure what to pick? Build me a {pt.part.toLowerCase()} workout ›</b>
-          <span className="small muted">Tell me how long and where; I&apos;ll pick balanced moves ({FOCUSES[pt.part].join(", ").toLowerCase()}).</span>
+          <span className="small muted">GIDDIT picks balanced moves ({FOCUSES[pt.part].join(", ").toLowerCase()}).</span>
         </Link>
       )}
       <section>

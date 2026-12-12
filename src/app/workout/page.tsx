@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -114,13 +115,7 @@ function Body({ d }: { d: Data }) {
   const planRows = tile === "scheduled" ? rows : [];
   return (
     <>
-      <div className="between">
-        <h1 className="title page-title">Workouts</h1>
-        <div className="row" style={{ gap: 8 }}>
-          <button className="hdr-btn lg" aria-label="Search" aria-expanded={searching} onClick={() => { setSearching(!searching); if (searching) setQ(""); }}><SearchIcon size={20} /></button>
-          <Link className="build-pill" href="/workout/new">+ Build</Link>
-        </div>
-      </div>
+      <WorkoutsTabs searching={searching} onSearch={() => { setSearching(!searching); if (searching) setQ(""); }} />
 
       <PlanForBanner />
 

@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Screen } from "@/components/Chrome";
 import { PauseIcon, PlayIcon, XIcon } from "@/components/Icons";
 import { RouteMap } from "@/components/run/RouteMap";
+import { MusicButton } from "@/components/MusicButton";
 import { latestLb } from "@/lib/nutrition";
 import { acceptFix, clock, elapsed, finishLive, liveMiles, loadLive, newLive, pace, saveLive, treadmillMiles, type LiveRun } from "@/lib/run";
 import { uid, update } from "@/lib/store";
@@ -107,6 +108,7 @@ function Body({ d }: { d: Data }) {
             ? gps.err ? gps.err : gps.acc !== undefined ? <><i className={`gps-dot ${gps.acc <= 15 ? "good" : gps.acc <= 35 ? "ok" : "bad"}`} />GPS ±{gps.acc} m</> : "Finding GPS…"
             : `Treadmill · ${run?.mph ?? 6} mph · ${run?.incline ?? 1}%`}
         </span>
+        <MusicButton d={d} className="music-btn top run-music" />
       </div>
 
       <div className="run-clock" aria-live="off">{clock(ms)}</div>

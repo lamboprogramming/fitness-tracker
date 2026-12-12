@@ -15,8 +15,8 @@ export function TrainChoices({ date = todayKey(), program = false, subs = false 
   const forDay = date !== todayKey();
   return (
     <div className={`wk-choices ${program ? "four" : ""}`}>
-      <button className="wk-choice hot" onClick={() => openAssistant("Build me a workout: ")}><Sparkle size={20} /><b>Ask GIDDIT</b>{subs && <small>Say what you want, like &ldquo;30 min legs, dumbbells.&rdquo; It builds it.</small>}</button>
-      <button className="wk-choice" onClick={() => { setPlanFor(forDay ? date : null); router.push("/workout"); }}><Gym name="kettlebell" size={20} /><b>Ready-made</b>{subs && <small>Finished workouts to start or plan.</small>}</button>
+      <button className="wk-choice hot" onClick={() => openAssistant("Build me a workout: ")}><Sparkle size={20} /><b>Ask GIDDIT</b>{subs && <small>Two taps or say it: &ldquo;30 min legs.&rdquo;</small>}</button>
+      <button className="wk-choice" onClick={() => { setPlanFor(forDay ? date : null); router.push("/workout"); }}><Gym name="kettlebell" size={20} /><b>Browse</b>{subs && <small>Ready-made workouts and programs.</small>}</button>
       <Link href={`/workout/new${forDay ? `?date=${date}` : ""}`} className="wk-choice"><Gym name="barbell" size={20} /><b>Build my own</b>{subs && <small>Pick every move, set and rep.</small>}</Link>
       {program && <Link href="/programs" className="wk-choice"><Gym name="chart" size={20} /><b>Program</b>{subs && <small>2–4 weeks that level up.</small>}</Link>}
     </div>

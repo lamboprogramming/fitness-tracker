@@ -1,7 +1,7 @@
 "use client";
 
-// Route map for runs: street map tiles (OpenStreetMap data, CARTO tiles; free with credit) with the route drawn on
-// top, coloured by pace (lime = your quicker stretches, coral = slower), a dot at the start and finish, and a
+// Route map for runs: real satellite photos by default (Esri World Imagery, with road and place names on top), or a
+// street map (OpenStreetMap data, CARTO tiles). Both are free and need no key. The route is drawn on top, coloured by pace (lime = your quicker stretches, coral = slower), a dot at the start and finish, and a
 // marker at every mile, so you can see "I crossed the bridge at mile 2". No map library: the tiles are plain
 // images placed with Web Mercator maths, which keeps the app light.
 import { useEffect, useRef, useState } from "react";
@@ -22,9 +22,15 @@ function mix(a: string, b: string, t: number) {
 }
 const paceColor = (t: number) => (t < 0.5 ? mix("#9fd61c", "#f2a93b", t * 2) : mix("#f2a93b", "#ef5a4c", (t - 0.5) * 2));
 
+type Look = "satellite" | "map";
+const LOOK_KEY = "giddit:map-look";
+
 export function RouteMap({ points, height = 260, follow = false, dark = false }: { points: RunPoint[]; height?: number; follow?: boolean; dark?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(360);
+  const [look, setLookState] = useState<Look>("satellite");
+  useEffect(() => { try { if (localStorage.getItem(LOOK_KEY) === "map") setLookState("map"); } catch { /* private mode */ } }, []);
+  const setLook = (l: Look) => { setLookState(l); try { localStorage.setItem(LOOK_KEY, l); } catch { /* private mode */ } };
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -55,16 +61,22 @@ export function RouteMap({ points, height = 260, follow = false, dark = false }:
   const ox = c.x - w / 2, oy = c.y - height / 2;
   const xy = (p: RunPoint) => { const q = project(p[0], p[1], z); return [q.x - ox, q.y - oy] as const; };
 
-  // Tiles covering the box.
-  const tiles: { key: string; src: string; left: number; top: number }[] = [];
-  const n = 2 ** z;
+  // Tiles covering the box. Satellite fetches one zoom level deeper at half size so it's sharp on phone screens.
+  const tiles: { key: string; src: string; left: number; top: number; size: number }[] = [];
+  const sat = look === "satellite";
+  const tz = sat ? Math.min(19, z + 1) : z, ts = sat ? TILE / 2 ** (tz - z) : TILE;
+  const n = 2 ** tz;
   const style = dark ? "dark_all" : "rastertiles/voyager";
-  for (let tx = Math.floor(ox / TILE); tx <= Math.floor((ox + w) / TILE); tx++) {
-    for (let ty = Math.floor(oy / TILE); ty <= Math.floor((oy + height) / TILE); ty++) {
+  const layers = sat
+    ? [(x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${tz}/${y}/${x}`,
+       (x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/${tz}/${y}/${x}`,
+       (x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${tz}/${y}/${x}`]
+    : [(x: number, y: number) => `https://${"abcd"[(x + y) % 4]}.basemaps.cartocdn.com/${style}/${tz}/${x}/${y}@2x.png`];
+  for (let tx = Math.floor(ox / ts); tx <= Math.floor((ox + w) / ts); tx++) {
+    for (let ty = Math.floor(oy / ts); ty <= Math.floor((oy + height) / ts); ty++) {
       if (ty < 0 || ty >= n) continue;
       const wx = ((tx % n) + n) % n;
-      const sub = "abcd"[(wx + ty) % 4];
-      tiles.push({ key: `${z}/${tx}/${ty}`, src: `https://${sub}.basemaps.cartocdn.com/${style}/${z}/${wx}/${ty}@2x.png`, left: tx * TILE - ox, top: ty * TILE - oy });
+      layers.forEach((u, li) => tiles.push({ key: `${look}/${li}/${tz}/${tx}/${ty}`, src: u(wx, ty), left: tx * ts - ox, top: ty * ts - oy, size: ts }));
     }
   }
 
@@ -94,7 +106,7 @@ export function RouteMap({ points, height = 260, follow = false, dark = false }:
     <div ref={box} className="route-map" style={{ height }}>
       {tiles.map((t) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={t.key} src={t.src} alt="" width={TILE} height={TILE} style={{ left: t.left, top: t.top }} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+        <img key={t.key} src={t.src} alt="" width={t.size} height={t.size} style={{ left: t.left, top: t.top, width: t.size, height: t.size }} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
       ))}
       <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} aria-label={`Route map, ${dist.toFixed(2)} miles`} role="img">
         <polyline points={segs.map((s) => `${s.x1},${s.y1}`).concat(segs.length ? [`${segs[segs.length - 1].x2},${segs[segs.length - 1].y2}`] : []).join(" ")}
@@ -109,7 +121,11 @@ export function RouteMap({ points, height = 260, follow = false, dark = false }:
       {marks.map((m) => (
         <span key={m.n} className="mile-mark" style={{ left: m.x, top: m.y }}>{m.n} mi</span>
       ))}
-      <span className="map-credit">© OpenStreetMap · © CARTO</span>
+      <div className="map-look" role="group" aria-label="Map style">
+        <button className={sat ? "on" : ""} aria-pressed={sat} onClick={() => setLook("satellite")}>Satellite</button>
+        <button className={!sat ? "on" : ""} aria-pressed={!sat} onClick={() => setLook("map")}>Map</button>
+      </div>
+      <span className="map-credit">{sat ? "Imagery © Esri, Maxar, Earthstar Geographics" : "© OpenStreetMap · © CARTO"}</span>
     </div>
   );
 }

@@ -3,10 +3,11 @@
 // Saved (owner, Dec 10): every workout and exercise you bookmarked, in one place under More. Saving never
 // runs out: using a saved workout or adding a saved exercise to your workout keeps it here until you unsave it.
 // Exercises have + like everywhere else (adds to the workout you're building), plus "Add all" to start a new one.
+import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BackButton, Screen } from "@/components/Chrome";
+import { Screen } from "@/components/Chrome";
 import { MoveRow } from "@/components/PartShelf";
 import { QueueTray } from "@/components/QueueTray";
 import { savedWorkoutKeys, savedWorkoutRows } from "@/components/SavedRows";
@@ -32,11 +33,8 @@ function Body({ d }: { d: Data }) {
 
   return (
     <>
-      <div className="row" style={{ gap: 8 }}>
-        <BackButton href="/more" />
-        <h1 className="title">Saved</h1>
-      </div>
-      <span className="small muted" style={{ marginTop: -8 }}>Tap the bookmark on any workout or exercise to keep it here. It stays saved after you use it.</span>
+      <WorkoutsTabs />
+      <span className="small muted">Tap the bookmark on any workout or exercise to keep it here. It stays saved after you use it.</span>
 
       <div className="seg search-scope" role="tablist" aria-label="Saved">
         <button role="tab" className={tab === "w" ? "on" : ""} aria-selected={tab === "w"} onClick={() => setTab("w")}>Workouts <span className="num">{keys.length}</span></button>

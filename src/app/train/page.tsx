@@ -1,12 +1,10 @@
 "use client";
 
 // Train (owner, Dec 10): the middle button when no workout is running. Today's card first (Start what's planned, or
-// Done ✓), then the two ways in: build a workout, or follow a program. Once a workout starts, the middle button is
+// Done ✓), a run, then one row to choose another (Dec 12: Ask GIDDIT, Browse, Build my own; programs live in Workouts). Once a workout starts, the middle button is
 // all about it (with its timer) until you finish it; then it comes back here.
 import Link from "next/link";
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { GetReady } from "@/components/GetReady";
 import { TodayCard } from "@/components/TodayCard";
 import { TrainChoices } from "@/components/TrainChoices";
 import { Screen } from "@/components/Chrome";
@@ -19,7 +17,6 @@ export default function Train() {
 }
 
 function Body({ d }: { d: Data }) {
-  const ready = useSearchParams().get("ready") as "watch" | "audio" | null;
   const active = d.programs.find((p) => p.status === "active");
   const today = todayKey();
   const all = sortedWorkouts(d);
@@ -32,7 +29,6 @@ function Body({ d }: { d: Data }) {
       </div>
       {/* Today's workout first, right here (owner, Dec 10: Train shouldn't send you back to Home to start it). */}
       <TodayCard d={d} all={all} today={today} />
-      <GetReady d={d} start={ready} />
       {/* Runs (owner, Dec 12): outside with GPS or on a treadmill. */}
       <Link href="/run" className="train-run">
         <span className="tr-ic" aria-hidden>🏃</span>
@@ -41,8 +37,8 @@ function Body({ d }: { d: Data }) {
       </Link>
       {/* The same four choices as + on Home, same names and icons. */}
       <section className="stack-sm">
-        <span className="label">{anyToday ? "Or train something else" : "How do you want to train?"}</span>
-        <TrainChoices program subs />
+        <span className="label">{anyToday ? "Or choose another" : "Choose a workout"}</span>
+        <TrainChoices subs />
         {active && <Link className="link small" href="/programs">Following {active.name} ›</Link>}
       </section>
     </>

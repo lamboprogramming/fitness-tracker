@@ -338,6 +338,8 @@ function WorkoutView({ d }: { d: Data }) {
           </span>
           <h1 className="title" style={{ fontSize: 24 }}>{w.name}</h1>
         </div>
+        {/* Music (owner, Dec 12): a small circle up top, always in reach mid-workout. */}
+        {(status === "in_progress" || status === "paused") && <MusicButton d={d} className="music-btn top" />}
       </div>
 
       {(status === "in_progress" || status === "paused") && listView && (
@@ -675,7 +677,6 @@ function WorkoutView({ d }: { d: Data }) {
         ) : w.status === "in_progress" || w.status === "paused" ? (
           <div className="row" style={{ gap: 10 }}>
             <button className="btn primary block grow" onClick={() => (doneSets >= total ? finish() : setConfirm("finish"))}>Finish workout</button>
-            <MusicButton d={d} />
           </div>
         ) : w.status === "completed" ? (
           <div className="row">

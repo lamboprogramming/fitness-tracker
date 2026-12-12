@@ -102,7 +102,7 @@ export function TodayHero({ d }: { d: Data }) {
         update((x) => { x.workouts[w.id] = w; });
         router.push(`/workout/${w.id}`);
       }}><PlayIcon size={18} /> Start Workout</button>
-      <Link className="hero-switch" href="/train">Something else ›</Link>
+      <Link className="hero-switch" href="/workout">Choose another ›</Link>
     </section>
   );
 }

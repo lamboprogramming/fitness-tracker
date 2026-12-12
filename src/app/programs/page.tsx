@@ -1,12 +1,13 @@
 "use client";
 
+import { WorkoutsTabs } from "@/components/WorkoutsTabs";
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
 import { shareLink, shareUrl } from "@/lib/share";
 import { PlanWeeks } from "@/components/PlanWeeks";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { BackButton, Screen } from "@/components/Chrome";
+import { Screen } from "@/components/Chrome";
 import { BODY, KINDS, L, LV, MUSCLE, MUSCLES, PRESETS } from "@/lib/content/programs";
 import { shortDate, todayKey } from "@/lib/dates";
 import {
@@ -68,13 +69,8 @@ function Body({ d }: { d: Data }) {
 
   return (
     <>
-      <div className="head">
-        <BackButton />
-        <div className="grow">
-          <h1 className="title">Programs</h1>
-          <span className="small muted">2–4 week plans that level up: beginner → advanced</span>
-        </div>
-      </div>
+      <WorkoutsTabs />
+      <span className="small muted">2–4 week plans that level up: beginner → advanced</span>
 
       {active && <ActiveCard d={d} run={active} />}
 

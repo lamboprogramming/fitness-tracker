@@ -3,6 +3,7 @@
 // A ready-made workout (3.4, Dec 9): title, time / focus / equipment / format, what it's for, then every section
 // (Prep, the circuits with their rounds, Cooldown). Three chips fit it to you: Level (+ easy on joints), Time, Place.
 // Any move can be swapped before you start (⇄).
+import { openAssistant } from "@/components/Assistant";
 import Link from "next/link";
 import { placeSummary } from "@/lib/places";
 import { useParams, useRouter } from "next/navigation";
@@ -219,6 +220,7 @@ function Body({ d }: { d: Data }) {
 
       {watch && <WatchMoves title={watch.title} lines={watch.lines} onClose={() => setWatch(null)} />}
 
+      <button className="link small" style={{ alignSelf: "center" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask GIDDIT to change it</button>
       {/* In the page, not pinned over it (owner, Dec 11): scroll to the bottom and everything is visible. */}
       <div className="lib-actions" id="lib-actions">
         <button className="btn grow" onClick={toQueue}>{planFor ? `Plan for ${shortDate(planFor).replace(/^\w+, /, "")}` : "Plan"}</button>

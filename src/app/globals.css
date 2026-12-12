@@ -1830,7 +1830,7 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .route-map { position: relative; overflow: hidden; border-radius: 20px; background: #dfe3dd; flex: none; }
 .run-live .route-map, [data-mode="dark"] .route-map { background: #1a1e1a; }
 .route-map.empty { display: flex; align-items: center; justify-content: center; background-image: linear-gradient(#ffffff10 1px, transparent 1px), linear-gradient(90deg, #ffffff10 1px, transparent 1px); background-size: 28px 28px; }
-.route-map img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+.route-map img { position: absolute; max-width: none; user-select: none; pointer-events: none; }
 .route-map svg { position: absolute; inset: 0; }
 .mile-mark { position: absolute; transform: translate(-50%, -140%); background: #fff; color: #111; font-size: 11.5px; font-weight: 800; padding: 3px 7px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.25); white-space: nowrap; }
 .map-credit { position: absolute; right: 6px; bottom: 4px; font-size: 9.5px; color: #555; background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 4px; }
@@ -1851,3 +1851,33 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .split-bar i { display: block; height: 100%; border-radius: 5px; background: #f2a93b; }
 .split-bar i.best { background: var(--accent-fill); }
 .split-p { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Ask GIDDIT quick chips (Pick for me folded in, Dec 12) */
+.ai-quick { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Music (owner, Dec 12): small circle, prominent spot (top right of live workout and run screens). */
+.music-btn { width: 46px; height: 46px; }
+.music-btn.top { width: 44px; height: 44px; background: var(--accent-fill); color: var(--on-accent); border: 0; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-fill) 22%, transparent); }
+.run-music { background: #B8F227 !important; color: #10140c !important; }
+
+/* Workouts tab header (Dec 12): one tab row for For you · Browse · Saved · Programs. */
+.wk-head { display: flex; flex-direction: column; gap: 10px; }
+.wk-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.wk-tabs a { padding: 8px 0 11px; color: var(--text-muted); font-weight: 700; font-size: 15.5px; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.wk-tabs a.on { color: var(--text); border-bottom-color: var(--accent-fill); }
+
+/* Live run fits one screen (owner, Dec 12): controls pinned at the bottom above the home bar, laps scroll. */
+.run-live { overflow: hidden; gap: 12px; padding-bottom: 0; height: 100dvh; }
+.run-live .lap-list { flex: 1 1 auto; min-height: 52px; overflow-y: auto; }
+.run-live .run-clock { font-size: clamp(64px, 20vw, 104px); margin-top: 0; }
+.run-live .run-controls { flex: none; margin-top: auto; padding: 12px 0 calc(22px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0b0d0b 18%); }
+.run-live .run-main { width: 92px; height: 92px; }
+.run-live .run-side { height: 56px; }
+@media (max-height: 700px) { .run-live .route-map { height: 140px !important; } .run-live .run-clock { font-size: 60px; } }
+
+.step-n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; }
+
+.map-look { position: absolute; left: 8px; top: 8px; display: flex; background: rgba(15,18,15,.78); border-radius: 999px; padding: 3px; z-index: 2; }
+.map-look button { border: 0; background: none; color: #dfe4dd; font-weight: 700; font-size: 12.5px; padding: 6px 11px; border-radius: 999px; }
+.map-look button.on { background: #B8F227; color: #10140c; }
