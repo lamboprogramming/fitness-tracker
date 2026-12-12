@@ -74,7 +74,7 @@ export function placeFor(text: string): PlaceKey | null {
   return order.find((k) => hit.includes(k)) ?? null;
 }
 
-export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
+export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; remember?: string[]; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
 
 /** A built workout in the chat: the moves, editable in place. */
 export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean; level?: 0 | 1 | 2 /* who it's for, when not you */ };
@@ -300,6 +300,8 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     helpWith: helpList(d),
     // Injuries & limits (owner, Dec 12): what to work around in every workout and swap.
     limits: d.limits ?? [],
+    // What they told GIDD before (round 24): he remembers and says so once, so they can trust him.
+    remembered: (d.giddFacts ?? []).map((f) => f.text),
     name: d.profile?.firstName ?? "", level: ["beginner", "intermediate", "advanced"][d.profile?.level ?? 0], goals: d.profile?.goals ?? [],
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
     liveWorkout: targetOf(d) ? { ...workoutBrief(targetOf(d)!), sections: sectionsOf(targetOf(d)!) } : null,
@@ -330,7 +332,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     if (res.error === "signin" || res.error === "setup" || res.error?.startsWith("Couldn't reach")) return local;
     return { ...local, reply: local.workout || local.log ? local.reply : (res.message ?? local.reply) };
   }
-  return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null, find: (res as { find?: string | null }).find ?? null };
+  return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, remember: (res as { remember?: string[] }).remember ?? [], program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null, find: (res as { find?: string | null }).find ?? null };
 }
 
 /** Settings GIDD can change by asking (owner, Dec 12: "anything I would normally edit"). Returns what changed. */

@@ -159,6 +159,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
           )}
           {giddOn(getData()) && <Link className="btn block" href={`/train?ask=${encodeURIComponent("Build my first workout. Ask me what I want to work on and how long I've got.")}`}>Have GIDD build a different one</Link>}
           <Link className="btn ghost block" href="/">Go to Home</Link>
+          <Link className="link" style={{ alignSelf: "center" }} href="/tour">New to apps like this? Take the 1-minute picture tour</Link>
           {existing && <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setStep(1)}>Change my answers</button>}
           {existing && (erasing ? (
             <div className="confirm">

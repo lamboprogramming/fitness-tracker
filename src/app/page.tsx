@@ -11,6 +11,7 @@ import { AppHeader } from "@/components/Brand";
 import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
 import { GidCoachCard, isNewcomer } from "@/components/GidCoach";
+import { RepeatLast, WeekRecapCard } from "@/components/Alive";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
@@ -22,6 +23,7 @@ import { inkOn, lookOf } from "@/lib/weekLook";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences } from "@/lib/routines";
 import type { Data } from "@/lib/types";
+import { update } from "@/lib/store";
 import { countExercises, estimateSeconds, sortedWorkouts } from "@/lib/workouts";
 
 // Home (3.1, changed Dec 10 by the owner): the week's 7 days at the top (tap to drop down what's coming up, or tap a
@@ -116,7 +118,9 @@ function HomeBody({ d }: { d: Data }) {
           </div>
         )}
       </section>}
+      {wk === 0 && !day && !newcomer && <WeekRecapCard d={d} />}
       {wk === 0 && !day && !newcomer && <GidCoachCard d={d} />}
+      {wk === 0 && !day && !newcomer && <RepeatLast d={d} />}
       {adding && <AddToDay date={adding} onClose={() => setAdding(null)} />}
 
       {view === "today" && (
@@ -143,17 +147,36 @@ function HomeBody({ d }: { d: Data }) {
   );
 }
 
+/** New here? Start here (owner, Dec 12, round 24): three plain steps for a first-timer, each optional, and Skip
+ *  hides it. Picked from the sign-up answers, so there's a real first workout right away. */
 function FirstPick({ d }: { d: Data }) {
   const w = todaysPick(d, todayKey());
-  if (!w) return null;
+  if (d.hints?.["start:skip"]) return null;
+  const toured = !!d.hints?.["tour:seen"];
+  const trained = Object.values(d.workouts).some((x) => x.status === "completed");
   const why = [...(d.profile?.goals ?? []), ...(d.profile?.enjoys ?? [])].filter((x) => x !== "Not sure yet").slice(0, 2).join(" · ");
+  const skip = () => update((x) => { (x.hints ??= {})["start:skip"] = todayKey(); });
   return (
-    <Link href={`/workout/browse/${w.key}`} className="card first-pick">
-      <span className="sec-label">Picked for you{why ? ` · ${why}` : ""}</span>
-      <b className="card-title">{w.name}</b>
-      <span className="small muted">{w.focus}</span>
-      <span className="btn primary small" style={{ alignSelf: "flex-start", marginTop: 6 }}>Let&apos;s go ›</span>
-    </Link>
+    <section className="card start-here" aria-label="Start here">
+      <div className="between"><span className="sec-label">New here? Start here</span><button className="link small" onClick={skip}>Skip</button></div>
+      <Link href="/tour" className={`sh-row ${toured ? "done" : ""}`}>
+        <span className="sh-n">{toured ? "✓" : "1"}</span>
+        <span className="grow"><b>Look around</b><small>A quick picture tour of every screen. Optional.</small></span>
+        <ChevronRight />
+      </Link>
+      {w && (
+        <Link href={`/workout/browse/${w.key}`} className={`sh-row ${trained ? "done" : ""}`}>
+          <span className="sh-n">{trained ? "✓" : "2"}</span>
+          <span className="grow"><b>Your first workout: {w.name}</b><small>{why ? `Picked for you · ${why}` : w.focus}</small></span>
+          <ChevronRight />
+        </Link>
+      )}
+      <Link href="/workout" className="sh-row">
+        <span className="sh-n">3</span>
+        <span className="grow"><b>Explore</b><small>10 styles, every body part, plans you can change. Nothing is locked.</small></span>
+        <ChevronRight />
+      </Link>
+    </section>
   );
 }
 

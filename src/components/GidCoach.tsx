@@ -17,7 +17,7 @@ import { OpenClose } from "./Icons";
 import { SuggestRow } from "./Suggest";
 import { eatPicks, hidden, nextUp } from "@/lib/suggest";
 
-const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", back: "↩", kcal: "🔥", stretch: "🤸", rest: "🧘" };
+const ICON: Record<GidTip["k"], string> = { water: "💧", food: "🍽", meal: "🍽", back: "↩", check: "🤝", kcal: "🔥", stretch: "🤸", rest: "🧘" };
 
 /** GIDD folds away (owner, Dec 12: "if someone doesn't want to use him he'll be in the way"). One tap on − shrinks
  *  his card to a single line and it stays that way (per card) until they open it again. */
@@ -71,6 +71,15 @@ export function GidCoachCard({ d }: { d: Data }) {
       const m = d.mealPlan!.meals[t.mealIdx];
       return <button className="btn tiny primary" onClick={() => saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" })}>Ate it</button>;
     }
+    if (t.k === "check") {
+      const n = Object.values(d.workouts).filter((x) => x.status === "completed").length;
+      return (
+        <span className="row" style={{ gap: 6, flex: "none" }}>
+          <button className="btn tiny" onClick={() => update((x) => { x.giddCheck = n; })}>Keep going</button>
+          <button className="btn tiny primary" onClick={() => { update((x) => { x.giddCheck = n; }); openAssistant("Let's switch it up. Ask me one quick question about what I want more of, then change my next workouts.", false, true); }}>Switch</button>
+        </span>
+      );
+    }
     if (t.k === "back") return <button className="btn tiny primary" onClick={() => openAssistant("I'm coming back after a break. Build me a comeback plan that gets me back to where I was and past it.", false, true)}>Build</button>;
     if (t.k === "kcal") return eat.picks.length ? <button className="btn tiny" aria-expanded={eatOpen} onClick={() => setEatOpen(!eatOpen)}>{eatOpen ? "Hide" : "What to eat?"}</button> : <Link className="btn tiny" href="/food">See</Link>;
     if (t.k === "stretch") return <button className="btn tiny" onClick={() => openAssistant("Add a 5-minute dynamic warm-up that fits today's workout to the start of it.", false, true)}>Add</button>;
@@ -81,8 +90,9 @@ export function GidCoachCard({ d }: { d: Data }) {
     <Fragment key={t.k}>
       <div className={`gid-row ${t.done ? "done" : ""}`}>
         <span className="gid-ic" aria-hidden>{t.done ? "✓" : ICON[t.k]}</span>
-        <span className="grow" style={{ minWidth: 0 }}><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}</span>
-        {act(t)}
+        {/* The check-in has two answers, so they sit under the question instead of squeezing it. */}
+        <span className="grow" style={{ minWidth: 0 }}><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}{t.k === "check" && <span style={{ display: "flex", marginTop: 8 }}>{act(t)}</span>}</span>
+        {t.k !== "check" && act(t)}
       </div>
       {t.k === "rest" && stretchOpen && <StretchPicks />}
       {t.k === "kcal" && eatOpen && <EatPicks picks={eat.picks} />}

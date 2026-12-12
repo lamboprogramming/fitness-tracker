@@ -87,4 +87,6 @@ export const LV: [string, string, string][] = [['Beginner', '#4FE0C2', '#10302A'
 export const PRESETS: [string, string, number, number, number, string][] = [
   ['Push/Pull Foundations', 'ppl', 3, 0, 3, 'any'], ['Pilates Core Builder', 'pilates', 3, 0, 2, 'any'], ['HIIT Burn', 'hiit', 3, 1, 2, 'endo'],
   ['7-Day Strong', 'ppl', 7, 1, 4, 'meso'], ['Boxing Basics', 'box', 3, 0, 3, 'any'], ['Lean Gainer', 'ul', 5, 0, 4, 'ecto'],
+  // Round 24 (owner: show a few, then View all): three more, added at the end so old links keep their number.
+  ['Full-Body Basics', 'full', 3, 0, 4, 'any'], ['Yoga Flow Weeks', 'yoga', 3, 0, 3, 'any'], ['Upper/Lower Power', 'ul', 5, 2, 6, 'meso'],
 ];

@@ -8,6 +8,12 @@ import { longBuild, partnerFor, shortBuild } from "../src/lib/buildOn";
 import { comeback, dayFuel, gidToday } from "../src/lib/gid";
 import { patternsOf } from "../src/lib/learn";
 import { wants } from "../src/lib/helpWith";
+import { journey, recapWeek, weekRecap } from "../src/lib/alive";
+import { weekStart } from "../src/lib/achievements";
+import { addDays, todayKey } from "../src/lib/dates";
+import { readBackup } from "../src/lib/export";
+import { sampleData } from "../src/lib/sample";
+import { TOUR_SLIDES } from "../src/lib/content/tour";
 import { usualFoods, eatPicks, forWorkout, hidden, dismiss, nextUp } from "../src/lib/suggest";
 
 let fails = 0, passes = 0;
@@ -184,6 +190,36 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(gidToday(d0, "2031-03-25", 12).tips.some((x) => x.k === "kcal"), "food rows back when on");
   d0.journal = { "2031-03-24": { date: "2031-03-24", notes: "", updatedAt: 0, meals: [{ uid: "1", cat: "lunch", time: "12:00", text: "Chicken rice bowl", kcal: 600, protein: 45 }] } };
   ok(usualFoods(d0, "2031-03-25")[0] === "Chicken rice bowl (600 cal, 45g protein)", "usual foods carry real numbers");
+}
+
+// Round 24: alive (recap, journey), GIDD check-in, backup, picture tour.
+{
+  const empty = structuredClone(getData()); empty.workouts = {}; empty.runs = [];
+  ok(recapWeek("2031-03-23") === weekStart("2031-03-23"), "Sunday recaps this week");
+  ok(recapWeek("2031-03-24") === addDays(weekStart("2031-03-24"), -7), "Monday recaps last week");
+  ok(recapWeek("2031-03-26") === null, "no recap midweek");
+  const r0 = weekRecap(empty, "2031-03-17");
+  ok(r0.workouts === 0 && r0.best === null && /One workout/.test(r0.aim.text), "a zero week has no stats and an easy aim");
+  ok(journey(empty).length === 0, "no milestones before the first workout");
+  const full = sampleData("Alex");
+  const j = journey(full);
+  ok(j.some((m) => /First workout/i.test(m.title)), "journey has the first workout");
+  ok(j.every((m, i) => i === 0 || j[i - 1].date >= m.date), "journey is newest first");
+  const c = structuredClone(full); c.giddOn = true; c.giddCheck = 0;
+  const n = Object.values(c.workouts).filter((w) => w.status === "completed").length;
+  if (n >= 4) {
+    ok(gidToday(c, todayKey(), 12).tips.some((t) => t.k === "check"), "check-in shows after 4+ workouts");
+    c.giddCheck = n;
+    ok(!gidToday(c, todayKey(), 12).tips.some((t) => t.k === "check"), "check-in hides once answered");
+  }
+  c.giddOn = false; c.giddCheck = 0;
+  ok(!gidToday(c, todayKey(), 12).tips.some((t) => t.k === "check"), "no check-in with GIDD off");
+  const b = readBackup(JSON.stringify(full));
+  ok(!("error" in b), "own backup reads back");
+  ok("error" in readBackup("{}") && "error" in readBackup("not json"), "wrong files are refused");
+  const fs = require("fs") as typeof import("fs");
+  ok(TOUR_SLIDES.every((s) => fs.existsSync(`public/tour/${s.img}.jpg`)), "every tour slide has its picture");
+  ok(TOUR_SLIDES.filter((s) => s.gidd).length === 1, "only one tour slide is about GIDD");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

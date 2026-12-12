@@ -12,7 +12,7 @@ import { BackButton, Screen } from "@/components/Chrome";
 import { CategoryCard, LibRow, PartCard } from "@/components/LibraryCards";
 import { PartExercises } from "@/components/PartShelf";
 import { allExercises } from "@/lib/workouts";
-import { AREA_TO_PART, PARTS, partInfo, workoutsFor } from "@/lib/parts";
+import { AREA_TO_PART, PARTS, partInfo, partsIn, workoutsFor } from "@/lib/parts";
 import { CATEGORIES, LIBRARY, category, defaultFit, fitsCategory, inCategory } from "@/lib/library";
 import { fitsFirst } from "@/lib/limits";
 import type { Data } from "@/lib/types";
@@ -54,7 +54,7 @@ function Body({ d }: { d: Data }) {
   const list = fitsFirst(d, filterWorkouts(base, pick, fit, d)).filter((w) => !qt || [w.name, w.focus, w.equipment, w.format, category(w.cat)?.name ?? ""].join(" ").toLowerCase().includes(qt));
   // Workouts | Exercises side by side (owner, Dec 11): one tap to switch instead of scrolling to the bottom.
   const [tab, setTab] = useState<"workouts" | "exercises">(() => (typeof window !== "undefined" && window.location.hash === "#part-exercises" ? "exercises" : "workouts"));
-  const nEx = pt ? allExercises(d).filter((e) => pt.part === "Full body" || e.body_part === pt.part).length : 0;
+  const nEx = pt ? allExercises(d).filter((e) => pt.part === "Full body" || (partsIn(pt.part) as readonly string[]).includes(e.body_part)).length : 0;
   const where = pt ? `${pt.part.toLowerCase()} workouts` : cat ? `${cat.name.toLowerCase()} workouts` : shelf ? "these workouts" : "all workouts";
 
   return (

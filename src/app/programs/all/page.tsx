@@ -1,0 +1,28 @@
+"use client";
+
+// Every ready-made plan (owner, Dec 12, round 24: "give a view all where you can click and see all the categories on
+// their own screen"). Grouped by style, same cards as the Workouts row. Tap one to set your days and start.
+import { BackButton, Screen } from "@/components/Chrome";
+import { PlanCard, planGroups } from "@/components/Shelf";
+
+export default function AllPlans() {
+  return <Screen>{() => <Body />}</Screen>;
+}
+
+function Body() {
+  return (
+    <>
+      <div className="head">
+        <BackButton href="/workout" label="Back to Workouts" />
+        <div className="grow"><span className="label">Workouts</span><h1 className="title">Plans you can change</h1></div>
+      </div>
+      <span className="small muted">Pick one, set your days, start. Swap or remove any move. It&apos;s your plan.</span>
+      {planGroups().map(({ c, ids }) => (
+        <section key={c.key} className="stack-sm">
+          <h2 className="shelf-title">{c.name}</h2>
+          <div className="card-grid">{ids.map((i) => <PlanCard key={i} i={i} />)}</div>
+        </section>
+      ))}
+    </>
+  );
+}

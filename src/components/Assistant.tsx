@@ -63,7 +63,7 @@ export function Assistant({ d }: { d: Data; fab?: boolean }) {
       {/* GIDD lives at the top only (owner, Dec 12: "top header only"). Pages with the app header already have his
           button; every other page (details, builders) gets the same button pinned top right. Mid-workout, it sits in
           the workout's own top bar. */}
-      {path !== "/welcome" && path !== "/gidd" && giddOn(d) && <button className="hdr-git gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask GIDD, your trainer" aria-haspopup="dialog"><Sparkle size={17} /><b>GIDD</b></button>}
+      {path !== "/welcome" && path !== "/gidd" && path !== "/tour" && giddOn(d) && <button className="hdr-git gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask GIDD, your trainer" aria-haspopup="dialog"><Sparkle size={17} /><b>GIDD</b></button>}
       {open && <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} />}
     </>
   );
@@ -145,6 +145,15 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     if (a.meals && a.meals.meals.length) reply.meals = a.meals;
     if (a.log && (a.log.meals.length || a.log.waterOz || a.log.weightLb || a.log.note)) reply.log = a.log;
     if (a.person) reply.person = a.person;
+    // Remember what they told GIDD (round 24). Only about them, never about other people (a plan for someone else
+    // comes back as person, and its details stay on that card).
+    if (!a.person && a.remember?.length) {
+      const add = a.remember.map((t) => t.trim()).filter((t) => t && t.length <= 80);
+      if (add.length) {
+        update((dd) => { const have = dd.giddFacts ?? []; dd.giddFacts = [...have.filter((f) => !add.some((x) => x.toLowerCase() === f.text.toLowerCase())), ...add.map((text) => ({ text, at: todayKey() }))].slice(-20); });
+        reply.changed = [...(reply.changed ?? []), ...add.map((t) => `Got it, I'll remember: ${t}`)];
+      }
+    }
     if (a.go && PLACES[a.go]) reply.go = a.go;
     if (a.find && a.find.trim() && findHits(getData(), a.find).length) reply.find = a.find.trim();
     if (a.program && a.program.phases.length) reply.program = a.program;

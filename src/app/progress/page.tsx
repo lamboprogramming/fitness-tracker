@@ -104,6 +104,7 @@ function Hub({ d }: { d: Data }) {
   const goals = d.goals.length + (d.weightGoal ? 1 : 0);
   const lastMonth = reportMonths(d).filter((m) => m < today.slice(0, 7)).pop();
   const tiles = [
+    { href: "/journey", name: "Journey", sub: "Your story so far", emoji: "🗺️" },
     { href: "/goals", name: "Goals", sub: goals ? `${goals} set` : "Set one", emoji: "🎯" },
     { href: "/achievements", name: "Badges", sub: streak ? `${streak}-day streak` : "Streaks", emoji: "🏅" },
     { href: lastMonth ? `/report?m=${lastMonth}` : "/report", name: "Report", sub: "Your month", emoji: "📊" },

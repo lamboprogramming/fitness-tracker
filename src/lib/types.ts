@@ -257,6 +257,8 @@ export type Data = {
   programStart?: string; // day 1 of the 12-week program timeline on Progress (Master UI, Dec 12)
   sentPlans?: SentPlan[]; // plans the assistant built for someone else (Workouts → Sent & Shared, Master UI Dec 12)
   waterGoal?: number;
+  giddFacts?: { text: string; at: string }[]; // what the person told GIDD (round 24), shown and forgettable on /gidd
+  giddCheck?: number; // completed workouts when GIDD last asked "keep going or switch it up?"
   hints?: Record<string, string>; // GIDD's suggestions put off with "Not now": key → the day (hidden 7 days)
   giddOn?: boolean; // GIDD Trainer switched on (unset) or off (false): free, do-it-yourself mode
   helpWith?: ("food" | "water" | "photos" | "tips")[]; // what this person wants help with (everything optional, Dec 12); unset = all

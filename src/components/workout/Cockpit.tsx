@@ -70,6 +70,8 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
   const [i, setI] = useState(firstOpen);
   const [plateFor, setPlateFor] = useState<number | null>(null);
   const [info, setInfo] = useState(false);
+  const [swipe, setSwipe] = useState<{ x: number; y: number } | null>(null);
+  const [swiped] = useState(() => { try { return !!localStorage.getItem("giddit:swiped"); } catch { return true; } });
   const partner = w.blocks.find((b) => b.partner)?.partner;
   const [side, setSide] = useState<"me" | "partner">("me");
   useEffect(() => { if (i >= list.length) setI(Math.max(0, list.length - 1)); }, [i, list.length]);
@@ -105,9 +107,20 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
 
   // Rest sits right under the set you just finished (owner, Dec 12), and only while it's counting.
   const lastDone = e.sets.reduce((n, x, k) => (x.done ? k : n), -1);
+  // Last time's numbers, set by set (owner, Dec 12: "make it feel alive"): set 2 starts where set 2 was last time.
+  const lastW = (k: number) => { const ls = last?.sets.filter((x) => x.done) ?? []; return (ls[k] ?? ls[ls.length - 1])?.weight ?? ""; };
+  // What's next, shown on the rest timer so you can get set up while you rest.
+  const nextOpen = e.sets.findIndex((x) => !x.done && !x.skipped);
+  const after = list.slice(i + 1).find(({ e: x }) => x.sets.some((y) => !y.done && !y.skipped));
+  const nextText = nextOpen >= 0
+    ? `Set ${nextOpen + 1}${e.sets[nextOpen].weight || lastW(nextOpen) ? ` · ${e.sets[nextOpen].weight || lastW(nextOpen)} lb` : ""} × ${e.sets[nextOpen].target}${timed ? "s" : ""}`
+    : after ? after.e.name : "Last one. Finish strong";
   const restRow = (
     <div className={`ck-rest-in ${timeUp ? "up" : ""}`} role="timer">
-      <span className="grow">{timeUp ? "Time's up. Next set!" : <>Rest <b className="num">{clock(Math.ceil(tLeft / 1000))}</b></>}</span>
+      <span className="grow ck-rest-txt">
+        <span>{timeUp ? "Time's up. Go!" : <>Rest <b className="num">{clock(Math.ceil(tLeft / 1000))}</b></>}</span>
+        <span className="ck-next">Next: {nextText}</span>
+      </span>
       {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, -15, Date.now()))} aria-label="15 seconds less">−15</button>}
       {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, 15, Date.now()))} aria-label="15 seconds more">+15</button>}
       <button className="x" onClick={() => setTimer(null)} aria-label="Close the rest timer"><XIcon size={16} /></button>
@@ -165,7 +178,10 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
       )}
 
 
-      <section className="card ck-ex" aria-label={e.name}>
+      <section className="card ck-ex" aria-label={e.name}
+        // Swipe left on the move to swap it for a similar one (owner, Dec 12). The Swap button does the same.
+        onTouchStart={(ev) => { const t = ev.touches[0]; setSwipe({ x: t.clientX, y: t.clientY }); }}
+        onTouchEnd={(ev) => { const t = ev.changedTouches[0]; if (swipe && swipe.x - t.clientX > 70 && Math.abs(t.clientY - swipe.y) < 40) { onSwap(e.uid); try { localStorage.setItem("giddit:swiped", "1"); } catch {} } setSwipe(null); }}>
         {/* Room to breathe (owner, Dec 12): the label gets its own line with Swap; the small tools sit by the sets line. */}
         <div className="between" style={{ alignItems: "center", gap: 10 }}>
           <span className="ck-head">{head}</span>
@@ -174,6 +190,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
             </button>
         </div>
         <h2 className="ck-name-h">{e.name}</h2>
+        {i === 0 && !swiped && <span className="small faint">Tip: swipe left on a move to swap it.</span>}
         <div className="between" style={{ alignItems: "center", gap: 10 }}>
           <span className="ck-scheme num">{scheme}{lastSet ? ` · Last: ${lastSet.weight ? `${lastSet.weight} lb × ` : ""}${lastSet.target}${timed ? "s" : ""}` : ""}</span>
           <span className="row" style={{ gap: 6, flex: "none" }}>
@@ -194,7 +211,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
             const row = ps ?? s;
             const wNum = Number(row.weight) || 0;
             const body = !row.weight && !(lastSet?.weight) && /bodyweight|band/i.test(e.equipment);
-            const shown = row.weight || (k === 0 || !e.sets[k - 1]?.weight ? lastSet?.weight ?? "" : e.sets[k - 1].weight);
+            const shown = row.weight || lastW(k) || (k > 0 ? e.sets[k - 1]?.weight ?? "" : "");
             const upd = (fn: (x: SetEntry) => void) => (ps ? setPartner(b.uid, e.uid, e.sets, (ss) => { if (ss[k]) fn(ss[k]); }) : setEx(e.uid, (x) => { if (x.sets[k]) fn(x.sets[k]); }));
             return (
               <div key={k} className={`ck-set ${row.done ? "done" : ""}`}>

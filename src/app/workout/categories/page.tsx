@@ -5,7 +5,7 @@
 import { BackButton, Screen } from "@/components/Chrome";
 import { CategoryCard, PartCard } from "@/components/Shelf";
 import { CATEGORIES } from "@/lib/library";
-import { PARTS } from "@/lib/parts";
+import { PARTS, partInfo } from "@/lib/parts";
 import type { Data } from "@/lib/types";
 
 const GROUPS: [string, string[]][] = [
@@ -23,11 +23,16 @@ function Body({ d }: { d: Data }) {
     <>
       <div className="head">
         <BackButton href="/workout" label="Back to Workouts" />
-        <div className="grow"><span className="label">Workouts</span><h1 className="title">Body parts &amp; styles</h1></div>
+        <div className="grow"><span className="label">Workouts</span><h1 className="title">Body &amp; styles</h1></div>
       </div>
+      {/* Round 24 (owner): "by body and muscle groups": the big groups first, then each muscle. */}
       <section className="stack-sm" id="parts" style={{ scrollMarginTop: 16 }}>
-        <h2 className="shelf-title">Body parts</h2>
-        <div className="card-grid parts">{PARTS.map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}</div>
+        <h2 className="shelf-title">Muscle groups</h2>
+        <div className="card-grid parts">{(["Upper body", "Lower body", "Full body"] as const).map((k) => partInfo(k)!).map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}</div>
+      </section>
+      <section className="stack-sm">
+        <h2 className="shelf-title">Muscles</h2>
+        <div className="card-grid parts">{PARTS.filter((p) => p.part !== "Full body").map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}</div>
       </section>
       {/* Styles in 3 plain groups (owner, Dec 12: something for everyone, found when you look, never pushed). */}
       {GROUPS.map(([title, keys]) => (

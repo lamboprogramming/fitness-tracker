@@ -4,7 +4,6 @@ import { giddOn, helpList } from "@/lib/helpWith";
 import { HelpWithPicker } from "@/components/HelpWith";
 import { GiddSwitch } from "@/components/GiddSwitch";
 import { LimitsPicker } from "@/components/LimitsPicker";
-import { startFullTour } from "@/components/Tour";
 
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
@@ -16,6 +15,7 @@ import { api } from "@/lib/api";
 import { badges, streaks } from "@/lib/achievements";
 import { removeLogin, signOut, useAccount } from "@/lib/account";
 import { download, journalCsv, workoutsCsv } from "@/lib/export";
+import { BackupRow } from "@/components/Backup";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 import { loadFriends, myProfile, saveProfile, type Me } from "@/lib/social";
 import { resetAll, update } from "@/lib/store";
@@ -217,8 +217,8 @@ function Profile({ d }: { d: Data }) {
           <button role="switch" aria-checked={d.shareLearning !== false} aria-label="Help GIDD learn" className={`switch ${d.shareLearning !== false ? "on" : ""}`} onClick={() => update((x) => { x.shareLearning = x.shareLearning === false; })}><i /></button>
         </div>
         <div className="between">
-          <span><b>Take the tour</b><span className="small muted" style={{ display: "block" }}>GIDD walks you through every page: what&apos;s there and how to use it.</span></span>
-          <button className="btn small" onClick={() => startFullTour((h) => router.push(h))}>Start</button>
+          <span><b>Take the tour</b><span className="small muted" style={{ display: "block" }}>Swipe through every screen with pictures: what&apos;s there, what to tap, what to explore.</span></span>
+          <Link className="btn small" href="/tour">Start</Link>
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Units</span>
@@ -314,9 +314,11 @@ function Profile({ d }: { d: Data }) {
         <div className="row wrap" style={{ gap: 8 }}>
           <button className="btn small" onClick={() => download(`giddit-workouts-${new Date().toISOString().slice(0, 10)}.csv`, workoutsCsv(d))}>Download my workouts</button>
           <button className="btn small ghost" onClick={() => download(`giddit-journal-${new Date().toISOString().slice(0, 10)}.csv`, journalCsv(d))}>Journal</button>
-          <button className="btn small ghost" onClick={() => download(`giddit-everything-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), "application/json")}>Everything</button>
         </div>
         <span className="small faint">Spreadsheets open in Excel, Numbers or Google Sheets.</span>
+        <b style={{ marginTop: 6 }}>Backup</b>
+        <span className="small muted">One file with everything. Keep it safe, and use it to move to a new phone.</span>
+        <BackupRow d={d} />
       </section>
 
       {/* 8. Admin */}

@@ -17,6 +17,8 @@ export const PART_GROUPS: Record<string, { front?: string[]; back?: string[] }> 
   Legs: { front: ["quads", "adductors", "calves"], back: ["glutes", "hamstrings", "calves"] },
   Glutes: { back: ["glutes", "hamstrings"] },
   Core: { front: ["abs", "obliques"] },
+  "Upper body": { front: ["chest", "shoulders", "biceps", "triceps", "forearms"], back: ["traps", "lats", "triceps"] },
+  "Lower body": { front: ["quads", "adductors", "calves"], back: ["glutes", "hamstrings", "calves"] },
   "Full body": { front: ["chest", "shoulders", "abs", "quads", "biceps"], back: ["lats", "glutes", "hamstrings", "calves", "triceps"] },
 };
 

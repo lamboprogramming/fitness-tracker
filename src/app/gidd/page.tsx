@@ -63,6 +63,19 @@ function Body({ d }: { d: Data }) {
         </div>
       </section>
 
+      {(d.giddFacts?.length ?? 0) > 0 && (
+        // What GIDD remembers (round 24): everything you told him, in plain words. Tap × to make him forget it.
+        <section className="card stack-sm" aria-label="What GIDD remembers">
+          <b>What GIDD remembers about you</b>
+          <span className="small muted">Only what you told him. Never shared with anyone.</span>
+          <div className="chips">
+            {d.giddFacts!.map((f) => (
+              <button key={f.text} className="chip" aria-label={`Forget: ${f.text}`} onClick={() => update((dd) => { dd.giddFacts = (dd.giddFacts ?? []).filter((x) => x.text !== f.text); })}>{f.text} ✕</button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="card stack-sm" aria-label="Turn GIDD on or off">
         <GiddSwitch on={on} onChange={set} more={false} />
         <span className="small muted">Switch him off any time. Everything you made stays yours.</span>
