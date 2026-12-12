@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
-import { HomeEditSheet, JournalCard, RunsCard, homeCards } from "@/components/HomeEdit";
+import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
@@ -58,7 +58,11 @@ function HomeBody({ d }: { d: Data }) {
   ].filter((c) => c.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date));
   const view = !day || day === today ? "today" : day < today ? "past" : "future";
   const cards = homeCards(d);
-  const show = (k: string) => cards.includes(k);
+  // Home never looks empty (owner, Dec 12): with no plan yet, the goals card and a plan to try show even if you
+  // switched everything off.
+  const hasPlan = d.programs.some((r) => r.status === "active");
+  const bare = !cards.some((k) => ["week", "today", "fuel", "meals", "program", "weight", "runs", "journal", "records", "saved", "learn"].includes(k));
+  const show = (k: string) => (k === "goals" || k === "try" ? !hasPlan && (cards.includes(k) || bare) : cards.includes(k));
   return (
     <>
       <AppHeader d={d} />
@@ -105,12 +109,17 @@ function HomeBody({ d }: { d: Data }) {
       {view === "today" && (
         <>
           {show("today") && <TodayHero d={d} />}
+          {show("goals") && <GoalsCard />}
+          {show("try") && <TryPlanCard d={d} />}
           {show("program") && <ProgramTimeline d={d} />}
           {show("fuel") && <FuelCard d={d} />}
           {show("meals") && <MealPlanCard d={d} />}
           {show("weight") && <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />}
           {show("runs") && <RunsCard d={d} />}
           {show("journal") && <JournalCard d={d} today={today} />}
+          {show("records") && <RecordsCard d={d} />}
+          {show("saved") && <SavedCard d={d} />}
+          {show("learn") && <LearnCard />}
         </>
       )}
       {view === "past" && day && <DayReceipt d={d} date={day} onToday={() => go(0)} />}

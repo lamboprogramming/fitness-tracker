@@ -3,6 +3,7 @@
 // Journal & Fuel (Master UI, Dec 12): the date bar shared with Home (‹ Thu, Dec 10 | Fri, Dec 11 (Today) ›), the
 // daily summary, hands-free voice & text entry (spoken meals, weigh-ins and soreness notes become timeline cards),
 // every entry editable and deletable, and a food bank: tick foods, Log Meal.
+import { OpenClose } from "./Icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -312,7 +313,7 @@ export function FoodBank({ d, date }: { d: Data; date: string }) {
   return (
     <section className="card food-bank">
       <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit" }} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="sec-label">Food bank</span><span className="link small">{open ? "Hide" : "Tick foods, Log Meal"}</span>
+        <span className="sec-label">Food bank</span><OpenClose open={open} />
       </button>
       {open && (["Proteins", "Carbs", "Fats & Produce"] as const).map((c) => (
         <div key={c} className="stack-sm">

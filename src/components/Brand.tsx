@@ -78,7 +78,7 @@ export function AppHeader({ d }: { d: Data }) {
         <Link href="/saved" className={`hdr-btn lg ${path === "/saved" ? "on" : ""}`} aria-label={`Saved${saved ? `, ${saved} items` : ""}`} aria-current={path === "/saved" ? "page" : undefined}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill={path === "/saved" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
         </Link>
-        <button className="hdr-git" aria-label="Ask Git, the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => openAssistant()}><Sparkle size={17} /><b>Git</b></button>
+        <button className="hdr-git" aria-label="Ask the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => openAssistant()}><Sparkle size={17} /><b>Trainer</b></button>
       </span>
     </div>
   );

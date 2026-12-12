@@ -1,8 +1,10 @@
-// Git, the GIDDIT Trainer (Dec 12): long plans land on the calendar on the right weekdays, and mid-workout changes
+// The GIDDIT Trainer (Dec 12): long plans land on the calendar on the right weekdays, and mid-workout changes
 // never touch finished sets. Run with npm test (added to logic checks).
 import { placeFor, applyEdits, programWeeks, startProgram, MAX_WEEKS, type AiProgram } from "../src/lib/assistant";
 import { getData, update } from "../src/lib/store";
 import { COMMON, macroCheck, maintenance } from "../src/lib/nutrition";
+import { libWorkout } from "../src/lib/library";
+import { longBuild, partnerFor, shortBuild } from "../src/lib/buildOn";
 
 let fails = 0, passes = 0;
 const ok = (cond: boolean, msg: string) => { if (cond) passes++; else { fails++; console.log("FAIL", msg); } };
@@ -52,12 +54,31 @@ ok(s2.sets.length === 5 && s2.sets.every((s) => s.target === 6 && (s.weight === 
 applyEdits(getData(), w.id, [{ action: "remove", move: second.name, part: "Chest", sets: 0, reps: 0, weight: "" }]);
 ok(!getData().workouts[w.id].blocks.flatMap((b) => b.exercises).some((e) => e.uid === s2.uid), "remove takes the move out");
 
-// Git can take you places (works offline).
+// The GIDDIT Trainer can take you places (works offline).
 ok(placeFor("take me to my journal") === "journal", "journal");
 ok(placeFor("where's my meal plan?") === "mealplan", "meal plan");
 ok(placeFor("open settings") === "settings", "settings");
 ok(placeFor("where are my lifts") === "you", "lifts → You");
 ok(placeFor("build me a chest workout") === null, "a workout request isn't navigation");
+
+// Pick weeks (Dec 12): weeks 1 and 3 of a 3-week plan land back to back.
+const three: AiProgram = { name: "Three", expect: "", phases: [{ name: "P", weeks: 3, goal: "tone", focus: "", days: [{ weekday: "Mon", name: "HIIT", style: "hiit", parts: [], minutes: 20 }] }] };
+const r3 = startProgram(getData(), three, "2027-03-01", [1, 3]);
+const w3 = Object.values(getData().workouts).filter((w) => w.programId === r3.id).sort((a, b) => (a.date < b.date ? -1 : 1));
+ok(w3.length === 2 && w3[0].date === "2027-03-01" && w3[1].date === "2027-03-08", `picked weeks run back to back (got ${w3.map((w) => w.date)})`);
+ok(w3[1].name.includes("W3"), "the second one is week 3's workout");
+
+// Build on this: a library workout grows into 4 or 8 weeks of ready-made days.
+const lw = libWorkout("str-full-body-db")!;
+const fit0 = { level: 0 as const, joints: false, mins: null };
+ok(partnerFor(lw, fit0).cat !== lw.cat, "the partner workout is a different kind");
+const m8 = longBuild(lw, fit0, "2months");
+ok(programWeeks(m8) === 8 && programWeeks(longBuild(lw, fit0, "month")) === 4, "4 and 8 week builds");
+const r8 = startProgram(getData(), m8, "2027-05-03");
+const w8 = Object.values(getData().workouts).filter((w) => w.programId === r8.id);
+ok(w8.length === 24 && w8.filter((w) => w.libraryId === lw.key).length >= 12, `8 weeks × 3 days, mostly the same workout (got ${w8.length})`);
+const sb = shortBuild(lw, fit0, "week", "2027-06-01");
+ok(sb.length === 2 && sb[0].date === "2027-06-03" && sb[1].libraryId === lw.key, "This week: partner in 2 days, this one in 4");
 
 // Accuracy: the 4/4/9 check and the calorie formula.
 ok(macroCheck({ kcal: 143, protein: 13, carbs: 1, fat: 10 }) === null, "2 eggs pass the 4/4/9 check");

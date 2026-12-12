@@ -106,7 +106,7 @@ export function TodayHero({ d }: { d: Data }) {
       }}><PlayIcon size={18} /> Start Workout</button>
       {/* New here (owner, Dec 12): a quiet way to the trainer, until they've finished a workout or started a plan. */}
       {fresh
-        ? <div className="between"><Link className="hero-switch" href="/workout">Choose another ›</Link><button className="hero-switch hero-git" onClick={() => openAssistant("I'm new. Where should I start?")}>✦ New here? Ask Git</button></div>
+        ? <div className="between"><Link className="hero-switch" href="/workout">Choose another ›</Link><button className="hero-switch hero-git" onClick={() => openAssistant("I'm new. Where should I start?")}>✦ New here? Ask GIDDIT Trainer</button></div>
         : <Link className="hero-switch" href="/workout">Choose another ›</Link>}
     </section>
   );

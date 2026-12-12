@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { routineParts, startRoutine } from "@/lib/routines";
 import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
-import { uid, update } from "@/lib/store";
-import { todayKey } from "@/lib/dates";
-import type { Data, Routine, SentPlan, Workout } from "@/lib/types";
+import { update } from "@/lib/store";
+import type { Data, Routine, SentPlan } from "@/lib/types";
 import { guidedUrl } from "./Assistant";
 import { DotsIcon } from "./Icons";
 
@@ -48,7 +47,6 @@ export function RoutineSongRow({ d, r, onShared }: { d: Data; r: Routine; onShar
           <button className="start-pill" onClick={() => router.push(`/workout/${startRoutine(r.id)}`)}>Start</button>
           <RowMenu items={[
             { label: "Send to Friend", go: async () => onShared(await shareLink(r.name, shareUrl(workoutPayload(r, d.profile?.firstName)))) },
-            { label: "Co-Train", go: () => router.push(`/workout/${startRoutine(r.id)}?cotrain=1`) },
             { label: "Delete", danger: true, go: () => setSure(true) },
           ]} />
         </>
@@ -57,17 +55,8 @@ export function RoutineSongRow({ d, r, onShared }: { d: Data; r: Routine; onShar
   );
 }
 
-/** A plan made for someone else: preview what they see, share again, or train it together. */
+/** A plan made for someone else: preview what they see or share it again. */
 export function SentPlanRow({ p, d, onShared }: { p: SentPlan; d: Data; onShared: (msg: string) => void }) {
-  const router = useRouter();
-  const coTrain = () => {
-    if (!p.workout) return;
-    const now = Date.now();
-    const blocks = structuredClone(p.workout.blocks).map((b) => ({ ...b, uid: uid(), exercises: b.exercises.map((e) => ({ ...e, uid: uid(), sets: e.sets.map((s) => ({ ...s, done: false })) })) }));
-    const w: Workout = { id: uid(), name: p.workout.name, kind: p.workout.name, date: todayKey(), status: "in_progress", createdAt: now, startedAt: now, runningSince: now, elapsedMs: 0, blocks, extras: [], note: "" };
-    update((x) => { x.workouts[w.id] = w; });
-    router.push(`/workout/${w.id}?cotrain=1`);
-  };
   return (
     <div className="song-row list">
       <span className="song-thumb shared" aria-hidden>{p.name[0]?.toUpperCase()}</span>
@@ -78,7 +67,6 @@ export function SentPlanRow({ p, d, onShared }: { p: SentPlan; d: Data; onShared
       <a className="start-pill ghost" href={guidedUrl(p, d.profile?.firstName)} target="_blank" rel="noreferrer">Preview</a>
       <RowMenu items={[
         { label: "Share link again", go: async () => onShared(await shareLink(`${p.name}'s plan`, guidedUrl(p, d.profile?.firstName))) },
-        ...(p.workout ? [{ label: "Co-Train", go: coTrain }] : []),
         { label: "Delete", danger: true, go: () => update((x) => { x.sentPlans = (x.sentPlans ?? []).filter((y) => y.id !== p.id); }) },
       ]} />
     </div>

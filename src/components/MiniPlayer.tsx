@@ -5,6 +5,7 @@
 // Badge · "Push Day A · Barbell Bench Press" / "18:42 · Set 2 of 4" · Pause/Resume · Collapse.
 // Collapsible (owner, Dec 12: the bar repeats the Live button): tap ⌄ and it shrinks to a small pill above the Live
 // button with the clock (or the rest countdown) and pause; it stays until the workout ends and remembers the choice.
+import { OpenClose } from "./Icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -60,6 +61,7 @@ export function MiniPlayer({ d }: { d: Data }) {
         <button className="mp-pill" onClick={() => shrink(false)} aria-label="Show the workout bar">
           <span className="live-dot" aria-hidden />
           <b className="num">{rest !== null ? (rest > 0 ? `Rest ${clock(rest)}` : "Rest done") : paused ? `Paused ${time}` : time}</b>
+          <OpenClose open={false} size={14} />
         </button>
         {pauseBtn}
       </div>
@@ -78,7 +80,7 @@ export function MiniPlayer({ d }: { d: Data }) {
       </Link>
       {pauseBtn}
       <button className="mp-btn" aria-label="Collapse the workout bar" onClick={() => shrink(true)}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+        <OpenClose open />
       </button>
     </div>
   );

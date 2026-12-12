@@ -14,7 +14,7 @@ import { autoCount, totals } from "./food";
 import { addDays, todayKey } from "./dates";
 import { nextMonday } from "./programs";
 import { swapOptions } from "./swap";
-import { defaultFit, inCategory, toWorkout, type CategoryKey } from "./library";
+import { defaultFit, inCategory, libWorkout, toWorkout, type CategoryKey } from "./library";
 import { BODY_PARTS, type BodyPart, type ProgramRun, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
 
 export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal };
@@ -24,11 +24,12 @@ export type AiLog = { meals: { text: string; kcal: number; protein: number; cat:
 export type AiPerson = { name: string; summary: string; weightLb: number; goalLb: number; diet: string; limits: string };
 export type Weekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
 export type DayStyle = "lift" | Exclude<CategoryKey, "strength" | "gym">;
-export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: BodyPart[]; minutes: number };
+/** lib / lv: a day that is one of GIDDIT's ready-made workouts at a set level ("Build on this", Dec 12). */
+export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: BodyPart[]; minutes: number; lib?: string; lv?: 0 | 1 | 2 };
 export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
 export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
 export type AiEdit = { action: "swap" | "remove" | "add" | "sets"; move: string; part: BodyPart; sets: number; reps: number; weight: string };
-/** Places Git can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
+/** Places the GIDDIT Trainer can take you (owner, Dec 12: "he's the guide; we can get anywhere by talking to him"). */
 export const PLACES: Record<string, { name: string; href: string; words: RegExp }> = {
   home: { name: "Home", href: "/", words: /\bhome\b/ },
   workouts: { name: "Workouts", href: "/workout", words: /\bworkouts?\b(?! plan)/ },
@@ -208,7 +209,7 @@ export function localAnswer(text: string): AiAnswer {
     const uniq = [...new Set(parts)];
     return { ...none, reply: `Here's a ${uniq.join(" & ").toLowerCase()} workout. Swap, change or remove any move.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal } };
   }
-  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Git online, which needs you signed in." };
+  return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need the GIDDIT Trainer online, which needs you signed in." };
 }
 
 export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
@@ -311,7 +312,7 @@ export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
 }
 
 // ---------- Long plans (2 weeks to 2 years) ----------
-/** Longest plan Git puts on the calendar in one go (owner, Dec 12: plans can run for years; two years at a time
+/** Longest plan the GIDDIT Trainer puts on the calendar in one go (owner, Dec 12: plans can run for years; two years at a time
  *  keeps the phone's storage sane, and a new plan can follow it). */
 export const MAX_WEEKS = 104;
 const OFFSET: Record<Weekday, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
@@ -322,25 +323,32 @@ export const daysPerWeek = (p: AiProgram) => Math.max(...p.phases.map((ph) => ne
 /** Git's long plan as a program on the calendar: every day a normal planned workout you can change or swap. Lift days
  *  keep the same moves within a phase (so you can add weight week to week) and change with each phase; HIIT, yoga,
  *  pilates, mobility, running and cross days rotate through GIDDIT's ready-made sessions of that kind. */
-export function startProgram(d: Data, p: AiProgram, start = nextMonday()): ProgramRun {
+export function startProgram(d: Data, p: AiProgram, start = nextMonday(), pick?: number[]): ProgramRun {
   const id = uid();
-  const weeks = programWeeks(p);
-  const run: ProgramRun = { name: p.name, kind: "git", days: daysPerWeek(p), lv: d.profile?.level ?? 0, weeks, body: p.expect || "Built by Git", ov: {}, id, status: "active", startDate: start, createdAt: Date.now() };
+  // Pick weeks (owner, Dec 12): add only the weeks you choose (say week 1 and week 3); they run back to back.
+  const chosen = pick?.length ? new Set(pick) : null;
+  const weeks = chosen ? Math.min(chosen.size, programWeeks(p)) : programWeeks(p);
+  const run: ProgramRun = { name: p.name, kind: "git", days: daysPerWeek(p), lv: d.profile?.level ?? 0, weeks, body: p.expect || "Built by GIDDIT Trainer", ov: {}, id, status: "active", startDate: start, createdAt: Date.now() };
   const fit = defaultFit(d);
   const turn: Record<string, number> = {};
   const out: Workout[] = [];
   let wk = 0;
+  let slot = 0;
   p.phases.forEach((ph, pi) => {
     const days = [...new Map(ph.days.map((x) => [x.weekday, x])).values()];
-    const plans = days.map((day, di) => (day.style === "lift" || !inCategory(day.style as CategoryKey).length)
+    const plans = days.map((day, di) => day.lib ? null : (day.style === "lift" || !inCategory(day.style as CategoryKey).length)
       ? buildChatPlan(d, { name: day.name, parts: day.parts.length ? day.parts : ["Full body"], minutes: day.minutes || 45, goal: ph.goal }, pi * 3 + di)
       : null);
     for (let k = 0; k < Math.max(1, Math.round(ph.weeks)) && wk < MAX_WEEKS; k++, wk++) {
+      if (chosen && !chosen.has(wk + 1)) continue;
+      const at = slot++;
       days.forEach((day, di) => {
-        const date = addDays(start, wk * 7 + OFFSET[day.weekday]);
+        const date = addDays(start, at * 7 + OFFSET[day.weekday]);
         let w: Workout;
         const pl = plans[di];
-        if (pl) w = planWorkout(d, pl, "planned", date);
+        const lw = day.lib ? libWorkout(day.lib) : undefined;
+        if (lw) w = toWorkout(lw, { ...fit, level: day.lv ?? fit.level, mins: day.minutes || null }, date, "planned");
+        else if (pl) w = planWorkout(d, pl, "planned", date);
         else {
           const list = inCategory(day.style as CategoryKey);
           const n = turn[day.style] = (turn[day.style] ?? -1) + 1;

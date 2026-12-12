@@ -7,7 +7,7 @@ import Link from "next/link";
 import { CATEGORY_ABOUT, PART_ABOUT, type About } from "@/lib/content/about";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { SearchIcon } from "@/components/Icons";
+import { OpenClose, SearchIcon } from "@/components/Icons";
 import { BackButton, Screen } from "@/components/Chrome";
 import { CategoryCard, LibRow, PartCard, levelWord } from "@/components/LibraryCards";
 import { PartExercises } from "@/components/PartShelf";
@@ -119,7 +119,7 @@ function Body({ d }: { d: Data }) {
       {pt && (
         <Link href={`/train?ask=${encodeURIComponent(`Build me a 30 min ${pt.part.toLowerCase()} workout`)}`} className="card" style={{ borderLeft: `5px solid ${pt.color}`, gap: 2, color: "inherit" }}>
           <b>Not sure what to pick? Build me a {pt.part.toLowerCase()} workout ›</b>
-          <span className="small muted">Git picks balanced moves ({FOCUSES[pt.part].join(", ").toLowerCase()}).</span>
+          <span className="small muted">The GIDDIT Trainer picks balanced moves ({FOCUSES[pt.part].join(", ").toLowerCase()}).</span>
         </Link>
       )}
       <section>
@@ -183,7 +183,7 @@ function AboutCard({ a, title }: { a?: About; title: string }) {
   return (
     <section className="card about-card" aria-label={`About ${title}`}>
       <button className="between about-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <b>What is {title}?</b><span className="link small">{open ? "Hide" : "Show"}</span>
+        <b>What is {title}?</b><OpenClose open={open} />
       </button>
       {open && <p className="about-what">{a.what}</p>}
       {open && (

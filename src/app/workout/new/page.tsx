@@ -208,7 +208,7 @@ function Builder({ d }: { d: Data }) {
       {nEx === 0 ? (
         <div className="fill-grid">
           <button className="fill-card hot" onClick={() => openAssistant()}>
-            <span className="fill-ic" aria-hidden>✦</span><b>Ask Git</b><span className="small">Tap the body part and time. Git picks balanced moves.</span>
+            <span className="fill-ic" aria-hidden>✦</span><b>Ask GIDDIT Trainer</b><span className="small">Tap the body part and time. The GIDDIT Trainer picks balanced moves.</span>
           </button>
           <button className="fill-card" onClick={() => setPicking(true)}>
             <span className="fill-ic" aria-hidden>+</span><b>I&apos;ll pick</b><span className="small muted">Tick exercises by body part, or tap + on any exercise in Workouts.</span>
@@ -221,7 +221,7 @@ function Builder({ d }: { d: Data }) {
         <>
           {/* Three tools as tiles (owner, Dec 10: cleaner, a little 3D when pressed). */}
           <div className="tool-row">
-            <button className="tool-tile hot" onClick={() => openAssistant()}><span className="tool-ic" aria-hidden>✦</span><b>Ask Git</b></button>
+            <button className="tool-tile hot" onClick={() => openAssistant()}><span className="tool-ic" aria-hidden>✦</span><b>Ask GIDDIT Trainer</b></button>
             <button className="tool-tile" onClick={() => setPicking(true)}><span className="tool-ic" aria-hidden>+</span><b>Add moves</b></button>
             <button className="tool-tile" onClick={() => setFromSheet(true)}><span className="tool-ic" aria-hidden>↺</span><b>Start from…</b></button>
           </div>

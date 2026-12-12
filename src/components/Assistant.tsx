@@ -1,6 +1,6 @@
 "use client";
 
-// Git, the GIDDIT Trainer (Dec 12): one "Ask Git" pill bottom-right on every tab screen and on the workout screen
+// Git, the GIDDIT Trainer (Dec 12): one "Ask GIDDIT Trainer" pill bottom-right on every tab screen and on the workout screen
 // (also mid-workout), opening a clean chat drawer. New people get a one-time hint that he's there to help. He builds
 // workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
 import { todayKey } from "@/lib/dates";
@@ -8,7 +8,7 @@ import { QuickLog } from "./food/QuickLog";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  CAPABILITIES, PLACES, applyEdits, ask, buildChatPlan, changeMove, editLine, daysPerWeek, liveOf, planRoutine, planWorkout, programWeeks, removeMove, saveLog, startProgram, swapSame,
+  CAPABILITIES, PLACES, applyEdits, ask, buildChatPlan, changeMove, editLine, liveOf, planRoutine, planWorkout, removeMove, saveLog, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
@@ -17,6 +17,7 @@ import { uid, update } from "@/lib/store";
 import type { Data, SentPlan } from "@/lib/types";
 import { getRecognition, type Recognition } from "./MicButton";
 import { XIcon } from "./Icons";
+import { ProgramCard } from "./ProgramCard";
 
 export const Sparkle = ({ size = 22 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
@@ -26,7 +27,7 @@ export const Sparkle = ({ size = 22 }: { size?: number }) => (
 );
 
 /** Opens the assistant from anywhere (e.g. Journal's "+ Log via AI Chat"). */
-export const openAssistant = (text?: string, listen = false) => window.dispatchEvent(new CustomEvent("giddit:assistant", { detail: { text, listen } }));
+export const openAssistant = (text?: string, listen = false, send = false) => window.dispatchEvent(new CustomEvent("giddit:assistant", { detail: { text, listen, send } }));
 
 const INTRO = "giddit:git-intro";
 
@@ -34,8 +35,9 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [listen, setListen] = useState(false);
+  const [auto, setAuto] = useState<string | null>(null); // a message to send as soon as the drawer opens (Home goals card)
   useEffect(() => {
-    const on = (e: Event) => { const det = (e as CustomEvent<{ text?: string; listen?: boolean }>).detail; setListen(!!det?.listen); setOpen(true); if (det?.text) setDraft(det.text); };
+    const on = (e: Event) => { const det = (e as CustomEvent<{ text?: string; listen?: boolean; send?: boolean }>).detail; setListen(!!det?.listen); setOpen(true); if (det?.send && det.text) setAuto(det.text); else if (det?.text) setDraft(det.text); };
     window.addEventListener("giddit:assistant", on);
     // ?ask=<text> opens it too (old Pick for me / Build my week links land here).
     const q = new URLSearchParams(window.location.search).get("ask");
@@ -51,13 +53,13 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
   useEffect(() => { try { setIntro(!!d.profile && !localStorage.getItem(INTRO)); } catch { /* private mode */ } }, [d.profile]);
   const seen = () => { setIntro(false); try { localStorage.setItem(INTRO, "1"); } catch { /* private mode */ } };
   useEffect(() => { if (open && intro) seen(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
-  if (!fab) return open ? <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} onClose={() => setOpen(false)} /> : null;
+  if (!fab) return open ? <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} /> : null;
   return (
     <>
       {intro && !open && (
         <div className="git-intro" role="note">
-          <b>Hi, I&apos;m Git, your GIDDIT Trainer.</b>
-          <span>Stuck, or not sure where to start? Tap Git and just say it. I can:</span>
+          <b>Hi, I&apos;m your GIDDIT Trainer.</b>
+          <span>Stuck, or not sure where to start? Tap Ask GIDDIT Trainer and just say it. I can:</span>
           <ul className="git-caps">
             <li>Build a workout, or a plan for months or years</li>
             <li>Swap a move in the middle of a workout</li>
@@ -68,14 +70,14 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
           <button className="link small" onClick={seen}>Got it</button>
         </div>
       )}
-      {/* Ask Git (owner, Dec 12): the trainer is always one tap away; the mic half starts talking straight away. */}
+      {/* Ask GIDDIT Trainer (owner, Dec 12): the trainer is always one tap away; the mic half starts talking straight away. */}
       <div className="ai-fab" onClick={seen}>
-        <button className="ai-fab-main" aria-label="Ask Git, the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => { setListen(false); setOpen(true); }}><Sparkle size={18} /><b>Ask Git</b></button>
-        <button className="ai-fab-mic" aria-label="Talk to Git, the GIDDIT Trainer" onClick={() => { setListen(true); setOpen(true); }}>
+        <button className="ai-fab-main" aria-label="Ask the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => { setListen(false); setOpen(true); }}><Sparkle size={18} /><b>Ask GIDDIT Trainer</b></button>
+        <button className="ai-fab-mic" aria-label="Talk to the GIDDIT Trainer" onClick={() => { setListen(true); setOpen(true); }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
         </button>
       </div>
-      {open && <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} onClose={() => setOpen(false)} />}
+      {open && <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -83,7 +85,7 @@ export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
 // Kept for the session, so closing and reopening the drawer doesn't lose the conversation.
 let session: ChatMsg[] = [];
 
-function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean }) {
+function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: Data; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean; auto?: string | null; onAuto?: () => void }) {
   const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>(session);
   const [busy, setBusy] = useState(false);
@@ -120,7 +122,8 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
     const live = liveOf(d);
     if (a.edits && a.edits.length && live) reply.edits = { list: a.edits, workoutId: live.id };
     setMsgs((ms) => [...ms, reply]);
-  };
+  };  useEffect(() => { if (auto) { onAuto?.(); void send(auto); } }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const mic = () => {
     if (listening) { rec.current?.stop(); return; }
@@ -145,10 +148,10 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
 
   return (
     <div className="ai-back" onClick={onClose}>
-      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="Git, the GIDDIT Trainer" onClick={(e) => e.stopPropagation()}>
+      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="the GIDDIT Trainer" onClick={(e) => e.stopPropagation()}>
         <header className="ai-head">
           <span className="ai-mark" aria-hidden><Sparkle size={18} /></span>
-          <span className="grow ai-name"><b>Git</b><small>GIDDIT Trainer</small></span>
+          <span className="grow ai-name"><b>GIDDIT Trainer</b><small>Your personal trainer</small></span>
           {msgs.length > 0 && <button className="link small" onClick={() => setMsgs([])}>New chat</button>}
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </header>
@@ -164,7 +167,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
               {m.plan && <PlanCard d={d} p={m.plan} onChange={(p) => patch(m.id, (x) => ({ ...x, plan: p }))} onClose={onClose} />}
               {m.meals && <MealsCard m={m.meals} />}
               {m.log && <LogCard msg={m} onSave={() => { saveLog({ ...m.log!, meals: [] }); patch(m.id, (x) => ({ ...x, log: { ...x.log!, saved: true } })); }} />}
-              {m.program && <ProgramCard d={d} p={m.program} onStarted={(id) => patch(m.id, (x) => ({ ...x, program: { ...x.program!, startedId: id } }))} onClose={onClose} />}
+              {m.program && <ProgramCard d={d} p={m.program} startedId={m.program.startedId} onStarted={(id) => patch(m.id, (x) => ({ ...x, program: { ...x.program!, startedId: id } }))} onDone={onClose} />}
               {m.edits && <EditsCard d={d} e={m.edits} onDone={(done) => patch(m.id, (x) => ({ ...x, edits: { ...x.edits!, done } }))} />}
               {m.go && PLACES[m.go] && <button className="btn small primary ai-go" onClick={() => { onClose(); router.push(PLACES[m.go!].href); }}>Open {PLACES[m.go].name} ›</button>}
               {m.person && <PersonCard msg={m} d={d} onSaved={(id) => patch(m.id, (x) => ({ ...x, sharedId: id }))} />}
@@ -178,7 +181,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
           <button type="button" className={`ai-mic ${listening ? "on" : ""}`} aria-label={listening ? "Stop listening" : "Speak"} aria-pressed={listening} onClick={mic}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
           </button>
-          <input className="ai-field" placeholder="Ask Git anything..." value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask Git anything" autoFocus />
+          <input className="ai-field" placeholder="Ask your trainer anything..." value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask GIDDIT Trainer anything" autoFocus />
           <button type="submit" className="ai-send" aria-label="Send" disabled={!draft.trim() || busy}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg>
           </button>
@@ -188,7 +191,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
   );
 }
 
-/** Pick for me, folded in (owner, Dec 12): two taps (what and how long) and Git builds it; no typing needed.
+/** Pick for me, folded in (owner, Dec 12): two taps (what and how long) and the GIDDIT Trainer builds it; no typing needed.
  *  Plus the other common asks as one-tap chips. */
 const QP_PARTS = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core", "Full body"];
 function QuickPick({ onSend }: { onSend: (t: string) => void }) {
@@ -237,33 +240,6 @@ function EditsCard({ d, e, onDone }: { d: Data; e: NonNullable<ChatMsg["edits"]>
 
 /** A long plan (up to 6 months): its phases, then Put it on my calendar. Every day becomes a normal planned workout,
  *  so each one can be changed, swapped or skipped like any other. */
-function ProgramCard({ d, p, onStarted, onClose }: { d: Data; p: NonNullable<ChatMsg["program"]>; onStarted: (id: string) => void; onClose: () => void }) {
-  const router = useRouter();
-  const weeks = programWeeks(p);
-  const span = weeks >= 52 ? `${Math.round((weeks / 52) * 10) / 10} yr${weeks >= 104 ? "s" : ""}` : weeks >= 8 ? `${Math.round(weeks / 4.345)} months` : `${weeks} weeks`;
-  const active = d.programs.find((r) => r.status === "active");
-  return (
-    <div className="ai-card">
-      <div className="between"><b>{p.name}</b><span className="small muted num">{span} · {daysPerWeek(p)} days/wk</span></div>
-      {p.expect && <span className="small ai-expect">{p.expect}</span>}
-      {p.phases.map((ph, i) => (
-        <div key={i} className="ai-phase">
-          <span className="label">{ph.name} · {Math.round(ph.weeks)} wk{Math.round(ph.weeks) === 1 ? "" : "s"}</span>
-          <span className="small">{ph.focus}</span>
-          <span className="small muted">{ph.days.map((x) => `${x.weekday} ${x.name}`).join(" · ")}</span>
-        </div>
-      ))}
-      {p.startedId
-        ? <button className="btn small" onClick={() => { onClose(); router.push("/programs"); }}>On your calendar ✓ See it in Programs</button>
-        : <>
-            {active && <span className="small muted">This replaces {active.name}. Finished workouts stay in your history.</span>}
-            <button className="btn small primary" onClick={() => onStarted(startProgram(d, p).id)}>Put it on my calendar</button>
-            <span className="small muted">Starts Monday. Every day lands on your calendar, and you can change any day or move.</span>
-          </>}
-    </div>
-  );
-}
-
 /** A built workout: every move has Swap <part>, Change exercise and Remove; then Start now or Save to routines. */
 function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange: (p: ChatPlan) => void; onClose: () => void }) {
   const router = useRouter();

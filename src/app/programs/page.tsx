@@ -70,7 +70,7 @@ function Body({ d }: { d: Data }) {
   return (
     <>
       <WorkoutsTabs d={d} />
-      <span className="small muted">Plans that level up week by week. Want one for months or years? Ask Git.</span>
+      <span className="small muted">Plans that level up week by week. Want one for months or years? Ask GIDDIT Trainer.</span>
 
       {active && <ActiveCard d={d} run={active} />}
 

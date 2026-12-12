@@ -43,3 +43,13 @@ export const RepeatTimes = ({ n, size = 30 }: { n: number; size?: number }) => (
 export const BagIcon = ({ size }: P) => (
   <svg {...base(size)}><path d="M9 8V6.5A1.5 1.5 0 0110.5 5h3A1.5 1.5 0 0115 6.5V8" /><rect x="3" y="8" width="18" height="11" rx="3.5" /><path d="M3 12.5h18M9.5 12.5v2M14.5 12.5v2" /></svg>
 );
+
+/** Open / close (owner, Dec 12): one icon everywhere a section, bar or screen folds. − when open (tap to close),
+ *  + when closed (tap to open), in a small circle so it reads as a button. */
+export function OpenClose({ open, size = 18 }: { open: boolean; size?: number }) {
+  return (
+    <span className={`oc ${open ? "is-open" : ""}`} aria-hidden>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 12h12" />{!open && <path d="M12 6v12" />}</svg>
+    </span>
+  );
+}

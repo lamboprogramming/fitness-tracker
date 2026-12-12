@@ -21,6 +21,7 @@ import { LIBRARY, category, defaultFit, libWorkout } from "@/lib/library";
 import { addDays, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences, routineParts, startRoutine } from "@/lib/routines";
 import type { Data } from "@/lib/types";
+import { update } from "@/lib/store";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
 import { STATUS_TEXT, sortedWorkouts } from "@/lib/workouts";
 
@@ -163,9 +164,12 @@ function Body({ d }: { d: Data }) {
         <SentToYou />
         {/* The shelves as they were (owner, Dec 12): same cards, 4 a row, then Show all. The middle rows take turns
             each day so the page doesn't look the same every visit. */}
+        {/* Where are you starting? (owner, Dec 12): never worked out, or trained before. Asked once; your track's
+            shelf then leads the page. Change it in Settings. */}
+        {!d.track ? <StartPick /> : <ShelfFor k={d.track === "new" ? "basics" : "athlete"} d={d} fit={fit} />}
         <CategoryShelf />
         <ShelfFor k="quick" d={d} fit={fit} />
-        {dailyShuffle(["athlete", "start", "calm"] as const, 3).map((k) => <ShelfFor key={k} k={k} d={d} fit={fit} />)}
+        {dailyShuffle((d.track === "athlete" ? ["start", "calm"] : d.track === "new" ? ["start", "calm", "athlete"] : ["athlete", "start", "calm"]) as ("athlete" | "start" | "calm")[], 3).map((k) => <ShelfFor key={k} k={k} d={d} fit={fit} />)}
         <ShelfFor k="again" d={d} fit={fit} sub="Done before · go again" />
         <PartShelfRow d={d} />
         <section className="stack-sm" aria-label="Your routines">
@@ -209,6 +213,24 @@ function Body({ d }: { d: Data }) {
 
       <QueueTray d={d} />
     </>
+  );
+}
+
+/** Two tracks for people new to GIDDIT (owner, Dec 12). Never worked out: stretching and form-first moves at
+ *  Beginner. Trained before: real workouts at Intermediate. Either way the level can change any time. */
+function StartPick() {
+  const pick = (t: "new" | "athlete") => update((x) => {
+    x.track = t;
+    if (x.profile) x.profile.level = t === "new" ? 0 : Math.max(1, x.profile.level) as 1 | 2;
+  });
+  return (
+    <section className="card start-pick" aria-label="Where are you starting?">
+      <b>New here? Where are you starting?</b>
+      <div className="start-opts">
+        <button onClick={() => pick("new")}><b>I&apos;ve never really worked out</b><span className="small muted">Stretching, learning the moves, lots of easy reps. Form first, no getting hurt.</span></button>
+        <button onClick={() => pick("athlete")}><b>I&apos;ve trained before</b><span className="small muted">Real workouts at your level. Athletes, this is you.</span></button>
+      </div>
+    </section>
   );
 }
 

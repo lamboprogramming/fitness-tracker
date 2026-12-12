@@ -14,7 +14,10 @@ import { shortDate, todayKey } from "@/lib/dates";
 import { addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, ageOf, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
 import { update } from "@/lib/store";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
-import { howtoHref } from "@/lib/moves";
+import { howtoHref, matchExercise } from "@/lib/moves";
+import { STARTER_BY_ID } from "@/lib/workouts";
+import { CATEGORY_ABOUT } from "@/lib/content/about";
+import { BuildOnSheet } from "@/components/BuildOnSheet";
 import { sideCue } from "@/lib/workouts";
 import type { Data } from "@/lib/types";
 import { SwapSheet } from "@/components/workout/SwapSheet";
@@ -45,6 +48,7 @@ function Body({ d }: { d: Data }) {
   useEffect(() => { const pf = getPlanFor(); if (pf) setPf(pf); }, []);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("plan")) setTimeout(() => document.getElementById("lib-actions")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); }, []);
   const [info, setInfo] = useState(false);
+  const [build, setBuild] = useState(false);
   const [detail, setDetailS] = useState(false);
   useEffect(() => { setDetailS(localStorage.getItem("giddit:lib-detail") === "1"); }, []);
   const setDetail = (on: boolean) => { setDetailS(on); localStorage.setItem("giddit:lib-detail", on ? "1" : "0"); };
@@ -96,6 +100,8 @@ function Body({ d }: { d: Data }) {
         <span className="cat-tag" style={{ color: `color-mix(in srgb, ${c.from} 65%, var(--text))` }}>{c.name}</span>
         <h1 className="title" style={{ fontSize: 30 }}>{w.name}</h1>
         {hist.times > 0 && <span className="small muted">Done {hist.times}× · last {shortDate(hist.last!)}</span>}
+        {/* Why, in one line (owner, Dec 12: say what it's for; the rest is in More info). */}
+        <p className="why-line"><b>Why:</b> {w.focus}. {firstSentence(CATEGORY_ABOUT[w.cat]?.good ?? "")}</p>
       </div>
 
       <div className="stat-strip">
@@ -124,8 +130,8 @@ function Body({ d }: { d: Data }) {
               </div>
               {b.lines.map((l, j) => (
                 <Link key={j} className="pp-line" href={howtoHref(l.name)}>
-                  <span className="grow">{l.name}{l.was && <span className="small faint"> · instead of {l.was}</span>}</span>
-                  <span className="pp-amt">{plainAmt(l)}</span>
+                  <span className="grow">{l.name}{l.was && <span className="small faint"> · instead of {l.was}</span>}{worksOf(l.name) && <span className="pp-works">{worksOf(l.name)}</span>}</span>
+                  <span className="pp-amt">{plainAmt(l)}</span><span className="pp-go" aria-hidden>›</span>
                 </Link>
               ))}
             </div>
@@ -150,10 +156,14 @@ function Body({ d }: { d: Data }) {
         <button className="btn primary grow" onClick={start}>{`Start · ${p.minutes} min`}</button>
         <MusicButton d={d} />
       </div>
+      <button className="build-on" onClick={() => setBuild(true)}>
+        <b>＋ Build on this</b><span className="small muted">Next time, this week, or a 4–8 week plan</span>
+      </button>
+      {build && <BuildOnSheet d={d} w={w} fit={fit} onClose={() => setBuild(false)} />}
 
       <section className={`card more-fold ${info ? "" : "closed"}`} style={{ gap: 12 }}>
         <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit" }} onClick={() => setInfo(!info)} aria-expanded={info}>
-          <b>More info &amp; customize</b><span className="small muted">{info ? "Hide" : "Level, time, equipment, tips"} <FoldChevron open={info} /></span>
+          <span style={{ textAlign: "left" }}><b>More info &amp; customize</b><span className="small muted" style={{ display: "block" }}>Level, time, equipment, tips</span></span><FoldChevron open={info} />
         </button>
         {info && <>
           <p style={{ margin: 0, lineHeight: 1.5 }}>{w.desc}</p>
@@ -175,7 +185,7 @@ function Body({ d }: { d: Data }) {
             <li>Sharp pain means stop. Burning muscles are fine; hurting joints are not. Turn on <b>Easy on joints</b> under Level.</li>
             <li>New to a move? Tap it for the how-to steps and a YouTube video.</li>
           </ul>
-          <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask Git to change it</button>
+          <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => openAssistant(`Change "${w.name}" for me: `)}>✦ Ask GIDDIT Trainer to change it</button>
         </>}
       </section>
       {sheet === "switch" && (
@@ -297,6 +307,9 @@ function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const firstSentence = (t: string) => (t.match(/^[^.]*\./)?.[0] ?? t);
+/** What a move works, from GIDDIT's exercise list ("Legs", "Back"…); warm-up stretches have none. */
+const worksOf = (name: string) => STARTER_BY_ID.get(matchExercise(name).id)?.body_part;
 // Plain words for beginners: "10 reps", "30 sec", "10 each side".
 const plainAmt = (l: Line) => {
   if (l.secs !== null) return l.secs >= 60 ? `${clock(l.secs)} min` : `${l.secs} sec`;

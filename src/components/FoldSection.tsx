@@ -3,7 +3,7 @@
 // A section that folds to one line with a summary (owner, Dec 12: "closable menus"; first on Nutrition, now also
 // on You). Which ones are open is remembered on the phone, per page.
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown } from "./Icons";
+import { OpenClose } from "./Icons";
 
 export function useSections(key: string, initial: Record<string, boolean> = {}) {
   const [open, setOpen] = useState<Record<string, boolean>>(initial);
@@ -19,7 +19,7 @@ export function Fold({ id, icon, title, summary, open, onToggle, right, children
         <button className="fold-btn" onClick={onToggle} aria-expanded={open} id={`fold-${id}`}>
           <span className="fold-ic" aria-hidden>{icon}</span>
           <span className="grow"><b>{title}</b><span className="small muted">{summary}</span></span>
-          <span className="fold-chev"><ChevronDown size={18} /></span>
+          <OpenClose open={open} />
         </button>
         {right}
       </div>
