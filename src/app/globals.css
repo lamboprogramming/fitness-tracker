@@ -2496,3 +2496,4 @@ html[data-partlook="b"] .part-look:has(.part-fig:is([data-zoom="lower"], [data-z
 .ex-fig[data-zone="lower"] { align-items: flex-end; }
 .ex-fig[data-zone="whole"] { align-items: center; }
 .ex-fig svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 50%, transparent)); }
+.shelf-sub-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }

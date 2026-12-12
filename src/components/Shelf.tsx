@@ -169,7 +169,7 @@ export function PartShelfRow({ d }: { d: Data }) {
   // Owner, Dec 12, round 24: "by body and muscle groups": upper, lower, full, then arms, legs, shoulders; the rest
   // (chest, back, glutes, core and every style) are one tap away in View all.
   return (
-    <Shelf title="By body & muscle groups" href="/workout/categories" line="Upper, lower, full body or one muscle. Each has workouts and moves.">
+    <Shelf title="By muscle group & body part" href="/workout/categories" line="Upper, lower or full body, or one body part like chest or legs. Each has workouts and moves.">
       {BODY_ROW.map((k) => partInfo(k)!).map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}
       <ShowAllCard href="/workout/categories" n={PARTS.length + 2} sm />
     </Shelf>
