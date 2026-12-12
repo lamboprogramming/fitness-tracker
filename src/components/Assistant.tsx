@@ -1,14 +1,14 @@
 "use client";
 
-// The one place for AI (Master UI, Dec 12): a 52px button bottom-right above the tab bar (higher when the workout
-// mini-player shows), opening a clean chat drawer. It opens with "How can I help you?" and a plain list of what it
-// can do; no preset buttons. Input bar: text, mic, send.
+// Git, the GIDDIT Trainer (Dec 12): one "Ask Git" pill bottom-right on every tab screen and on the workout screen
+// (also mid-workout), opening a clean chat drawer. New people get a one-time hint that he's there to help. He builds
+// workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
 import { todayKey } from "@/lib/dates";
 import { QuickLog } from "./food/QuickLog";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  CAPABILITIES, ask, buildChatPlan, changeMove, mealsToLog, planRoutine, planWorkout, removeMove, saveLog, swapSame,
+  CAPABILITIES, applyEdits, ask, buildChatPlan, changeMove, editLine, daysPerWeek, liveOf, planRoutine, planWorkout, programWeeks, removeMove, saveLog, startProgram, swapSame,
   type AiMeals, type ChatMsg, type ChatPlan,
 } from "@/lib/assistant";
 import { exerciseById } from "@/lib/coach";
@@ -28,7 +28,9 @@ export const Sparkle = ({ size = 22 }: { size?: number }) => (
 /** Opens the assistant from anywhere (e.g. Journal's "+ Log via AI Chat"). */
 export const openAssistant = (text?: string, listen = false) => window.dispatchEvent(new CustomEvent("giddit:assistant", { detail: { text, listen } }));
 
-export function Assistant({ d }: { d: Data }) {
+const INTRO = "giddit:git-intro";
+
+export function Assistant({ d, fab = true }: { d: Data; fab?: boolean }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [listen, setListen] = useState(false);
@@ -44,12 +46,24 @@ export function Assistant({ d }: { d: Data }) {
     }
     return () => window.removeEventListener("giddit:assistant", on);
   }, []);
+  // First visits (owner, Dec 12): a quiet one-time note that the trainer is here, until they tap it or Got it.
+  const [intro, setIntro] = useState(false);
+  useEffect(() => { try { setIntro(!!d.profile && !localStorage.getItem(INTRO)); } catch { /* private mode */ } }, [d.profile]);
+  const seen = () => { setIntro(false); try { localStorage.setItem(INTRO, "1"); } catch { /* private mode */ } };
+  if (!fab) return open ? <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} onClose={() => setOpen(false)} /> : null;
   return (
     <>
-      {/* Ask Git (owner, Dec 12): the coach is always one tap away; the mic half starts talking straight away. */}
-      <div className="ai-fab">
-        <button className="ai-fab-main" aria-label="Ask Git, the GIDDIT coach" aria-haspopup="dialog" onClick={() => { setListen(false); setOpen(true); }}><Sparkle size={18} /><b>Ask Git</b></button>
-        <button className="ai-fab-mic" aria-label="Talk to Git" onClick={() => { setListen(true); setOpen(true); }}>
+      {intro && !open && (
+        <div className="git-intro" role="note">
+          <b>Hi, I&apos;m Git, your GIDDIT Trainer.</b>
+          <span>Stuck, or not sure where to start? Tap me or the mic and just say it. I can build your workouts, change them mid-set, plan your meals and log your food.</span>
+          <button className="link small" onClick={seen}>Got it</button>
+        </div>
+      )}
+      {/* Ask Git (owner, Dec 12): the trainer is always one tap away; the mic half starts talking straight away. */}
+      <div className="ai-fab" onClick={seen}>
+        <button className="ai-fab-main" aria-label="Ask Git, the GIDDIT Trainer" aria-haspopup="dialog" onClick={() => { setListen(false); setOpen(true); }}><Sparkle size={18} /><b>Ask Git</b></button>
+        <button className="ai-fab-mic" aria-label="Talk to Git, the GIDDIT Trainer" onClick={() => { setListen(true); setOpen(true); }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
         </button>
       </div>
@@ -92,6 +106,9 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
     if (a.meals && a.meals.meals.length) reply.meals = a.meals;
     if (a.log && (a.log.meals.length || a.log.waterOz || a.log.weightLb || a.log.note)) reply.log = a.log;
     if (a.person) reply.person = a.person;
+    if (a.program && a.program.phases.length) reply.program = a.program;
+    const live = liveOf(d);
+    if (a.edits && a.edits.length && live) reply.edits = { list: a.edits, workoutId: live.id };
     setMsgs((ms) => [...ms, reply]);
   };
 
@@ -118,10 +135,10 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
 
   return (
     <div className="ai-back" onClick={onClose}>
-      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="Git" onClick={(e) => e.stopPropagation()}>
+      <section className="ai-drawer" role="dialog" aria-modal="true" aria-label="Git, the GIDDIT Trainer" onClick={(e) => e.stopPropagation()}>
         <header className="ai-head">
           <span className="ai-mark" aria-hidden><Sparkle size={18} /></span>
-          <b className="grow">Git</b>
+          <span className="grow ai-name"><b>Git</b><small>GIDDIT Trainer</small></span>
           {msgs.length > 0 && <button className="link small" onClick={() => setMsgs([])}>New chat</button>}
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </header>
@@ -130,19 +147,22 @@ function Drawer({ d, draft, setDraft, onClose, autoListen }: { d: Data; draft: s
             <b>How can I help you?</b>
             <ul className="ai-caps">{CAPABILITIES.map((c) => <li key={c}>{c}</li>)}</ul>
           </div>
-          {msgs.length === 0 && <QuickPick onSend={(t) => void send(t)} />}
+          {msgs.length === 0 && (liveOf(d) ? <LiveChips onSend={(t) => void send(t)} /> : <QuickPick onSend={(t) => void send(t)} />)}
           {msgs.map((m) => (
             <div key={m.id} className={`ai-msg ${m.role}`}>
               {m.text && <div className={`ai-bubble ${m.role === "user" ? "me" : "bot"}`}>{m.text}</div>}
               {m.plan && <PlanCard d={d} p={m.plan} onChange={(p) => patch(m.id, (x) => ({ ...x, plan: p }))} onClose={onClose} />}
               {m.meals && <MealsCard m={m.meals} />}
               {m.log && <LogCard msg={m} onSave={() => { saveLog({ ...m.log!, meals: [] }); patch(m.id, (x) => ({ ...x, log: { ...x.log!, saved: true } })); }} />}
+              {m.program && <ProgramCard d={d} p={m.program} onStarted={(id) => patch(m.id, (x) => ({ ...x, program: { ...x.program!, startedId: id } }))} onClose={onClose} />}
+              {m.edits && <EditsCard d={d} e={m.edits} onDone={(done) => patch(m.id, (x) => ({ ...x, edits: { ...x.edits!, done } }))} />}
               {m.person && <PersonCard msg={m} d={d} onSaved={(id) => patch(m.id, (x) => ({ ...x, sharedId: id }))} />}
             </div>
           ))}
           {busy && <div className="ai-bubble bot ai-typing" aria-label="Thinking"><i /><i /><i /></div>}
           <div ref={end} />
         </div>
+        <span className="ai-note">General fitness and food guidance, not medical advice. Food numbers come from USDA and Open Food Facts.</span>
         <form className="ai-input" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <button type="button" className={`ai-mic ${listening ? "on" : ""}`} aria-label={listening ? "Stop listening" : "Speak"} aria-pressed={listening} onClick={mic}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
@@ -174,8 +194,61 @@ function QuickPick({ onSend }: { onSend: (t: string) => void }) {
       </button>
       <span className="label" style={{ marginTop: 6 }}>Or ask</span>
       <div className="ai-chips">
-        {["Plan my week of workouts", "Make me a 5-day meal plan", "Swap a move I can't do", "What should I eat after training?"].map((t) => <button key={t} className="chip" onClick={() => onSend(t)}>{t}</button>)}
+        {["Plan my week of workouts", "I don't know where to start", "Make me a 5-day meal plan", "What should I eat after training?"].map((t) => <button key={t} className="chip" onClick={() => onSend(t)}>{t}</button>)}
       </div>
+    </div>
+  );
+}
+
+/** Mid-workout (owner, Dec 12): the common changes, one tap each. */
+function LiveChips({ onSend }: { onSend: (t: string) => void }) {
+  return (
+    <div className="ai-quick">
+      <span className="label">Change this workout</span>
+      <div className="ai-chips">
+        {["Swap the move I'm on", "This hurts, give me something easier", "Make the rest of it shorter", "Add a core finisher", "Go heavier with fewer reps"].map((t) => <button key={t} className="chip" onClick={() => onSend(t)}>{t}</button>)}
+      </div>
+    </div>
+  );
+}
+
+/** Changes to the workout in progress: listed in words, made with one tap. Finished sets are never touched. */
+function EditsCard({ d, e, onDone }: { d: Data; e: NonNullable<ChatMsg["edits"]>; onDone: (done: string[]) => void }) {
+  if (e.done) return <div className="ai-card"><b>Done ✓</b><ul className="ai-caps">{(e.done.length ? e.done : ["Nothing matched in this workout"]).map((t) => <li key={t}>{t}</li>)}</ul></div>;
+  return (
+    <div className="ai-card">
+      <b>Change this workout</b>
+      <ul className="ai-caps">{e.list.map((x, i) => <li key={i}>{editLine(x)}</li>)}</ul>
+      <button className="btn small primary" onClick={() => onDone(applyEdits(d, e.workoutId, e.list))}>Make the changes</button>
+    </div>
+  );
+}
+
+/** A long plan (up to 6 months): its phases, then Put it on my calendar. Every day becomes a normal planned workout,
+ *  so each one can be changed, swapped or skipped like any other. */
+function ProgramCard({ d, p, onStarted, onClose }: { d: Data; p: NonNullable<ChatMsg["program"]>; onStarted: (id: string) => void; onClose: () => void }) {
+  const router = useRouter();
+  const weeks = programWeeks(p);
+  const span = weeks >= 52 ? `${Math.round((weeks / 52) * 10) / 10} yr${weeks >= 104 ? "s" : ""}` : weeks >= 8 ? `${Math.round(weeks / 4.345)} months` : `${weeks} weeks`;
+  const active = d.programs.find((r) => r.status === "active");
+  return (
+    <div className="ai-card">
+      <div className="between"><b>{p.name}</b><span className="small muted num">{span} · {daysPerWeek(p)} days/wk</span></div>
+      {p.expect && <span className="small ai-expect">{p.expect}</span>}
+      {p.phases.map((ph, i) => (
+        <div key={i} className="ai-phase">
+          <span className="label">{ph.name} · {Math.round(ph.weeks)} wk{Math.round(ph.weeks) === 1 ? "" : "s"}</span>
+          <span className="small">{ph.focus}</span>
+          <span className="small muted">{ph.days.map((x) => `${x.weekday} ${x.name}`).join(" · ")}</span>
+        </div>
+      ))}
+      {p.startedId
+        ? <button className="btn small" onClick={() => { onClose(); router.push("/programs"); }}>On your calendar ✓ See it in Programs</button>
+        : <>
+            {active && <span className="small muted">This replaces {active.name}. Finished workouts stay in your history.</span>}
+            <button className="btn small primary" onClick={() => onStarted(startProgram(d, p).id)}>Put it on my calendar</button>
+            <span className="small muted">Starts Monday. Every day lands on your calendar, and you can change any day or move.</span>
+          </>}
     </div>
   );
 }
@@ -227,12 +300,14 @@ function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange:
 }
 
 function MealsCard({ m }: { m: AiMeals }) {
+  const router = useRouter();
   const [added, setAdded] = useState(false);
+  const [logging, setLogging] = useState(false);
   return (
     <div className="ai-card">
       <b>{m.days}-day meal prep</b>
       {m.meals.map((x, i) => (
-        <div key={i} className="ai-meal"><span className="label">{x.label}</span><span>{x.items}</span><span className="small muted num">{x.kcal} kcal · {x.protein}g P</span></div>
+        <div key={i} className="ai-meal"><span className="label">{x.label}</span><span>{x.items}</span><span className="small muted num">~{x.kcal} kcal · {x.protein}g P (estimate)</span></div>
       ))}
       {m.shopping.length > 0 && (
         <details className="ai-shop">
@@ -240,8 +315,10 @@ function MealsCard({ m }: { m: AiMeals }) {
           {m.shopping.map((s) => <div key={s.aisle}><span className="label">{s.aisle}</span><ul>{s.items.map((it) => <li key={it}>{it}</li>)}</ul></div>)}
         </details>
       )}
-      <button className="btn small primary" disabled={added} onClick={() => { update((x) => { x.mealPlan = { createdAt: Date.now(), days: m.days, name: `${m.days}-day meal prep`, meals: m.meals, shopping: m.shopping, by: "ai" }; }); setAdded(true); }}>{added ? "Saved ✓ Edit it any time in Food → Meal plan" : "Use as My Meal Plan"}</button>
-      <button className="btn small" onClick={() => saveLog(mealsToLog(m))}>Log all to today&apos;s Journal</button>
+      <button className="btn small primary" disabled={added} onClick={() => { update((x) => { x.mealPlan = { createdAt: Date.now(), days: m.days, name: `${m.days}-day meal prep`, meals: m.meals, shopping: m.shopping, by: "ai" }; }); setAdded(true); }}>{added ? "Saved ✓" : "Use as My Meal Plan"}</button>
+      {added && <button className="btn small" onClick={() => router.push("/food/plan?check=1")}>Check the real numbers &amp; edit it</button>}
+      <button className="btn small" onClick={() => setLogging(true)}>Log a day of it to today</button>
+      {logging && <QuickLog date={todayKey()} initialText={m.meals.map((x) => x.items.replace(/\s\+\s/g, ", ")).join(", ")} onClose={() => setLogging(false)} />}
     </div>
   );
 }

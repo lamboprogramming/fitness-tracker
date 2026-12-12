@@ -2,6 +2,7 @@
 
 // Food goals (owner, Dec 12: "how much to eat if I'm trying to get the gains or lose weight"): pick Lose, Maintain or
 // Gain and how fast; your weight gives calories, protein, carbs and fat. Use them as they are, or change any number.
+import { ageOf } from "@/lib/library";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BackButton, Screen } from "@/components/Chrome";
@@ -27,14 +28,20 @@ function Body({ d }: { d: Data }) {
   const [rate, setRate] = useState<number>(g.rate ?? (aim === "lose" ? 1 : aim === "gain" ? 0.25 : 0));
   const [lb, setLb] = useState(String(latestLb(d) ?? ""));
   const w = Number(lb) || 0;
-  const s = w ? suggestTargets(w, aim, rate) : null;
+  // Height and sex (optional) let GIDDIT use Mifflin-St Jeor, the standard estimate dietitians use (accuracy, Dec 12).
+  const [ft, setFt] = useState(g.heightIn ? String(Math.floor(g.heightIn / 12)) : "");
+  const [inch, setInch] = useState(g.heightIn ? String(g.heightIn % 12) : "");
+  const [sex, setSex] = useState<"m" | "f" | undefined>(g.sex);
+  const heightIn = (Number(ft) || 0) * 12 + (Number(inch) || 0) || undefined;
+  const age = ageOf(d.profile);
+  const s = w ? suggestTargets(w, aim, rate, { heightIn, sex, age }) : null;
   const [custom, setCustom] = useState<{ kcal: string; protein: string; carbs: string; fat: string } | null>(g.auto === false && g.kcal ? { kcal: String(g.kcal), protein: String(g.protein ?? ""), carbs: String(g.carbs ?? ""), fat: String(g.fat ?? "") } : null);
   const vals = custom ? { kcal: +custom.kcal || 0, protein: +custom.protein || 0, carbs: +custom.carbs || 0, fat: +custom.fat || 0 } : s;
   const pick = (a: Aim) => { setAim(a); setRate(RATES[a][a === "lose" ? 1 : 0][0]); };
   const save = () => {
     if (!vals) return;
     if (w && w !== latestLb(d)) setWeight(w);
-    update((x) => { x.foodGoal = { ...vals, aim, rate, auto: !custom }; });
+    update((x) => { x.foodGoal = { ...vals, aim, rate, auto: !custom, heightIn, sex }; });
     router.push("/food");
   };
   return (
@@ -51,6 +58,17 @@ function Body({ d }: { d: Data }) {
           </div>
         )}
         <label className="fd-row"><span>Your weight (lb)</span><input className="input sm num" style={{ width: 100 }} inputMode="decimal" value={lb} onChange={(e) => setLb(e.target.value.replace(/[^\d.]/g, ""))} aria-label="Your weight in pounds" /></label>
+        <div className="fd-row"><span>Height <small className="muted">(optional)</small></span>
+          <span className="row" style={{ gap: 6 }}>
+            <input className="input sm num" style={{ width: 54 }} inputMode="numeric" placeholder="ft" value={ft} onChange={(e) => setFt(e.target.value.replace(/\D/g, "").slice(0, 1))} aria-label="Height, feet" />
+            <input className="input sm num" style={{ width: 54 }} inputMode="numeric" placeholder="in" value={inch} onChange={(e) => setInch(e.target.value.replace(/\D/g, "").slice(0, 2))} aria-label="Height, inches" />
+          </span>
+        </div>
+        <div className="fd-row"><span>Sex <small className="muted">(optional, for the formula)</small></span>
+          <div className="seg" role="radiogroup" aria-label="Sex">
+            {([["m", "Male"], ["f", "Female"]] as const).map(([k, l]) => <button key={k} role="radio" aria-checked={sex === k} className={sex === k ? "on" : ""} onClick={() => setSex(sex === k ? undefined : k)}>{l}</button>)}
+          </div>
+        </div>
       </section>
 
       {s && (
@@ -66,6 +84,7 @@ function Body({ d }: { d: Data }) {
             {aim === "maintain" ? `About ${s.maintain.toLocaleString()} keeps you where you are.` : `You burn about ${s.maintain.toLocaleString()} a day. ${aim === "lose" ? `Eating ${(s.maintain - s.kcal).toLocaleString()} less` : `Eating ${(s.kcal - s.maintain).toLocaleString()} more`} gets you ${aim === "lose" ? "down" : "up"} about ${rate} lb a week.`}
             {" "}Protein keeps your muscle{aim === "gain" ? " growing" : ""}. A starting point: check your weight every week and nudge it.
           </span>
+          <span className="src-tag">Estimate · {s.how === "Mifflin-St Jeor" ? "Mifflin-St Jeor formula, moderately active" : `15 cal per lb rule of thumb${!heightIn || !sex ? " (add height and sex for a closer number)" : !age ? " (add your birthday in your profile for a closer number)" : ""}`} · protein {aim === "maintain" ? "0.8" : "1"} g per lb</span>
           {custom ? (
             <div className="food-grid">
               {(["kcal", "protein", "carbs", "fat"] as const).map((k) => (

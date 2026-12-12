@@ -10,16 +10,25 @@ import { exerciseById, focusOf, itemFor, options, pickItems, countFor, toWorkout
 import { blankEntry, setValue } from "./journal";
 import { myGear } from "./places";
 import { uid, update } from "./store";
-import { todayKey } from "./dates";
-import { totals } from "./food";
-import { BODY_PARTS, type BodyPart, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
+import { autoCount, totals } from "./food";
+import { addDays, todayKey } from "./dates";
+import { nextMonday } from "./programs";
+import { swapOptions } from "./swap";
+import { defaultFit, inCategory, toWorkout, type CategoryKey } from "./library";
+import { BODY_PARTS, type BodyPart, type ProgramRun, type Data, type Meal, type MealCategory, type Routine, type Workout } from "./types";
 
 export type AiWorkout = { name: string; parts: BodyPart[]; minutes: number; goal: CoachGoal };
 export type AiMeal = { label: string; items: string; kcal: number; protein: number };
 export type AiMeals = { days: number; meals: AiMeal[]; shopping: { aisle: string; items: string[] }[] };
 export type AiLog = { meals: { text: string; kcal: number; protein: number; cat: MealCategory }[]; waterOz: number; weightLb: number; note: string };
 export type AiPerson = { name: string; summary: string; weightLb: number; goalLb: number; diet: string; limits: string };
-export type AiAnswer = { reply: string; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null };
+export type Weekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
+export type DayStyle = "lift" | Exclude<CategoryKey, "strength" | "gym">;
+export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: BodyPart[]; minutes: number };
+export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
+export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
+export type AiEdit = { action: "swap" | "remove" | "add" | "sets"; move: string; part: BodyPart; sets: number; reps: number; weight: string };
+export type AiAnswer = { reply: string; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; program?: AiProgram | null; edits?: AiEdit[] | null };
 
 /** A built workout in the chat: the moves, editable in place. */
 export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number };
@@ -32,14 +41,16 @@ export type ChatMsg = {
   meals?: AiMeals;
   log?: AiLog & { saved?: boolean };
   person?: AiPerson;
+  program?: AiProgram & { startedId?: string };
+  edits?: { list: AiEdit[]; workoutId: string; done?: string[] };
   sharedId?: string; // a plan for someone else, saved under Workouts → Sent & Shared
 };
 
 export const CAPABILITIES = [
-  "Build a custom workout for any muscle group (e.g., Chest & Back, Arms)",
-  "Meal prep & build a weekly eating regimen from your fridge or grocery needs",
-  "Create a multi-week workout & nutrition plan for you or someone else",
-  "Log meals, scale weight, water, or recovery notes by voice or text",
+  "Build a workout for any muscle group, or turn a rough idea into a plan of up to 6 months",
+  "Change your workout mid-session: swap a move, add one, or change sets, reps and weight",
+  "Make a meal plan around what you like or have (even eggs all week), with real food numbers",
+  "Log meals, water, weight or how you feel, just by saying it",
 ];
 
 export function answers(d: Data, goal: CoachGoal = "muscle"): CoachAnswers {
@@ -103,7 +114,9 @@ export function saveLog(log: AiLog, date = todayKey()) {
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     for (const m of log.meals) {
-      const meal: Meal = { uid: uid(), cat: m.cat, time, text: m.text, kcal: m.kcal || undefined, protein: m.protein || undefined, counted: m.kcal ? "auto" : undefined };
+      // Never Git's or a plan's own numbers (accuracy, Dec 12): the meal goes in as words and autoCount fills the
+      // numbers from the food databases, or marks it not counted.
+      const meal: Meal = { uid: uid(), cat: m.cat, time, text: m.text };
       e.meals = [...e.meals, meal];
     }
     if (log.waterOz > 0) {
@@ -117,6 +130,7 @@ export function saveLog(log: AiLog, date = todayKey()) {
     }
     e.updatedAt = Date.now();
   });
+  if (log.meals.length) void autoCount(date);
 }
 
 export function mealsToLog(m: AiMeals): AiLog {
@@ -138,7 +152,7 @@ const PART_WORDS: [RegExp, BodyPart][] = [
 
 export function localAnswer(text: string): AiAnswer {
   const t = text.toLowerCase();
-  const none: AiAnswer = { reply: "", workout: null, meals: null, log: null, person: null };
+  const none: AiAnswer = { reply: "", workout: null, meals: null, log: null, person: null, program: null, edits: null };
   const water = /(\d+)\s*(oz|ounces?)\b.*water|water.*?(\d+)\s*(oz|ounces?)/.exec(t);
   const cups = /(\d+)\s*(cups?|glass(es)?)\b.*water/.exec(t);
   const weight = /(?:weigh(?:ed|t)?|scale)[^\d]*(\d{2,3}(?:\.\d)?)/.exec(t);
@@ -165,6 +179,7 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   const context = {
     name: d.profile?.firstName ?? "", level: ["beginner", "intermediate", "advanced"][d.profile?.level ?? 0], goals: d.profile?.goals ?? [],
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
+    liveWorkout: liveOf(d) ? workoutBrief(liveOf(d)!) : null,
   };
   const res = await api<Partial<AiAnswer> & { message?: string }>("/api/assistant", {
     context, messages: history.slice(-12).map((m) => ({ role: m.role, text: m.text })),
@@ -175,5 +190,133 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     if (res.error === "signin" || res.error === "setup" || res.error?.startsWith("Couldn't reach")) return local;
     return { ...local, reply: local.workout || local.log ? local.reply : (res.message ?? local.reply) };
   }
-  return { reply: res.reply, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null };
+  return { reply: res.reply, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, program: res.program ?? null, edits: res.edits ?? null };
+}
+
+// ---------- The workout in progress (changes on the fly) ----------
+/** The workout being done right now (live or paused), if any. */
+export function liveOf(d: Data): Workout | null {
+  return Object.values(d.workouts).find((w) => w.status === "in_progress" || w.status === "paused") ?? null;
+}
+const workoutBrief = (w: Workout) => ({
+  name: w.name,
+  moves: w.blocks.flatMap((b) => b.exercises.map((e) => ({ name: e.name, part: b.part, sets: e.sets.length, done: e.sets.filter((s) => s.done).length, reps: e.sets[0]?.target ?? 0, weight: e.sets[0]?.weight || "body", timed: e.kind === "timed" }))),
+});
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** A plain line for each change, e.g. "Swap Bench Press", shown before they tap Make the changes. */
+export function editLine(e: AiEdit): string {
+  if (e.action === "add") return `Add a ${e.part.toLowerCase()} move`;
+  if (e.action === "remove") return `Remove ${e.move}`;
+  if (e.action === "swap") return `Swap ${e.move} for another ${e.part.toLowerCase()} move`;
+  const bits = [e.sets ? `${e.sets} sets` : "", e.reps ? `${e.reps} reps` : "", e.weight ? (/^body/i.test(e.weight) ? "bodyweight" : `${e.weight} lb`) : ""].filter(Boolean);
+  return `${e.move}: ${bits.join(", ") || "no change"}`;
+}
+
+/** Apply Git's changes to a workout. Finished sets are never touched. Returns what it changed, in words. */
+export function applyEdits(d: Data, wid: string, edits: AiEdit[]): string[] {
+  const done: string[] = [];
+  update((x) => {
+    const w = x.workouts[wid];
+    if (!w) return;
+    const find = (name: string) => {
+      const n = norm(name);
+      for (const b of w.blocks) for (let i = 0; i < b.exercises.length; i++) {
+        const m = norm(b.exercises[i].name);
+        if (m === n || m.includes(n) || n.includes(m)) return { b, i, e: b.exercises[i] };
+      }
+      return null;
+    };
+    for (const ed of edits) {
+      if (ed.action === "add") {
+        const plan = buildChatPlan(d, { name: "", parts: [ed.part], minutes: 15, goal: "muscle" });
+        const inW = w.blocks.flatMap((b) => b.exercises.map((e) => e.exerciseId));
+        const it = plan.items.find((k) => !inW.includes(k.exId)) ?? plan.items[0];
+        if (!it) continue;
+        const ex = planWorkout(d, { ...plan, items: [it] }, "planned").blocks[0].exercises[0];
+        if (ed.sets || ed.reps) ex.sets = Array.from({ length: ed.sets || ex.sets.length }, () => ({ ...ex.sets[0], target: ed.reps || ex.sets[0].target }));
+        const b = w.blocks.find((k) => k.part === ed.part) ?? (w.blocks.push({ uid: uid(), part: ed.part, exercises: [] }), w.blocks[w.blocks.length - 1]);
+        b.exercises.push(ex);
+        done.push(`Added ${ex.name}`);
+        continue;
+      }
+      const hit = find(ed.move);
+      if (!hit) continue;
+      const { b, i, e } = hit;
+      if (ed.action === "remove") {
+        if (e.sets.some((s) => s.done)) b.exercises[i] = { ...e, sets: e.sets.filter((s) => s.done) };
+        else b.exercises.splice(i, 1);
+        done.push(`Removed ${e.name}`);
+      } else if (ed.action === "swap") {
+        const inW = w.blocks.flatMap((k) => k.exercises.map((z) => z.exerciseId));
+        const opt = swapOptions(d, e, "change", inW)[0];
+        if (!opt) continue;
+        const left = e.sets.filter((s) => !s.done);
+        const fresh = { ...e, uid: uid(), exerciseId: opt.ex.id, name: opt.ex.name, equipment: opt.ex.equipment, perSide: undefined, sets: left.map((s) => ({ ...s, weight: opt.ex.equipment === "Bodyweight" ? "" : s.weight })) };
+        if (left.length < e.sets.length) { b.exercises[i] = { ...e, sets: e.sets.filter((s) => s.done) }; b.exercises.splice(i + 1, 0, fresh); }
+        else b.exercises[i] = { ...fresh, uid: e.uid };
+        done.push(`Swapped ${e.name} for ${opt.ex.name}`);
+      } else {
+        const weight = ed.weight ? (/^body/i.test(ed.weight) ? "" : ed.weight.replace(/[^\d.]/g, "")) : null;
+        let sets = e.sets.map((s) => (s.done ? s : { ...s, target: ed.reps || s.target, weight: weight ?? s.weight }));
+        if (ed.sets && ed.sets > sets.length) sets = [...sets, ...Array.from({ length: ed.sets - sets.length }, () => ({ ...sets[sets.length - 1], done: false, skipped: undefined }))];
+        if (ed.sets && ed.sets < sets.length) { const keepDone = sets.filter((s) => s.done); sets = [...keepDone, ...sets.filter((s) => !s.done)].slice(0, Math.max(ed.sets, keepDone.length)); }
+        b.exercises[i] = { ...e, sets };
+        done.push(editLine(ed));
+      }
+    }
+    w.blocks = w.blocks.filter((k) => k.exercises.length);
+  });
+  return done;
+}
+
+// ---------- Long plans (2 weeks to 2 years) ----------
+/** Longest plan Git puts on the calendar in one go (owner, Dec 12: plans can run for years; two years at a time
+ *  keeps the phone's storage sane, and a new plan can follow it). */
+export const MAX_WEEKS = 104;
+const OFFSET: Record<Weekday, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+export const programWeeks = (p: AiProgram) => Math.min(MAX_WEEKS, p.phases.reduce((t, ph) => t + Math.max(1, Math.round(ph.weeks)), 0));
+export const daysPerWeek = (p: AiProgram) => Math.max(...p.phases.map((ph) => new Set(ph.days.map((x) => x.weekday)).size), 0);
+
+/** Git's long plan as a program on the calendar: every day a normal planned workout you can change or swap. Lift days
+ *  keep the same moves within a phase (so you can add weight week to week) and change with each phase; HIIT, yoga,
+ *  pilates, mobility, running and cross days rotate through GIDDIT's ready-made sessions of that kind. */
+export function startProgram(d: Data, p: AiProgram, start = nextMonday()): ProgramRun {
+  const id = uid();
+  const weeks = programWeeks(p);
+  const run: ProgramRun = { name: p.name, kind: "git", days: daysPerWeek(p), lv: d.profile?.level ?? 0, weeks, body: p.expect || "Built by Git", ov: {}, id, status: "active", startDate: start, createdAt: Date.now() };
+  const fit = defaultFit(d);
+  const turn: Record<string, number> = {};
+  const out: Workout[] = [];
+  let wk = 0;
+  p.phases.forEach((ph, pi) => {
+    const days = [...new Map(ph.days.map((x) => [x.weekday, x])).values()];
+    const plans = days.map((day, di) => (day.style === "lift" || !inCategory(day.style as CategoryKey).length)
+      ? buildChatPlan(d, { name: day.name, parts: day.parts.length ? day.parts : ["Full body"], minutes: day.minutes || 45, goal: ph.goal }, pi * 3 + di)
+      : null);
+    for (let k = 0; k < Math.max(1, Math.round(ph.weeks)) && wk < MAX_WEEKS; k++, wk++) {
+      days.forEach((day, di) => {
+        const date = addDays(start, wk * 7 + OFFSET[day.weekday]);
+        let w: Workout;
+        const pl = plans[di];
+        if (pl) w = planWorkout(d, pl, "planned", date);
+        else {
+          const list = inCategory(day.style as CategoryKey);
+          const n = turn[day.style] = (turn[day.style] ?? -1) + 1;
+          w = toWorkout(list[n % list.length], { ...fit, mins: day.minutes || fit.mins }, date, "planned");
+        }
+        w.name = `${p.name} · W${wk + 1} ${day.name}`;
+        w.kind = day.name;
+        w.programId = id;
+        out.push(w);
+      });
+    }
+  });
+  update((x) => {
+    for (const r of x.programs) if (r.status === "active") { r.status = "ended"; for (const w of Object.values(x.workouts)) if (w.programId === r.id && w.status === "planned") delete x.workouts[w.id]; }
+    x.programs.push(run);
+    for (const w of out) x.workouts[w.id] = w;
+  });
+  return run;
 }

@@ -11,6 +11,7 @@ import { FoodDetail, MEAL_OPTIONS, mealNow } from "@/components/food/FoodBits";
 import { foodEmoji } from "@/components/HomeToday";
 import { BarcodeIcon, ChevronLeft, SearchIcon } from "@/components/Icons";
 import { photoToBase64, recognize } from "@/lib/food";
+import { resolveAll } from "@/lib/foodLookup";
 import { localFoods, scanCode, searchPackaged } from "@/lib/nutrition";
 import { shortDate, todayKey } from "@/lib/dates";
 import type { Data, MealCategory, SavedFood } from "@/lib/types";
@@ -65,8 +66,13 @@ function Body({ d }: { d: Data }) {
     const r = await recognize(await photoToBase64(f));
     setBusy(false);
     if ("error" in r) { setMsg(r.code === "setup" || r.code === "signin" ? `${r.error} Scan or search instead.` : r.error); return; }
-    setPhotoHits(r.items.map((x) => ({ name: x.name, serving: x.serving, kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat })));
-    setMsg(r.items.length ? "Tap a food to check the amount and add it." : (r.note || "Couldn't find any food in that."));
+    // The photo only says WHAT and how much (accuracy, Dec 12); the numbers come from the food databases.
+    setMsg("Looking up real numbers…");
+    const res = r.items.length ? await resolveAll(r.items.map((x) => `${x.serving} ${x.name}`).join(", ")) : [];
+    const hits = res.filter((x) => x.food).map((x) => ({ ...x.food!, serving: x.servings === 1 ? x.food!.serving : `${+x.servings.toFixed(2)} × ${x.food!.serving}`, kcal: Math.round(x.food!.kcal * x.servings), protein: Math.round(x.food!.protein * x.servings), carbs: Math.round(x.food!.carbs * x.servings), fat: Math.round(x.food!.fat * x.servings) }));
+    const miss = res.filter((x) => !x.food).map((x) => x.item.raw);
+    setPhotoHits(hits);
+    setMsg(!r.items.length ? (r.note || "Couldn't find any food in that.") : `${hits.length ? "Tap a food to check the amount and add it." : ""}${miss.length ? ` Not in the food databases: ${miss.join(", ")}. Search them or Quick add.` : ""}`.trim());
   };
 
   return (
@@ -135,7 +141,7 @@ function QuickAdd({ onAdd }: { onAdd: (f: SavedFood) => void }) {
   const [f, setF] = useState({ name: "", serving: "1 serving", kcal: "", protein: "", carbs: "", fat: "" });
   const n = (v: string) => Math.max(0, Math.round(Number(v) || 0));
   return (
-    <form className="card stack-sm" onSubmit={(e) => { e.preventDefault(); if (f.name.trim()) onAdd({ name: f.name.trim(), serving: f.serving || "1 serving", kcal: n(f.kcal), protein: n(f.protein), carbs: n(f.carbs), fat: n(f.fat) }); }}>
+    <form className="card stack-sm" onSubmit={(e) => { e.preventDefault(); if (f.name.trim()) onAdd({ name: f.name.trim(), serving: f.serving || "1 serving", kcal: n(f.kcal), protein: n(f.protein), carbs: n(f.carbs), fat: n(f.fat), src: "You entered" }); }}>
       <input className="input" placeholder="Food name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Food name" autoFocus />
       <input className="input" placeholder="Serving (e.g. 1 cup)" value={f.serving} onChange={(e) => setF({ ...f, serving: e.target.value })} aria-label="Serving" />
       <div className="food-grid">

@@ -4,7 +4,7 @@
 // tweak it to my liking, or input stuff myself and make my own plan"). One day of meals you repeat; every meal, food
 // and number can be changed, foods can be added from search, and the day's total is checked against your goal.
 import { resolveAll } from "@/lib/foodLookup";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton, Screen } from "@/components/Chrome";
 import { openAssistant } from "@/components/Assistant";
@@ -28,6 +28,11 @@ function Body({ d }: { d: Data }) {
   const [checking, setChecking] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
   const [sure, setSure] = useState(false);
+  // Saved from Git's chat (?check=1): check every number against the food database straight away.
+  const auto = useSearchParams().get("check");
+  const runCheck = useRef<() => void>(null);
+  const did = useRef(false);
+  useEffect(() => { if (auto && p && !did.current) { did.current = true; runCheck.current?.(); } }, [auto, p]);
   const start = () => update((x) => { x.mealPlan = { createdAt: Date.now(), days: 5, name: "My meal plan", meals: BLANK.map((m) => ({ ...m })), shopping: [], by: "me" }; });
 
   if (!p) {
@@ -52,10 +57,11 @@ function Body({ d }: { d: Data }) {
       res.forEach((r) => { if (!r.food) miss.push(r.item.raw); });
       return res.reduce((a, r) => r.food ? { kcal: a.kcal + r.food.kcal * r.servings, protein: a.protein + r.food.protein * r.servings, carbs: a.carbs + r.food.carbs * r.servings, fat: a.fat + r.food.fat * r.servings } : a, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
     }));
-    setPlan((x) => { x.meals.forEach((m, i) => { const t = sums[i]; if (!m.items.trim() || !t.kcal) return; m.kcal = Math.round(t.kcal); m.protein = Math.round(t.protein); m.carbs = Math.round(t.carbs); m.fat = Math.round(t.fat); }); });
+    setPlan((x) => { x.checkedAt = Date.now(); x.meals.forEach((m, i) => { const t = sums[i]; if (!m.items.trim() || !t.kcal) return; m.kcal = Math.round(t.kcal); m.protein = Math.round(t.protein); m.carbs = Math.round(t.carbs); m.fat = Math.round(t.fat); }); });
     setMissing(miss);
     setChecking(false);
   };
+  runCheck.current = checkAll;
   const g = targets(d);
   const day = p.meals.reduce((a, m) => ({ kcal: a.kcal + (m.kcal || 0), protein: a.protein + (m.protein || 0) }), { kcal: 0, protein: 0 });
   const off = day.kcal - g.kcal;
@@ -85,6 +91,7 @@ function Body({ d }: { d: Data }) {
         {Array.from({ length: p.days }, (_, k) => { const dt = new Date(p.createdAt + k * 86400000); return <span key={k} className="pd"><b>{dt.toLocaleDateString(undefined, { weekday: "short" })}</b><small>Day {k + 1}</small></span>; })}
       </div>
       <span className="small muted" style={{ marginTop: -6 }}>The same {p.meals.length} meals each day; prep them all at once.</span>
+      {p.by === "ai" && !p.checkedAt && !checking && <span className="small" style={{ color: "var(--warn)" }}>Git&apos;s numbers are estimates until you check them against the food database.</span>}
       <button className="btn dashed block" disabled={checking} onClick={checkAll}>{checking ? "Checking every food…" : "✓ Check all numbers against the food database"}</button>
       {missing.length > 0 && <span className="small" style={{ color: "var(--warn)" }}>Not found, so not counted: {missing.join(", ")}. Add their numbers by hand.</span>}
 

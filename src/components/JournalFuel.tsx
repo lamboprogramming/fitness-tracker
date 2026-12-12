@@ -145,6 +145,15 @@ export function MealDiary({ d, date }: { d: Data; date: string }) {
   );
 }
 
+/** Where a food's numbers came from, in a word or two. */
+export function srcOf(m: Meal): string {
+  if (m.src) return m.src;
+  if (m.counted === "none") return "Not in the food databases · tap Edit to add numbers";
+  if (m.counted === "auto") return "Older estimate · tap Edit to check";
+  if (m.kcal === undefined) return "Looking up numbers…";
+  return "You entered";
+}
+
 export function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -152,7 +161,7 @@ export function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
   const photo = mediaWhere(d, (x) => x.mealUid === m.uid && x.kind === "photo").pop();
   const set = (fn: (j: JournalEntry) => void) => update((x) => { const j = (x.journal[date] ??= blankEntry(date)); fn(j); j.updatedAt = Date.now(); });
   if (edit) {
-    return <EditRow r={{ kind: "meal", uid: m.uid, time: m.time, title: "food", text: m.text, meal: m }} onCancel={() => setEdit(false)} onSave={(text, kcal, protein) => { set((j) => { j.meals = j.meals.map((x) => (x.uid === m.uid ? { ...x, text, kcal: kcal ?? x.kcal, protein: protein ?? x.protein, counted: kcal !== undefined ? undefined : x.counted } : x)); }); setEdit(false); setOpen(false); }} />;
+    return <EditRow r={{ kind: "meal", uid: m.uid, time: m.time, title: "food", text: m.text, meal: m }} onCancel={() => setEdit(false)} onSave={(text, kcal, protein) => { set((j) => { j.meals = j.meals.map((x) => (x.uid === m.uid ? { ...x, text, kcal: kcal ?? x.kcal, protein: protein ?? x.protein, counted: kcal !== undefined ? undefined : x.counted, src: kcal !== undefined || protein !== undefined ? "You entered" : x.src } : x)); }); setEdit(false); setOpen(false); }} />;
   }
   return (
     <div className={`food-row ${open ? "open" : ""}`}>
@@ -161,8 +170,10 @@ export function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
         <span className="grow" style={{ minWidth: 0, textAlign: "left" }}>
           <b className="food-name">{m.text}</b>
           <span className="small muted">{[m.serving, m.time ? hm(m.time).replace(/a$/, " AM").replace(/p$/, " PM") : "", m.protein ? `${m.protein}g protein` : ""].filter(Boolean).join(" · ") || "Tap to edit"}</span>
+          {/* Where the numbers came from (accuracy, Dec 12). */}
+          <span className={`src-tag ${m.counted === "none" ? "miss" : ""}`}>{srcOf(m)}</span>
         </span>
-        <span className="food-kcal num">{m.kcal ? `${m.counted === "auto" ? "≈" : ""}${m.kcal}` : "–"}</span>
+        <span className="food-kcal num">{m.kcal ? `${m.counted === "auto" && !m.src ? "≈" : ""}${m.kcal}` : "–"}</span>
       </button>
       {open && (
         <div className="food-acts">
@@ -216,7 +227,7 @@ export function Timeline({ d, date }: { d: Data; date: string }) {
       </div>
       {rows.map((r) => editing === r.uid
         ? <EditRow key={r.uid} r={r} onCancel={() => setEditing(null)} onSave={(text, kcal, protein) => { set((j) => {
-            if (r.kind === "meal") j.meals = j.meals.map((m) => (m.uid === r.uid ? { ...m, text, kcal: kcal ?? m.kcal, protein: protein ?? m.protein, counted: kcal !== undefined ? undefined : m.counted } : m));
+            if (r.kind === "meal") j.meals = j.meals.map((m) => (m.uid === r.uid ? { ...m, text, kcal: kcal ?? m.kcal, protein: protein ?? m.protein, counted: kcal !== undefined ? undefined : m.counted, src: kcal !== undefined || protein !== undefined ? "You entered" : m.src } : m));
             else { j.noteLog = (j.noteLog ?? []).map((n) => (n.uid === r.uid ? { ...n, text } : n)); j.notes = (j.noteLog ?? []).map((n) => n.text).join("\n"); }
           }); setEditing(null); }} />
         : (

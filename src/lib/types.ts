@@ -131,7 +131,8 @@ export type Schedule = {
 export type MealCategory = "breakfast" | "lunch" | "dinner" | "snack" | "beverage";
 export type Meal = {
   uid: string; cat: MealCategory; time: string; text: string; serving?: string; kcal?: number; protein?: number; carbs?: number; fat?: number;
-  counted?: "auto" | "none"; // auto = GIDDIT estimated the numbers from the words; none = it found no food in them
+  counted?: "auto" | "none"; // auto = numbers filled in from the food databases from the words; none = no food found in them
+  src?: string; // where the numbers came from: "USDA", "Open Food Facts · Brand", "Label scan", "You entered" (accuracy, Dec 12)
 };
 
 /** Journal entry (3.8): one per day. Body weight here is also the day's weigh-in for the weight goal (3.11). */
@@ -255,12 +256,12 @@ export type Data = {
 
 /** A plan built for someone else (Master UI, Dec 12): a workout and a meal plan fitted to them, shared as a
  * Guided Answers link (/guided#…) that shows exact weights, reps and food portions. */
-export type FoodGoal = { kcal?: number; protein?: number; carbs?: number; fat?: number; aim?: "lose" | "maintain" | "gain"; rate?: number; auto?: boolean };
+export type FoodGoal = { kcal?: number; protein?: number; carbs?: number; fat?: number; aim?: "lose" | "maintain" | "gain"; rate?: number; auto?: boolean; heightIn?: number; sex?: "m" | "f" };
 /** A food with its numbers for one serving (search, scan, or typed). */
-export type SavedFood = { name: string; brand?: string; serving: string; kcal: number; protein: number; carbs: number; fat: number; code?: string };
+export type SavedFood = { name: string; brand?: string; serving: string; kcal: number; protein: number; carbs: number; fat: number; code?: string; src?: string };
 export type PlanMeal = { label: string; items: string; kcal: number; protein: number; carbs?: number; fat?: number };
 /** A meal plan: one day of meals you repeat for `days` days. Built by you, or by the assistant and then edited. */
-export type MealPlan = { createdAt: number; days: number; name?: string; meals: PlanMeal[]; shopping: { aisle: string; items: string[] }[]; by?: "ai" | "me" };
+export type MealPlan = { createdAt: number; days: number; name?: string; meals: PlanMeal[]; shopping: { aisle: string; items: string[] }[]; by?: "ai" | "me"; checkedAt?: number /* numbers checked against the food databases */ };
 
 export type SentPlan = {
   id: string;

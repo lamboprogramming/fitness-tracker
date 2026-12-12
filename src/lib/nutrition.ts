@@ -5,16 +5,43 @@
 // everyday foods, then Open Food Facts (free, open database of packaged foods; same one the barcode scan uses).
 import type { Data, FoodGoal, SavedFood } from "./types";
 import { weighIns } from "./journal";
+import { ageOf } from "./library";
 
 export type Aim = NonNullable<FoodGoal["aim"]>;
 
-export function suggestTargets(weightLb: number, aim: Aim, rate = aim === "lose" ? 1 : aim === "gain" ? 0.5 : 0) {
-  const maintain = Math.round((weightLb * 15) / 10) * 10;
+/** Body details for the Mifflin-St Jeor equation (the standard way dietitians estimate daily calories). */
+export type Body = { heightIn?: number; sex?: "m" | "f"; age?: number | null };
+
+/** Calories burned in a day: Mifflin-St Jeor × 1.55 (works out 3–5 days a week) when height, sex and age are known,
+ *  otherwise the rule of thumb of 15 kcal per lb. Always an estimate: check your weight weekly and adjust. */
+export function maintenance(weightLb: number, b: Body = {}): { kcal: number; how: "Mifflin-St Jeor" | "rule of thumb" } {
+  if (b.heightIn && b.sex && b.age) {
+    const bmr = 10 * (weightLb * 0.4536) + 6.25 * (b.heightIn * 2.54) - 5 * b.age + (b.sex === "m" ? 5 : -161);
+    return { kcal: Math.round((bmr * 1.55) / 10) * 10, how: "Mifflin-St Jeor" };
+  }
+  return { kcal: Math.round((weightLb * 15) / 10) * 10, how: "rule of thumb" };
+}
+
+/** 4/4/9 check (accuracy, Dec 12): protein and carbs are 4 kcal a gram, fat 9. Flags numbers that don't add up, or a
+ *  serving that's hard to believe, so they're confirmed before logging. Null when they look right. */
+export function macroCheck(f: { kcal: number; protein: number; carbs: number; fat: number }, servings = 1): string | null {
+  const kcal = f.kcal * servings;
+  const fromMacros = (f.protein * 4 + f.carbs * 4 + f.fat * 9) * servings;
+  if (kcal > 2500) return `${Math.round(kcal).toLocaleString()} cal in one go is a lot. Check the serving.`;
+  if (servings > 12) return `${+servings.toFixed(2)} servings is a lot. Check the amount.`;
+  if (kcal + fromMacros < 40) return null;
+  if (Math.abs(kcal - fromMacros) > Math.max(40, 0.25 * Math.max(kcal, fromMacros))) return `The calories (${Math.round(kcal)}) don't match the protein, carbs and fat (about ${Math.round(fromMacros)}). Check the label.`;
+  return null;
+}
+
+export function suggestTargets(weightLb: number, aim: Aim, rate = aim === "lose" ? 1 : aim === "gain" ? 0.5 : 0, body: Body = {}) {
+  const m = maintenance(weightLb, body);
+  const maintain = m.kcal;
   const kcal = Math.max(1200, Math.round((maintain + (aim === "lose" ? -500 * rate : aim === "gain" ? 500 * rate : 0)) / 10) * 10);
   const protein = Math.round(weightLb * (aim === "maintain" ? 0.8 : 1));
   const fat = Math.round((kcal * 0.28) / 9);
   const carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  return { maintain, kcal, protein, carbs, fat };
+  return { maintain, kcal, protein, carbs, fat, how: m.how };
 }
 
 export const latestLb = (d: Data) => { const w = weighIns(d); return w.length ? w[w.length - 1].y : null; };
@@ -23,7 +50,7 @@ export const latestLb = (d: Data) => { const w = weighIns(d); return w.length ? 
 export function targets(d: Data): { kcal: number; protein: number; carbs: number; fat: number; set: boolean } {
   const g = d.foodGoal ?? {};
   const lb = latestLb(d);
-  const s = lb ? suggestTargets(lb, g.aim ?? "maintain", g.rate) : null;
+  const s = lb ? suggestTargets(lb, g.aim ?? "maintain", g.rate, { heightIn: g.heightIn, sex: g.sex, age: ageOf(d.profile) }) : null;
   return {
     kcal: g.kcal ?? s?.kcal ?? 2000, protein: g.protein ?? s?.protein ?? 120,
     carbs: g.carbs ?? s?.carbs ?? 230, fat: g.fat ?? s?.fat ?? 65, set: !!g.kcal,
@@ -49,7 +76,7 @@ export const COMMON: SavedFood[] = [
   ["Black beans, cooked", "1/2 cup", 114, 8, 20, 0], ["Lentils, cooked", "1 cup", 230, 18, 40, 1], ["Hummus", "2 tbsp", 70, 2, 4, 5],
   ["Protein bar", "1 bar", 200, 20, 22, 7], ["Granola", "1/2 cup", 210, 5, 32, 7], ["Honey", "1 tbsp", 64, 0, 17, 0],
   ["Coffee, black", "1 cup", 2, 0, 0, 0], ["Orange juice", "1 cup", 112, 2, 26, 0], ["Sports drink", "20 oz", 140, 0, 34, 0],
-].map(([name, serving, kcal, protein, carbs, fat]) => ({ name: name as string, serving: serving as string, kcal: kcal as number, protein: protein as number, carbs: carbs as number, fat: fat as number }));
+].map(([name, serving, kcal, protein, carbs, fat]) => ({ name: name as string, serving: serving as string, kcal: kcal as number, protein: protein as number, carbs: carbs as number, fat: fat as number, src: "USDA" }));
 
 /** Your foods first (recent), then everyday foods, matching every word typed. */
 export function localFoods(d: Data, q: string): SavedFood[] {
@@ -68,6 +95,7 @@ function fromOff(p: OffProduct): SavedFood | null {
     name: p.product_name.trim(), brand: p.brands?.split(",")[0]?.trim() || undefined, code: p.code,
     serving: per === "_serving" ? (p.serving_size || "1 serving") : "100 g",
     kcal: r(n[`energy-kcal${per}`]), protein: r(n[`proteins${per}`]), carbs: r(n[`carbohydrates${per}`]), fat: r(n[`fat${per}`]),
+    src: `Open Food Facts${p.brands?.split(",")[0]?.trim() ? ` · ${p.brands.split(",")[0].trim()}` : ""}`,
   };
 }
 
@@ -91,7 +119,8 @@ export async function scanCode(code: string): Promise<SavedFood | { error: strin
   try {
     const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${clean}.json?fields=code,product_name,brands,serving_size,nutriments`);
     const data = (await res.json()) as { status?: number; product?: OffProduct };
-    const f = data.status && data.product ? fromOff({ ...data.product, code: clean }) : null;
+    const f0 = data.status && data.product ? fromOff({ ...data.product, code: clean }) : null;
+    const f = f0 ? { ...f0, src: "Label scan · Open Food Facts" } : null;
     return f ?? { error: "Not in the food database yet. Type it in, or use Quick add." };
   } catch {
     return { error: "Couldn't reach the food database. Check your connection." };

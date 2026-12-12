@@ -70,7 +70,7 @@ function Body({ d }: { d: Data }) {
   return (
     <>
       <WorkoutsTabs />
-      <span className="small muted">2–4 week plans that level up: beginner → advanced</span>
+      <span className="small muted">Plans that level up week by week. Want one for months or years? Ask Git.</span>
 
       {active && <ActiveCard d={d} run={active} />}
 

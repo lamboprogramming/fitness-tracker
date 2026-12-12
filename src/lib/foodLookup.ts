@@ -105,14 +105,14 @@ export async function resolveItem(item: Parsed, signal?: AbortSignal): Promise<R
   const c = matchCommon(item);
   if (c) {
     const n = servingsFor(item, c.serving);
-    if (n !== null) return { item, food: c, servings: Math.round(n * 100) / 100, source: "USDA" };
+    if (n !== null) return { item, food: { ...c, src: "USDA" }, servings: Math.round(n * 100) / 100, source: "USDA" };
   }
   const u = await fromUsda(item, signal);
-  if (u) return { item, ...u, source: "USDA FoodData Central" };
+  if (u) return { item, ...u, food: { ...u.food, src: "USDA" }, source: "USDA FoodData Central" };
   const p = (await searchPackaged(item.name, signal))[0];
   if (p) {
     const n = servingsFor(item, p.serving) ?? item.qty;
-    return { item, food: p, servings: Math.round(n * 100) / 100, source: `Open Food Facts${p.brand ? ` · ${p.brand}` : ""}` };
+    return { item, food: { ...p, src: `Open Food Facts${p.brand ? ` · ${p.brand}` : ""}` }, servings: Math.round(n * 100) / 100, source: `Open Food Facts${p.brand ? ` · ${p.brand}` : ""}` };
   }
   return { item, food: null, servings: 0, source: null };
 }

@@ -22,6 +22,7 @@ import { LogSheetModal, waterOz, hm } from "./DayLog";
 import { latestWeight, setWeight } from "./ProfileSheet";
 import { AddToDay } from "./AddToDay";
 import { PlayIcon } from "./Icons";
+import { openAssistant } from "./Assistant";
 
 const partsOf = (w: { blocks: Workout["blocks"] }) => [...new Set(w.blocks.map((b) => b.part))];
 export const volumeOf = (w: Workout) => Math.round(w.blocks.reduce((t, b) => t + b.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).reduce((m, s) => m + (Number(s.weight) || 0) * s.target * (e.perSide ? 2 : 1), 0), 0), 0));
@@ -91,6 +92,7 @@ export function TodayHero({ d }: { d: Data }) {
   }
   // Nothing on today: a prescribed pick so a beginner always has an answer (from what was trained last).
   const pick = nextParts(d);
+  const fresh = !ws.some((w) => w.status === "completed") && !d.programs.some((p) => p.status === "active");
   const name = pick.parts.length === 1 && pick.parts[0] === "Full body" ? "Full Body" : dayName(pick.parts as BodyPart[]);
   return (
     <section className="hero-card" aria-label="Today's workout">
@@ -102,7 +104,10 @@ export function TodayHero({ d }: { d: Data }) {
         update((x) => { x.workouts[w.id] = w; });
         router.push(`/workout/${w.id}`);
       }}><PlayIcon size={18} /> Start Workout</button>
-      <Link className="hero-switch" href="/workout">Choose another ›</Link>
+      {/* New here (owner, Dec 12): a quiet way to the trainer, until they've finished a workout or started a plan. */}
+      {fresh
+        ? <div className="between"><Link className="hero-switch" href="/workout">Choose another ›</Link><button className="hero-switch hero-git" onClick={() => openAssistant("I'm new. Where should I start?")}>✦ New here? Ask Git</button></div>
+        : <Link className="hero-switch" href="/workout">Choose another ›</Link>}
     </section>
   );
 }

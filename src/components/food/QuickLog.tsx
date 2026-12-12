@@ -9,6 +9,7 @@ import { getRecognition, type Recognition } from "../MicButton";
 import { XIcon } from "../Icons";
 import { MEAL_OPTIONS, logFood, mealNow } from "./FoodBits";
 import { resolveAll, type Resolved } from "@/lib/foodLookup";
+import { macroCheck } from "@/lib/nutrition";
 import type { MealCategory, SavedFood } from "@/lib/types";
 
 type Row = { key: number; label: string; source: string | null; food: SavedFood | null; servings: number };
@@ -47,6 +48,9 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
   const ready = rows?.filter((r) => r.food) ?? [];
   const total = ready.reduce((s, r) => s + r.food!.kcal * r.servings, 0);
   const save = () => { for (const r of ready) logFood(r.food!, r.servings, cat, [date]); onClose(); };
+  // 4/4/9 check (accuracy, Dec 12): rows whose numbers don't add up must be ticked before logging.
+  const [sure, setSure] = useState<number[]>([]);
+  const flagged = ready.filter((r) => macroCheck(r.food!, r.servings) && !sure.includes(r.key));
 
   return (
     <div className="sheet-back" onClick={onClose}>
@@ -78,10 +82,13 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
                   <label><span>Servings</span><input className="input sm" inputMode="decimal" value={r.servings} onChange={(e) => set(r.key, (x) => ({ ...x, servings: Number(e.target.value) || 0 }))} /></label>
                   {(["kcal", "protein", "carbs", "fat"] as const).map((k) => (
                     <label key={k}><span>{k === "kcal" ? "Cal" : k[0].toUpperCase() + k.slice(1)}</span>
-                      <input className="input sm" inputMode="numeric" value={Math.round(r.food![k] * r.servings)} onChange={(e) => set(r.key, (x) => ({ ...x, food: { ...x.food!, [k]: (Number(e.target.value) || 0) / (x.servings || 1) } }))} />
+                      <input className="input sm" inputMode="numeric" value={Math.round(r.food![k] * r.servings)} onChange={(e) => set(r.key, (x) => ({ ...x, source: "You entered", food: { ...x.food!, src: "You entered", [k]: (Number(e.target.value) || 0) / (x.servings || 1) } }))} />
                     </label>
                   ))}
                 </div>
+                {macroCheck(r.food, r.servings) && (
+                  <label className="macro-warn"><input type="checkbox" checked={sure.includes(r.key)} onChange={(e) => setSure((xs) => (e.target.checked ? [...xs, r.key] : xs.filter((x) => x !== r.key)))} /><span><b>Double-check</b> {macroCheck(r.food, r.servings)} Tick if it&apos;s right.</span></label>
+                )}
               </div>
             ) : (
               <div key={r.key} className="ql-row miss">
@@ -89,14 +96,14 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
                 <span className="small muted">Not found in the food databases, so no numbers were filled in.</span>
                 <div className="row" style={{ gap: 8 }}>
                   <Link className="btn small" href={`/food/add?meal=${cat}&q=${encodeURIComponent(r.label)}`}>Search it</Link>
-                  <button className="btn small" onClick={() => set(r.key, (x) => ({ ...x, food: { name: x.label, serving: "1 serving", kcal: 0, protein: 0, carbs: 0, fat: 0 }, source: "Entered by you", servings: 1 }))}>Enter numbers</button>
+                  <button className="btn small" onClick={() => set(r.key, (x) => ({ ...x, food: { name: x.label, serving: "1 serving", kcal: 0, protein: 0, carbs: 0, fat: 0, src: "You entered" }, source: "You entered", servings: 1 }))}>Enter numbers</button>
                 </div>
               </div>
             ))}
             <div className="seg full" role="group" aria-label="Meal">
               {MEAL_OPTIONS.map(([k, l]) => <button key={k} className={cat === k ? "on" : ""} aria-pressed={cat === k} onClick={() => setCat(k)}>{l}</button>)}
             </div>
-            <button className="btn primary block big" disabled={!ready.length} onClick={save}>Log {ready.length} food{ready.length === 1 ? "" : "s"} · {Math.round(total)} cal</button>
+            <button className="btn primary block big" disabled={!ready.length || flagged.length > 0} onClick={save}>Log {ready.length} food{ready.length === 1 ? "" : "s"} · {Math.round(total)} cal</button>
             <span className="small faint">Numbers from USDA and Open Food Facts. Change any of them before you log.</span>
           </div>
         )}

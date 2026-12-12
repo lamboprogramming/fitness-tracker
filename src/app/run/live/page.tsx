@@ -4,6 +4,7 @@
 // Finish. Outside: the phone's GPS counts the miles (no map, owner Dec 12). Treadmill: set the speed and incline and the miles count from them;
 // you can fix the distance to match the treadmill's screen when you finish. The run is kept on the phone the whole
 // time, so leaving this page (or a refresh) doesn't lose it.
+import { Sparkle, openAssistant } from "@/components/Assistant";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Screen } from "@/components/Chrome";
@@ -107,7 +108,10 @@ function Body({ d }: { d: Data }) {
             ? gps.err ? gps.err : gps.acc !== undefined ? <><i className={`gps-dot ${gps.acc <= 15 ? "good" : gps.acc <= 35 ? "ok" : "bad"}`} />GPS ±{gps.acc} m</> : "Finding GPS…"
             : `Treadmill · ${run?.mph ?? 6} mph · ${run?.incline ?? 1}%`}
         </span>
-        <MusicButton d={d} className="music-btn top run-music" />
+        <span className="row" style={{ gap: 8 }}>
+          <button className="git-circle" aria-label="Ask Git, the GIDDIT Trainer" onClick={() => openAssistant()}><Sparkle size={20} /></button>
+          <MusicButton d={d} className="music-btn top run-music" />
+        </span>
       </div>
 
       <div className="run-clock" aria-live="off">{clock(ms)}</div>

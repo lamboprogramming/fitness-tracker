@@ -4,11 +4,11 @@
 // protein bars against your targets, a diary card per meal with a Log button, and the food detail (serving size,
 // number of servings, which meal, add to several days at once, a macro ring and % of your daily goals).
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addDays, fromKey, shortDate, todayKey, nowHM } from "@/lib/dates";
-import { totals } from "@/lib/food";
+import { autoCount, totals } from "@/lib/food";
 import { blankEntry } from "@/lib/journal";
-import { targets } from "@/lib/nutrition";
+import { macroCheck, targets } from "@/lib/nutrition";
 import { uid, update } from "@/lib/store";
 import type { Data, Meal, MealCategory, SavedFood } from "@/lib/types";
 import { FoodRow } from "../JournalFuel";
@@ -57,6 +57,9 @@ const MEAL_IC: Record<string, string> = { breakfast: "☕", lunch: "🥪", dinne
 export function DiaryCards({ d, date }: { d: Data; date: string }) {
   const meals = (d.journal[date]?.meals ?? []).filter((m) => m.text.trim());
   const [open, setOpen] = useState<string | null>(null);
+  // Foods logged as words (by voice, Git or a meal plan) get their numbers from the food databases.
+  const uncounted = meals.filter((m) => m.kcal === undefined && !m.counted).length;
+  useEffect(() => { if (uncounted) void autoCount(date); }, [uncounted, date]);
   const cats = MEAL_CATS.filter((c) => c.k !== "beverage" || meals.some((m) => m.cat === "beverage"));
   return (
     <section className="stack-sm" aria-label="Diary">
@@ -118,7 +121,7 @@ export function logFood(f: SavedFood, n: number, cat: MealCategory, days: string
   update((x) => {
     for (const date of days) {
       const j = (x.journal[date] ??= blankEntry(date));
-      const m: Meal = { uid: uid(), cat, time: date === today ? nowHM() : "", text: f.brand && !f.name.toLowerCase().includes(f.brand.toLowerCase()) ? `${f.brand} ${f.name}` : f.name, serving: n === 1 ? f.serving : `${+n.toFixed(2)} × ${f.serving}`, kcal: k(f.kcal), protein: k(f.protein), carbs: k(f.carbs), fat: k(f.fat) };
+      const m: Meal = { uid: uid(), cat, time: date === today ? nowHM() : "", text: f.brand && !f.name.toLowerCase().includes(f.brand.toLowerCase()) ? `${f.brand} ${f.name}` : f.name, serving: n === 1 ? f.serving : `${+n.toFixed(2)} × ${f.serving}`, kcal: k(f.kcal), protein: k(f.protein), carbs: k(f.carbs), fat: k(f.fat), src: f.src || "You entered" };
       j.meals.push(m);
       j.updatedAt = Date.now();
     }
@@ -138,6 +141,8 @@ export function FoodDetail({ d, food, date, meal, onAdded, onBack }: { d: Data; 
   const m = { kcal: Math.round(f.kcal * n), carbs: Math.round(f.carbs * n), fat: Math.round(f.fat * n), protein: Math.round(f.protein * n) };
   const p = pct(m);
   const num = (v: string) => Math.max(0, Number(v.replace(/[^\d.]/g, "")) || 0);
+  const warn = macroCheck(f, n);
+  const [sure, setSure] = useState(false);
   return (
     <section className="stack food-detail">
       <div className="card fd-card">
@@ -148,6 +153,7 @@ export function FoodDetail({ d, food, date, meal, onAdded, onBack }: { d: Data; 
           </span>
           <button className="link small" onClick={onBack}>Change</button>
         </div>
+        <span className="src-tag">{f.src || "You entered"}</span>
         <label className="fd-row"><span>Serving size</span><input className="input sm" value={f.serving} onChange={(e) => setF({ ...f, serving: e.target.value })} aria-label="Serving size" /></label>
         <div className="fd-row">
           <span>Number of servings</span>
@@ -192,7 +198,7 @@ export function FoodDetail({ d, food, date, meal, onAdded, onBack }: { d: Data; 
           <div className="food-grid">
             {(["kcal", "protein", "carbs", "fat"] as const).map((k) => (
               <label key={k}><span className="small muted">{k === "kcal" ? "Calories" : `${k[0].toUpperCase()}${k.slice(1)} g`}</span>
-                <input className="input sm" inputMode="numeric" value={f[k]} onChange={(e) => setF({ ...f, [k]: num(e.target.value) })} aria-label={`${k} per serving`} /></label>
+                <input className="input sm" inputMode="numeric" value={f[k]} onChange={(e) => setF({ ...f, [k]: num(e.target.value), src: "You entered" })} aria-label={`${k} per serving`} /></label>
             ))}
           </div>
         )}
@@ -204,7 +210,10 @@ export function FoodDetail({ d, food, date, meal, onAdded, onBack }: { d: Data; 
         </div>
       </div>
 
-      <button className="btn primary block big" disabled={!n} onClick={() => { logFood(f, n, cat, days); onAdded(days.length); }}>
+      {warn && (
+        <label className="macro-warn"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /><span><b>Double-check this</b> {warn} Tick to log it anyway.</span></label>
+      )}
+      <button className="btn primary block big" disabled={!n || (!!warn && !sure)} onClick={() => { logFood(f, n, cat, days); onAdded(days.length); }}>
         Add{days.length > 1 ? ` to ${days.length} days` : ""} · {m.kcal} cal
       </button>
     </section>

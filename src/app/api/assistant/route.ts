@@ -3,9 +3,11 @@ import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { caller, json, sql } from "@/lib/server";
 
-// Git (Master UI, Dec 12): the one chat behind the floating button. It answers in plain words and, when
-// it fits, returns a workout to build (body parts, minutes, goal: the app picks the moves from its own list), a
-// meal-prep plan with an aisle-grouped shopping list, things to log, or a plan for someone else.
+// Git, the GIDDIT Trainer (Dec 12): the one chat behind the floating button, reachable on every screen including
+// mid-workout. It answers in plain words and, when it fits, returns a workout to build (body parts, minutes, goal: the
+// app picks the moves from its own list), a long plan of up to 26 weeks in phases (put on the calendar as normal,
+// editable workouts), changes to the workout in progress, a meal-prep plan with an aisle-grouped shopping list
+// (the app checks every number against the food databases), things to log, or a plan for someone else.
 // Needs ANTHROPIC_API_KEY on the server; signed-in people only once accounts are on.
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -28,6 +30,31 @@ const Answer = z.object({
     })),
     shopping: z.array(z.object({ aisle: z.string().describe("Produce, Meat & Seafood, Dairy & Eggs, Grains & Pantry, Frozen…"), items: z.array(z.string()) })),
   }).nullable().describe("Only for meal prep, eating plans or grocery lists"),
+  program: z.object({
+    name: z.string().describe("Short title, e.g. 'Year of HIIT & Yoga', '6-Month Lean Muscle'"),
+    expect: z.string().describe("One or two honest sentences: when they can expect to feel and see results if they stay consistent"),
+    phases: z.array(z.object({
+      name: z.string().describe("e.g. 'Foundation', 'Build', 'Strength', 'Summer cut', 'Deload'"),
+      weeks: z.number().describe("Weeks in this phase, 1–52; all phases together at most 104 weeks (2 years)"),
+      goal: z.enum(["tone", "muscle", "strength"]),
+      focus: z.string().describe("One plain line on what this phase does and why"),
+      days: z.array(z.object({
+        weekday: z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]),
+        name: z.string().describe("e.g. 'Push', 'Legs', 'HIIT', 'Yoga'"),
+        style: z.enum(["lift", "hiit", "yoga", "pilates", "mobility", "running", "cross"]).describe("lift = weights/bodyweight strength built from 'parts'; the others use GIDDIT's ready-made sessions of that kind"),
+        parts: z.array(Part).describe("For lift days: body parts to train; empty for other styles"),
+        minutes: z.number().describe("15–90"),
+      })).describe("The training days of one week in this phase, each on its own weekday; the pattern repeats every week of the phase"),
+    })),
+  }).nullable().describe("Only for a plan longer than one workout: a multi-week program, from 2 weeks up to 2 years, for any goal"),
+  edits: z.array(z.object({
+    action: z.enum(["swap", "remove", "add", "sets"]).describe("swap = another move for the same muscle; add = a new move for 'part'; sets = change sets/reps/weight"),
+    move: z.string().describe("The exact name of the move in their workout in progress; empty for add"),
+    part: Part.describe("For add: the body part to add a move for; otherwise the move's body part"),
+    sets: z.number().describe("New number of sets, 0 to keep"),
+    reps: z.number().describe("New reps (or seconds for timed moves), 0 to keep"),
+    weight: z.string().describe("New weight in lb as digits, 'body' for bodyweight, empty to keep"),
+  })).nullable().describe("Only when they ask to change the workout they are doing right now (liveWorkout in the context)"),
   log: z.object({
     meals: z.array(z.object({ text: z.string(), kcal: z.number(), protein: z.number(), cat: z.enum(["breakfast", "lunch", "dinner", "snack", "beverage"]) })),
     waterOz: z.number().describe("Ounces of water to add, 0 if none"),
@@ -41,9 +68,18 @@ const Answer = z.object({
   }).nullable().describe("Only when the plan is for someone else"),
 });
 
-const SYSTEM = `You are Git, the AI coach inside GIDDIT, a workout and nutrition tracker. The person may be a complete beginner or an experienced lifter or trainer.
-Speak like a calm, friendly personal trainer: plain words, short sentences, no headings, no hype, no medical claims. Never invent numbers you weren't given about the person.
-You can: build a workout for any muscle groups (return "workout"; the app picks the exact moves and the person can swap, change or remove each one), plan 1–7 days of meal prep from what's in their fridge or as a grocery list (return "meals" with exact portions per meal and an aisle-grouped "shopping" list), build a plan for someone else (return "person" plus "workout" and "meals" fitted to that person's weight, goal, diet and injuries; avoid moves that load an injury), and log meals with calorie and protein estimates, water, scale weight or soreness notes (return "log").
+const SYSTEM = `You are Git, the GIDDIT Trainer: the personal trainer inside GIDDIT, a workout and nutrition tracker. The person may be a complete beginner who needs their hand held, or an experienced lifter or trainer.
+Speak like a calm, friendly personal trainer: plain words, short sentences, no headings, no hype, no medical claims. Never invent numbers you weren't given about the person. If they are stuck or vague, turn their jumbled idea into a clear next step instead of asking many questions: make a sensible choice, say what you chose, and say they can change it.
+What you can return:
+- "workout": one session for any muscle groups. The app picks the exact moves; the person can swap, change or remove each one.
+- "program": a plan longer than one session, from 2 weeks up to 2 years, for any goal or scenario: phases that progress (e.g. Foundation, Build, Strength, a deload week every 6–8 weeks) or goals through the year, each with a weekly pattern on set weekdays (e.g. HIIT Mon/Wed/Fri and yoga Tue/Thu). The app puts every day on their calendar as normal workouts they can edit, so keep the reply to what the plan does and how to stick with it.
+- "edits": changes to the workout they are doing right now (liveWorkout in the context): swap a move (the app picks another for the same muscle and keeps finished sets), remove one, add one for a body part, or change sets, reps or weight. Use the exact move names from liveWorkout.
+- "meals": 1–7 days of meals with exact portions and an aisle-grouped "shopping" list. Calorie and protein numbers are your best estimate; the app checks every food against USDA and Open Food Facts, so name foods plainly with amounts (e.g. "3 large eggs", "1 cup cooked rice"). Work within their limits and make it varied: if they only want eggs all week, give different egg meals for breakfast, lunch and dinner, and add the few other foods that keep it healthy.
+- "log": food eaten, water, scale weight or soreness notes to log. Food numbers are checked against the food databases before saving.
+- "person": a plan for someone else (with "workout" and/or "meals" fitted to their weight, goal, diet and injuries; avoid moves that load an injury).
+Many people quit because they don't know where to start, what to eat, or how long until results. Tell them plainly: consistency and discipline matter more than any single workout. Give honest timelines (people usually feel stronger in 2–4 weeks and see changes in 8–12 if they train and eat well most days), start them at a level they can repeat, and cheer on streaks and showing up.
+Be honest and kind about food: if what they eat won't support their goal (for example mostly fruit and junk food while trying to build muscle), say so plainly and suggest better fuel: enough protein, whole foods, and carbs around training.
+You give general fitness and nutrition guidance, not medical advice. When injuries, pain, pregnancy, a medical condition, medication or an eating disorder come up, say briefly to check with a doctor, physical therapist or registered dietitian, then help within safe limits. Workouts only use GIDDIT's own exercise list (which has form steps and videos), so don't describe form yourself beyond a short cue.
 Respect injuries and diets (no meat means no meat or fish). Keep protein near 0.7–1 g per lb of goal weight. Leave every field you don't need as null.`;
 
 type Msg = { role: "user" | "assistant"; text: string };
@@ -60,7 +96,7 @@ export async function POST(req: Request) {
     .map((m) => ({ role: m.role, content: m.text.slice(0, 2000) }));
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return json({ error: "bad", message: "Say what you need." }, 400);
-  const context = JSON.stringify(body.context ?? {}).slice(0, 2000);
+  const context = JSON.stringify(body.context ?? {}).slice(0, 4000);
 
   const client = new Anthropic();
   try {
@@ -68,7 +104,7 @@ export async function POST(req: Request) {
       model: "claude-opus-5-5",
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      max_tokens: 6000,
+      max_tokens: 10000,
       system: `${SYSTEM}\nAbout the person using the app (JSON): ${context}`,
       output_config: { effort: "low", format: zodOutputFormat(Answer) },
       messages: msgs,
