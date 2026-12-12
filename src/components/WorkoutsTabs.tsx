@@ -1,5 +1,7 @@
 "use client";
 
+import { TourButton } from "./Tour";
+
 // One header for the Workouts tab (owner, Dec 12; idea from a store-style tab row): the app header (avatar, Saved,
 // Gid). The For you · Browse · Programs row was removed in the restructure (owner, Dec 12): one Workouts page. Saved moved up to the bookmark in the app header, so it's handy everywhere.
 import { AppHeader } from "./Brand";
@@ -12,7 +14,7 @@ export function WorkoutsTabs({ d }: { d: Data; onSearch?: () => void; searching?
     <div className="wk-head">
       <AppHeader d={d} />
       <div className="between">
-        <h1 className="title page-title">Workouts</h1>
+        <h1 className="title page-title">Workouts <TourButton page="workouts" /></h1>
       </div>
     </div>
   );

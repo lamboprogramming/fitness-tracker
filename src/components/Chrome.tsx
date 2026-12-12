@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { useAccount } from "@/lib/account";
+import { shareLearning } from "@/lib/learn";
 import { useData } from "@/lib/store";
 import type { Data, Workout } from "@/lib/types";
 import { elapsedSeconds } from "@/lib/workouts";
@@ -93,6 +95,9 @@ export function Screen({
   useEffect(() => {
     if (missing) router.replace("/welcome");
   }, [missing, router]);
+  // Gid learns from everyone, anonymously (Settings → Help Gid learn). Once per app open, after sign-in is known.
+  const signedIn = !!useAccount().user;
+  useEffect(() => { if (d && signedIn) void shareLearning(d, true); }, [signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d || missing) return <div className="screen" aria-busy="true" />;
   return (
     <>

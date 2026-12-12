@@ -1,5 +1,7 @@
 "use client";
 
+import { TourButton } from "@/components/Tour";
+
 // Saved (owner, Dec 10): every workout and exercise you bookmarked, in one place: the bookmark in the app header (Dec 12). Saving never
 // runs out: using a saved workout or adding a saved exercise to your workout keeps it here until you unsave it.
 // Exercises have + like everywhere else (adds to the workout you're building), plus "Add all" to start a new one.
@@ -34,7 +36,7 @@ function Body({ d }: { d: Data }) {
   return (
     <>
       <AppHeader d={d} />
-      <h1 className="title page-title">Saved</h1>
+      <h1 className="title page-title">Saved <TourButton page="saved" /></h1>
       <span className="small muted">Tap the bookmark on any workout or exercise to keep it here. It stays saved after you use it.</span>
 
       <div className="seg search-scope" role="tablist" aria-label="Saved">

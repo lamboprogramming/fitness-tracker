@@ -1,5 +1,7 @@
 "use client";
 
+import { TourButton } from "@/components/Tour";
+
 // Nutrition (owner, Dec 12; was Food): one day at a time, every part its own section that folds to a one-line summary
 // and opens on tap, still editable when closed where it matters (water fills with one tap). Logging is one button:
 // say it or type it and the numbers come from a food database (QuickLog), or scan a barcode.
@@ -44,17 +46,16 @@ function Body({ d }: { d: Data }) {
   return (
     <>
       <AppHeader d={d} />
-      <h1 className="title">Nutrition</h1>
+      <h1 className="title">Nutrition <TourButton page="nutrition" /></h1>
       <DateBar date={date} base="/food" />
 
       {/* One way to log: say it or type it; numbers come from food databases. Scan for packaged food. */}
       <section className="log-hero">
         <button className="lh-say" onClick={() => setLogging("say")}>
           <span className="lh-mic" aria-hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg></span>
-          <span className="grow"><b>Log food</b><span className="small">Say it: &ldquo;2 eggs and a cup of rice&rdquo;</span></span>
+          <span className="grow"><b>Log food</b><span className="small">Say or type it: &ldquo;2 eggs and a cup of rice&rdquo;</span></span>
         </button>
         <div className="lh-row">
-          <button className="lh-btn" onClick={() => setLogging("type")}>Type it</button>
           <Link className="lh-btn" href={`/food/add?scan=1&meal=${mealNow()}${q}`}><BarcodeIcon size={18} /> Scan</Link>
           <Link className="lh-btn" href={`/food/add?meal=${mealNow()}${q}`}><SearchIcon size={18} /> Search</Link>
         </div>

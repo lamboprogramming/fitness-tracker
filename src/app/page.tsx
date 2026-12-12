@@ -1,5 +1,7 @@
 "use client";
 
+import { TourButton } from "@/components/Tour";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -70,6 +72,7 @@ function HomeBody({ d }: { d: Data }) {
 
       <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <h1 className="title" style={{ fontSize: 26 }}>{greeting()}{first ? `, ${first}` : ""}</h1>
+        <TourButton page="home" />
         {streak > 0 && (
           // Streak flame (owner, Dec 10): grows at 7, 14 and 30 days.
           <Link href="/achievements" className={`streak-flame s${streak >= 30 ? 3 : streak >= 14 ? 2 : streak >= 7 ? 1 : 0}`} aria-label={`${streak}-day streak`}><Gym name="flame" size={18} /><b className="num">{streak}</b></Link>

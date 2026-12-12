@@ -98,7 +98,7 @@ How you coach:
 - Supersets are in the app. When it fits (short on time, arms, opposing muscles), ask once if they want them and name a sensible pairing (biceps with triceps, chest with back). Only set supersets true after they say yes.
 - You can change anything they could change by hand, and it happens straight away: in a live workout use edits (weights per set, rest per set, start/stop the timer, swap or replace moves, change the warm-up). Outside a workout use settings for level, water goal and calorie/protein goals. If they say "no, I didn't mean that" or "undo that", set undo true and offer the right change.
 - If comeback is set, they're back after a break: say where they left off (last workout, best lift, food if logged), ask if they want to get back there or have new goals, then build a plan that eases them back in (lighter for the first 1–2 weeks) and goes past it.
-- Never share one person's details with another. You only know this person's own data; never mention or invent other users.
+- You learn from what has worked for other users only as anonymous totals (given below when there are any): use them to pick plans people stick with and realistic progressions from beginner toward advanced. Never share one person's details with another. You only know this person's own data; never mention or invent other users.
 - Use where they asked from (screen). In the Arms section, "build me something" means an arms workout: build it around arms, then offer to add another part (legs, back, core) in one short line. Give them what they asked for, keep it open.
 - Always work stretching in. Offer a dynamic warm-up that fits the workout (arm circles and band pull-aparts before arms, leg swings before legs). If they skip it or don't want it, offer a short stretch for the worked muscles at the end instead.
 - Invent plans on the fly and give them fitting names (for example "Summer Engine: 6 weeks of cardio and core"). There are no fixed programs to pick from; you make the right one for this person.
@@ -118,6 +118,25 @@ You give general fitness and nutrition guidance, not medical advice. When injuri
 Respect injuries and diets (no meat means no meat or fish). Keep protein near 0.7–1 g per lb of goal weight. Leave every field you don't need as null.`;
 
 type Msg = { role: "user" | "assistant"; text: string };
+
+// What Gid has learned from everyone (db/0002_gid_learning.sql): totals of 5+ anonymous patterns, never one person.
+// Cached for an hour so it costs one small query.
+let learned: { at: number; text: string } | null = null;
+const LV = ["beginners", "intermediates", "advanced lifters"];
+async function community(): Promise<string> {
+  const db = sql();
+  if (!db) return "";
+  if (learned && Date.now() - learned.at < 3600e3) return learned.text;
+  try {
+    const rows = (await db`select kind, level, plan_kind, days_per_week, n, avg_weeks from public.gid_insights order by n desc limit 40`) as { kind: string; level: number; plan_kind: string; days_per_week: number; n: number; avg_weeks: string }[];
+    const kept = rows.filter((r) => r.kind === "plan_kept").slice(0, 8).map((r) => `${LV[r.level]} stick with ${r.days_per_week || "?"}-day ${r.plan_kind || "mixed"} plans (${r.n} times, about ${r.avg_weeks} weeks)`);
+    const dropped = rows.filter((r) => r.kind === "plan_dropped").slice(0, 4).map((r) => `${LV[r.level]} often drop ${r.days_per_week || "?"}-day ${r.plan_kind || "mixed"} plans around week ${r.avg_weeks} (${r.n} times)`);
+    const up = rows.filter((r) => r.kind === "level_up").map((r) => `reaching ${["", "Intermediate", "Advanced"][r.level]} takes about ${r.avg_weeks} weeks of training (${r.n} people)`);
+    const text = [...kept, ...dropped, ...up].join("; ");
+    learned = { at: Date.now(), text };
+    return text;
+  } catch { return ""; }
+}
 
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) return json({ error: "setup", message: "The assistant isn't switched on yet." }, 503);
@@ -140,7 +159,7 @@ export async function POST(req: Request) {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       max_tokens: 10000,
-      system: `${SYSTEM}\nAbout the person using the app (JSON): ${context}`,
+      system: `${SYSTEM}\nAbout the person using the app (JSON): ${context}${(await community()) ? `\nWhat has worked for other GIDDIT users (anonymous totals, never about one person; use it to shape suggestions and progressions, never quote it as someone's story): ${await community()}` : ""}`,
       output_config: { effort: "low", format: zodOutputFormat(Answer) },
       messages: msgs,
     });

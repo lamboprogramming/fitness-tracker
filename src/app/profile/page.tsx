@@ -1,5 +1,7 @@
 "use client";
 
+import { startFullTour } from "@/components/Tour";
+
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
 import { useRouter } from "next/navigation";
@@ -184,18 +186,17 @@ function Profile({ d }: { d: Data }) {
         <div className="field">
           <span style={{ fontWeight: 600 }}>My level</span>
           <div className="seg" style={{ alignSelf: "flex-start" }}>
-            {LEVELS.map((l, i) => <button key={l} className={p.level === i ? "on" : ""} onClick={() => setProfile((x) => { x.level = i as 0 | 1 | 2; })}>{l}</button>)}
+            {LEVELS.map((l, i) => <button key={l} className={p.level === i ? "on" : ""} onClick={() => { setProfile((x) => { x.level = i as 0 | 1 | 2; }); update((x) => { x.track = (["new", "some", "exp"] as const)[i]; }); }}>{l}</button>)}
           </div>
-          <span className="small muted">Used for suggestions and starting weights.</span>
+          <span className="small muted">Sets the workouts you see, Gid&apos;s suggestions and starting weights.</span>
         </div>
-        <div className="field">
-          <span style={{ fontWeight: 600 }}>Where I&apos;m starting</span>
-          <div className="seg" style={{ alignSelf: "flex-start" }}>
-            {([["new", "Brand new", 0], ["some", "Some experience", 1], ["exp", "I got this", 2]] as const).map(([t, n, lv]) => (
-              <button key={t} className={(d.track === "athlete" ? "exp" : d.track) === t ? "on" : ""} onClick={() => update((x) => { x.track = t; if (x.profile) x.profile.level = lv; })}>{n}</button>
-            ))}
-          </div>
-          <span className="small muted">Sets your level and the workouts you see first.</span>
+        <div className="between">
+          <span><b>Help Gid learn</b><span className="small muted" style={{ display: "block" }}>Shares anonymous patterns, like &ldquo;a beginner kept a 3-day plan for 6 weeks&rdquo;, so Gid gets better for everyone. Never your name, weight, notes or anything that points to you. Nobody else ever sees your details.</span></span>
+          <button role="switch" aria-checked={d.shareLearning !== false} aria-label="Help Gid learn" className={`switch ${d.shareLearning !== false ? "on" : ""}`} onClick={() => update((x) => { x.shareLearning = x.shareLearning === false; })}><i /></button>
+        </div>
+        <div className="between">
+          <span><b>Take the tour</b><span className="small muted" style={{ display: "block" }}>Gid walks you through every page: what&apos;s there and how to use it.</span></span>
+          <button className="btn small" onClick={() => startFullTour((h) => router.push(h))}>Start</button>
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Units</span>

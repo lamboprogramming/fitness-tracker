@@ -1892,7 +1892,7 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .lh-say b { display: block; font-size: 18px; }
 .lh-say .small { color: #b9c0b7; }
 .lh-mic { width: 52px; height: 52px; border-radius: 50%; background: var(--accent-fill); color: #10140c; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 6px rgba(184,242,39,.18); }
-.lh-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lh-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .lh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; font-size: 15px; text-decoration: none; }
 .fold { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
 .fold-head { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
@@ -2086,3 +2086,10 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .ai-sugs { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 14px; }
 .ai-sug { padding: 11px 14px; border-radius: 18px; border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--card, #fff); font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
 .li-art .cat-word { font-size: 12px; letter-spacing: .02em; }
+
+/* Tours (Dec 12): a small ? by each page title. */
+.tour-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line, rgba(127,127,127,.35)); background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 800; vertical-align: middle; margin-left: 6px; cursor: pointer; line-height: 1; }
+.tour-sheet { gap: 12px; }
+.tour-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.tour-list li b { display: block; font-size: 15px; }
+.tour-list li span { color: var(--muted); font-size: 14px; line-height: 1.35; }

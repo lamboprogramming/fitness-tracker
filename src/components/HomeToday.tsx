@@ -7,22 +7,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buildChatPlan, mealCatOf, planWorkout, saveLog } from "@/lib/assistant";
-import { dayName } from "@/lib/coach";
+import { mealCatOf, saveLog } from "@/lib/assistant";
 import { addDays, duration, shortDate, todayKey, nowHM } from "@/lib/dates";
 import { totals } from "@/lib/food";
 import { shortenWorkout } from "@/lib/improvise";
 import { MOODS, blankEntry } from "@/lib/journal";
 import { materialize, occurrences } from "@/lib/routines";
 import { uid, update } from "@/lib/store";
-import type { BodyPart, Data, Workout } from "@/lib/types";
+import type { Data, Workout } from "@/lib/types";
 import { elapsedSeconds, estimateSeconds, workoutsOn } from "@/lib/workouts";
-import { nextParts } from "./HomeCards";
 import { LogSheetModal, waterOz, hm } from "./DayLog";
 import { latestWeight, setWeight } from "./ProfileSheet";
 import { AddToDay } from "./AddToDay";
 import { PlayIcon } from "./Icons";
-import { openAssistant } from "./Assistant";
 
 const partsOf = (w: { blocks: Workout["blocks"] }) => [...new Set(w.blocks.map((b) => b.part))];
 export const volumeOf = (w: Workout) => Math.round(w.blocks.reduce((t, b) => t + b.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).reduce((m, s) => m + (Number(s.weight) || 0) * s.target * (e.perSide ? 2 : 1), 0), 0), 0));
@@ -90,26 +87,8 @@ export function TodayHero({ d }: { d: Data }) {
       </section>
     );
   }
-  // Nothing on today: a prescribed pick so a beginner always has an answer (from what was trained last).
-  const pick = nextParts(d);
-  const fresh = !ws.some((w) => w.status === "completed") && !d.programs.some((p) => p.status === "active");
-  const name = pick.parts.length === 1 && pick.parts[0] === "Full body" ? "Full Body" : dayName(pick.parts as BodyPart[]);
-  return (
-    <section className="hero-card" aria-label="Today's workout">
-      <div className="between" style={{ alignItems: "flex-start" }}><span className="hero-label">Today&apos;s pick</span>{xBtn}</div>
-      <h2 className="hero-title">{name}</h2>
-      <span className="hero-tags">{pick.parts.join(" · ")} · ~{express ? 25 : 45} min</span>
-      <button className="hero-cta" onClick={() => {
-        const w = planWorkout(d, buildChatPlan(d, { name, parts: pick.parts as BodyPart[], minutes: express ? 25 : 45, goal: "muscle" }, 0), "in_progress");
-        update((x) => { x.workouts[w.id] = w; });
-        router.push(`/workout/${w.id}`);
-      }}><PlayIcon size={18} /> Start Workout</button>
-      {/* New here (owner, Dec 12): a quiet way to the trainer, until they've finished a workout or started a plan. */}
-      {fresh
-        ? <div className="between"><Link className="hero-switch" href="/workout">Choose another ›</Link><button className="hero-switch hero-git" onClick={() => openAssistant("I'm new. Where should I start?")}>✦ New here? Ask Gid</button></div>
-        : <Link className="hero-switch" href="/workout">Choose another ›</Link>}
-    </section>
-  );
+  // Nothing on today: no card (owner, Dec 12: "get rid of today's pick"). Gid's card up top covers what to do.
+  return null;
 }
 
 function Bar({ pct, color, track }: { pct: number; color: string; track?: string }) {

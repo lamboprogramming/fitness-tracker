@@ -247,6 +247,7 @@ export type Data = {
   media?: Record<string, MediaMeta>; // photos, videos and files (Dec 9); the files themselves stay on this device (IndexedDB)
   filters?: Record<string, { sel: Record<string, string[]>; sort: string }>; // each list page's last Filter & sort (owner, Dec 9)
   sharedSeen?: string[]; // shared blocks from friends already put on this calendar (Train together)
+  shareLearning?: boolean; // "Help Gid learn" (anonymous patterns, Dec 12); off only when false
   gid?: { workouts: number; plans: number; changes: number; logs: number; since: number }; // what Gid has done for you (shown on You)
   mealPlan?: MealPlan; // the week's meal plan the assistant made (shown on Home, Dec 12)
   track?: "new" | "some" | "exp" | "athlete"; // Where you're starting (Workouts, Dec 12): brand new / some experience / I got this ("athlete" = old "exp")

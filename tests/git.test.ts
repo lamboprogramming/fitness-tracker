@@ -6,6 +6,7 @@ import { COMMON, macroCheck, maintenance } from "../src/lib/nutrition";
 import { libWorkout } from "../src/lib/library";
 import { longBuild, partnerFor, shortBuild } from "../src/lib/buildOn";
 import { comeback, dayFuel, gidToday } from "../src/lib/gid";
+import { patternsOf } from "../src/lib/learn";
 
 let fails = 0, passes = 0;
 const ok = (cond: boolean, msg: string) => { if (cond) passes++; else { fails++; console.log("FAIL", msg); } };
@@ -118,6 +119,16 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   const anyDone = Object.values(getData().workouts).some((w) => w.status === "completed");
   ok(!anyDone || (!!c && c.days >= 14 && /months|weeks/.test(c.gap)), "Gid notices a long break");
   ok(!anyDone || gidToday(getData(), far, 9).tips.some((t) => t.k === "back"), "offers a comeback plan");
+}
+
+// Anonymous learning (Dec 12): coarse patterns only, each sent once.
+{
+  const d0 = structuredClone(getData());
+  d0.programs = [{ id: "p1", name: "My secret plan", kind: "Strength", days: 3, lv: 0, weeks: 12, body: "", ov: {}, status: "active", startDate: "2031-01-06", createdAt: 0 }];
+  const ps = patternsOf(d0, [], "2031-03-10");
+  ok(ps.some((x) => x.key === "kept:p1:8") && !ps.some((x) => x.key === "kept:p1:12"), "kept-plan patterns at 4 and 8 weeks");
+  ok(ps.every((x) => !JSON.stringify(x.p).includes("secret") && Object.keys(x.p).sort().join() === "daysPerWeek,kind,level,planKind,weeks"), "a pattern carries no name or personal detail");
+  ok(patternsOf(d0, ps.map((x) => x.key), "2031-03-10").length === 0, "each pattern goes only once");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

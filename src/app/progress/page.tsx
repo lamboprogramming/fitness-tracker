@@ -1,5 +1,7 @@
 "use client";
 
+import { TourButton } from "@/components/Tour";
+
 import { openAssistant } from "@/components/Assistant";
 
 import { CalendarView } from "@/components/CalendarView";
@@ -61,7 +63,7 @@ function Body({ d }: { d: Data }) {
     <>
       <AppHeader d={d} />
       <div className="stack-sm" style={{ gap: 2 }}>
-        <h1 className="title">You</h1>
+        <h1 className="title">You <TourButton page="you" /></h1>
         <span className="small muted">{name} · {a.user ? "signed in" : "on this phone"}</span>
       </div>
       <ProgramTimeline d={d} />
