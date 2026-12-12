@@ -163,7 +163,7 @@ function WelcomeSteps({ existing }: { existing: Profile | null }) {
           {existing && <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setStep(1)}>Change my answers</button>}
           {existing && (erasing ? (
             <div className="confirm">
-              <span className="small">Erase everything on this device (workouts, journal, goals, routines)? You can&apos;t undo this.</span>
+              <span className="small">Erase everything on this device (workouts, journal, goals, your own workouts and plans)? You can&apos;t undo this.</span>
               <div className="row">
                 <button className="btn small grow" onClick={() => setErasing(false)}>Keep it</button>
                 <button className="btn small danger grow" onClick={() => { resetAll(); setErasing(false); setStep(1); setFirst(""); }}>Yes, erase</button>

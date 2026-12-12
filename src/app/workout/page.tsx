@@ -107,7 +107,7 @@ function Body({ d }: { d: Data }) {
 
   const empty: Record<Tile, string> = {
     saved: "Nothing saved yet. Tap the bookmark on any workout to keep it here.",
-    scheduled: "Nothing scheduled. Press + New and pick a day, or save a routine to a date.",
+    scheduled: "Nothing scheduled. Press + New and pick a day, or keep one of your workouts and put it on a date.",
     completed: "No finished workouts yet. Start one, check off your sets, and press Finish.",
     mine: "Nothing yet. Build a workout and press Keep as my workout, or keep one you finished.",
   };

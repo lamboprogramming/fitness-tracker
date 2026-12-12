@@ -67,3 +67,13 @@ export const exerciseCount = (part: PartName) => (part === "Full body" ? STARTER
 
 /** Old "Target an area" links (?area=arms) → the body part page. */
 export const AREA_TO_PART: Record<string, BodyPart> = { core: "Core", chest: "Chest", arms: "Arms", back: "Back", legs: "Legs", glutes: "Glutes" };
+
+// The main muscle, only when it adds something (owner, Dec 12: "chest and pecs aren't the same?"). Pectorals on a
+// chest move, delts on a shoulder move, abs on a core move or glutes on a glute move just repeat the body part.
+const SAME: Record<string, string[]> = { Chest: ["pectorals", "chest"], Shoulders: ["delts", "shoulders"], Core: ["abs", "core"], Glutes: ["glutes"], Arms: ["arms"], Legs: ["legs"], Back: ["back"] };
+const MUSCLE_WORD: Record<string, string> = { "cardiovascular system": "cardio", delts: "shoulders", pectorals: "chest", lats: "lats", abs: "abs" };
+export function muscleNote(bodyPart: string, target?: string | null): string {
+  const t = (target ?? "").trim().toLowerCase();
+  if (!t || (SAME[bodyPart] ?? []).includes(t) || t === bodyPart.toLowerCase()) return "";
+  return MUSCLE_WORD[t] ?? t;
+}

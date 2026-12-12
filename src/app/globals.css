@@ -2487,3 +2487,12 @@ html[data-partlook="b"] .part-look:has(.part-fig:is([data-zoom="lower"], [data-z
 .hit-dot { width: 4px; align-self: stretch; min-height: 30px; border-radius: 4px; flex: none; margin-right: 10px; }
 /* Light mode: the same colours, a shade darker so the words stay easy to read */
 :root:not([data-mode="dark"]) .li-txt .li-details span[style*="--c"] { color: color-mix(in srgb, var(--c) 62%, #000); background: color-mix(in srgb, var(--c) 16%, #fff); }
+/* Exercise thumbs: a close-up of the body part, lit in its colour */
+.ex-thumb.tinted { overflow: hidden; position: relative; border: 0; }
+.ex-fig { position: absolute; inset: 0; display: flex; justify-content: center; }
+.ex-fig[data-zone="upper"] { align-items: flex-start; padding-top: 3px; }
+.ex-fig[data-zone="mid"] > span { transform: translateY(-30%); }
+.ex-fig[data-zone="mid"] { align-items: flex-start; }
+.ex-fig[data-zone="lower"] { align-items: flex-end; }
+.ex-fig[data-zone="whole"] { align-items: center; }
+.ex-fig svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 50%, transparent)); }

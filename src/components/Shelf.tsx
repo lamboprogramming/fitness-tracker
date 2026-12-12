@@ -154,12 +154,12 @@ const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders:
 /** One body part card (owner, Dec 10): the standing body with that part lit up. */
 export function PartCard({ part, female, color, to }: { part: string; female: boolean; color: string; to: string }) {
   return (
-    <Link href={`/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look">
+    <Link href={`/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look" aria-label={part}>
       <span className="shelf-art part-art" style={{ "--from": color, "--to": to, "--c": color } as CSSProperties}>
         <span className="part-fig" data-zoom={ZOOM[part] ?? "full"}><BodyFigure part={part} female={female} height={104} color="#FF5A1F" /></span>
         <span className="shelf-word sm part-word">{part}</span>
       </span>
-      <span className="shelf-name">{part}</span>
+      {/* The name is on the card already (owner, Dec 12: no saying the same thing twice). */}
     </Link>
   );
 }

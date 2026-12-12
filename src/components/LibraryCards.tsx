@@ -95,8 +95,8 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
       <Link href={`/workout/browse/${w.key}`} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={wash(c)}><MinArt w={w} /></Link>
       <Link href={`/workout/browse/${w.key}`} className="li-txt">
         <b>{w.name}{saved && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
-        <span className="num">{[showCat ? c.name : null, levelWord(fit), gear, w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
-        <span className="li-details">{detailsOf(w).map((t, i) => <span key={t} style={{ "--c": i === 0 ? partColor(t.split(",")[0]) : t === "Cardio" ? category("cardio")!.color : undefined } as CSSProperties}>{t}</span>)}</span>
+        <span className="num">{[levelWord(fit), gear, w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
+        <span className="li-details">{detailsOf(w).filter((t) => !(t === "Cardio" && w.cat === "cardio")).map((t, i) => <span key={t} style={{ "--c": i === 0 ? partColor(t.split(",")[0]) : t === "Cardio" ? category("cardio")!.color : undefined } as CSSProperties}>{t}</span>)}</span>
         {hit.length > 0 && <span className="li-limit">⚠ {clashLine(hit)}</span>}
       </Link>
       <WorkoutMenu d={d} w={w} />

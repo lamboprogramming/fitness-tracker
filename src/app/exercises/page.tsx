@@ -1,5 +1,6 @@
 "use client";
 
+import { muscleNote } from "@/lib/parts";
 import Link from "next/link";
 import { placeFits } from "@/lib/places";
 import { useSearchParams } from "next/navigation";
@@ -38,7 +39,7 @@ function Body({ d }: { d: Data }) {
     { key: "parts", title: "Body part", options: BODY_PARTS.map((p) => [p, p]) },
     { key: "eq", title: "Equipment", options: EQUIPMENT.map((x) => [x, x]) },
     { key: "place", title: "Equipment", note: "Only moves you can do with what you have.", options: placesOf(d).map((p) => [p.id, "Only what I have"]) },
-    { key: "more", title: "More", options: [["favs", "Saved"], ["mine", "Made by me"]] },
+    { key: "more", title: "More", options: [["favs", "Saved"], ["mine", "Moves I added"]] },
   ];
   const filter = (pk: Pick) => {
     const sl = pk.sel, places = placesOf(d).filter((pl) => (sl.place ?? []).includes(pl.id));
@@ -49,7 +50,7 @@ function Body({ d }: { d: Data }) {
       (!places.length || places.some((pl) => placeFits(pl, e))) &&
       (!sl.more?.includes("favs") || d.favourites.includes(e.id)) &&
       (!sl.more?.includes("mine") || !!e.mine) &&
-      (!text || keywordMatch(e, text) || [e.name, e.body_part, e.equipment, e.target].some((f) => f.toLowerCase().includes(text))),
+      (!text || keywordMatch(e, text) || [e.name, e.body_part, e.equipment, e.target].some((f) => (f ?? "").toLowerCase().includes(text))),
     );
     if (pk.sort === "A to Z") out.sort((a, b) => a.name.localeCompare(b.name));
     if (pk.sort === "Most used by me") out.sort((a, b) => used(b.id) - used(a.id));
@@ -101,7 +102,7 @@ function Body({ d }: { d: Data }) {
                 <div style={{ fontWeight: 600 }}>
                   {e.name} {e.mine && <span className="tag green" style={{ marginLeft: 4 }}>MINE</span>}
                 </div>
-                <div className="small muted">{[e.body_part, e.equipment, e.target].filter(Boolean).join(" · ")}</div>
+                <div className="small muted">{[muscleNote(e.body_part, e.target) ? `${e.body_part} (${muscleNote(e.body_part, e.target)})` : e.body_part, e.equipment === "Bodyweight" ? "No equipment" : e.equipment].join(" · ")}</div>
               </Link>
               <button className="icon-btn sm plain" style={{ color: fav ? "var(--accent)" : "var(--text-faint)" }} aria-pressed={fav} aria-label={`${fav ? "Unsave" : "Save"} ${e.name}`} onClick={() => toggleFav(e.id)}>
                 <BookmarkIcon size={20} on={fav} />

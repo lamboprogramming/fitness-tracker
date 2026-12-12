@@ -268,7 +268,7 @@ function Builder({ d }: { d: Data }) {
         <span className="plan-n">2</span>
         <b>Pick your moves</b>
         <button className="btn primary" onClick={() => setPicking(true)}>+ {nEx ? "Add more moves" : focus ? `Pick ${focus.toLowerCase()} moves` : "Pick moves"}</button>
-        <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from a past workout or routine</button>
+        <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from a past workout or one of yours</button>
       </section>
 
       {nEx > 0 && (
@@ -478,7 +478,7 @@ function StartFrom({ d, onPick, onClose }: { d: Data; onPick: (blocks: Block[], 
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Start from" onClick={(e) => e.stopPropagation()}>
         <div className="between"><h2 className="h2">Start from…</h2><button className="icon-btn sm" aria-label="Close" onClick={onClose}>✕</button></div>
-        {routines.length > 0 && <span className="label">My routines</span>}
+        {routines.length > 0 && <span className="label">My workouts</span>}
         {routines.map((r) => (
           <button key={r.id} className="pick-row" onClick={() => onPick(copyBlocks(r.blocks).map((b) => ({ ...b, from: undefined })), r.name, [])}>
             <b>{r.name}</b><span className="muted small">{r.blocks.reduce((t, b) => t + b.exercises.length, 0)} moves</span>
@@ -490,7 +490,7 @@ function StartFrom({ d, onPick, onClose }: { d: Data; onPick: (blocks: Block[], 
             <b>{w.name || "Workout"}</b><span className="muted small">{shortDate(w.date)} · {countExercises(w)} moves</span>
           </button>
         ))}
-        {!routines.length && !recent.length && <span className="small muted">Nothing yet. Finish a workout or save a routine and it shows up here.</span>}
+        {!routines.length && !recent.length && <span className="small muted">Nothing yet. Finish a workout or keep one as yours and it shows up here.</span>}
         <Link className="link small" href="/workout/browse">Or a ready-made workout: ⋯ → Add its moves ›</Link>
       </div>
     </div>

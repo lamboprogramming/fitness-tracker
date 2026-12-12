@@ -7,7 +7,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { allExercises } from "@/lib/workouts";
-import { MUSCLE_GROUPS, exerciseCount, partInfo, partsIn, workoutsFor, type PartInfo } from "@/lib/parts";
+import { MUSCLE_GROUPS, exerciseCount, partInfo, partsIn, workoutsFor, type PartInfo , muscleNote } from "@/lib/parts";
 import { ExerciseMenu } from "./RowMenus";
 import { BodyFigure } from "./BodyFigure";
 
@@ -91,7 +91,7 @@ export function MoveRow({ d, e }: { d: Data; e: Exercise }) {
       </Link>
       <Link href={`/exercises/${e.id}`} className="li-txt">
         <b>{e.name}</b>
-        <span className="num">{e.body_part}{e.target && e.target.toLowerCase() !== e.body_part.toLowerCase() ? ` (${e.target})` : ""} · {e.equipment === "Bodyweight" ? "No equipment" : e.equipment} · {planText(e)}{last ? ` · Last: ${last}` : ""}</span>
+        <span className="num">{e.body_part}{muscleNote(e.body_part, e.target) ? ` (${muscleNote(e.body_part, e.target)})` : ""} · {e.equipment === "Bodyweight" ? "No equipment" : e.equipment} · {planText(e)}{last ? ` · Last: ${last}` : ""}</span>
       </Link>
       <button className={`li-add ${on ? "on" : ""}`} onClick={() => toggleQueue(e.id)} aria-pressed={on} aria-label={on ? `Take ${e.name} out of the queue` : `Add ${e.name} to the queue`}>
         {on ? <CheckIcon size={18} /> : <PlusIcon size={20} />}
