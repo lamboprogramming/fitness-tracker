@@ -48,6 +48,7 @@ export const PLACES: Record<string, { name: string; href: string; words: RegExp 
   saved: { name: "Saved", href: "/saved", words: /\bsaved|bookmark/ },
   train: { name: "Train", href: "/train", words: /\btrain\b/ },
   run: { name: "Runs", href: "/run", words: /\bruns?\b|running|treadmill/ },
+  eat: { name: "What to eat & why", href: "/food/find", words: /what (should|to|do|can) i eat|what to eat|eat (before|after)|foods? for|pre.?workout (food|meal|snack)|post.?workout (food|meal)/ },
   nutrition: { name: "Nutrition", href: "/food", words: /\bnutrition|\bfood\b|calories|macros/ },
   mealplan: { name: "Meal plan", href: "/food/plan", words: /meal ?plan|meal prep/ },
   foodgoals: { name: "Food goals", href: "/food/goals", words: /food goal|calorie goal|macro goal/ },
@@ -70,7 +71,7 @@ export function placeFor(text: string): PlaceKey | null {
   const t = text.toLowerCase();
   if (!/\b(take me|go to|open|where('?s| is| are| do i| can i)|show me|find|navigate|how do i get)\b/.test(t)) return null;
   const hit = (Object.keys(PLACES) as PlaceKey[]).filter((k) => PLACES[k].words.test(t));
-  const order: PlaceKey[] = ["mealplan", "foodgoals", "weight", "calendar", "browse", "programs", "build", "saved", "journal", "settings", "account", "equipment", "friends", "learn", "badges", "report", "goals", "run", "nutrition", "you", "workouts", "train", "home"];
+  const order: PlaceKey[] = ["eat", "mealplan", "foodgoals", "weight", "calendar", "browse", "programs", "build", "saved", "journal", "settings", "account", "equipment", "friends", "learn", "badges", "report", "goals", "run", "nutrition", "you", "workouts", "train", "home"];
   return order.find((k) => hit.includes(k)) ?? null;
 }
 
@@ -260,6 +261,9 @@ export function localAnswer(text: string): AiAnswer {
     const level = /beginner|brand new|never (lifted|trained|worked out)|first time|just starting/.test(t) ? "beginner" : /intermediate|some experience/.test(t) ? "intermediate" : /advanced|experienced|athlete/.test(t) ? "advanced" : "";
     return { ...none, reply: `Here's a ${level ? `${level} ` : ""}${uniq.join(" & ").toLowerCase()} workout. Tap a move to swap or remove it.`, workout: { name: dayName(uniq), parts: uniq, minutes: mins ? Number(mins[1]) : 45, goal, level } };
   }
+  // What to eat & why (owner, Dec 12): food questions land on the Nutrition hub, built from GIDDIT's Learn articles.
+  if (/\b(eat|eating|food|foods|meal|meals|snack|protein|carbs?|diet)\b/.test(t) && !/\blog|\bate\b|\bhad\b/.test(t))
+    return { ...none, reply: "Here are foods that help, and why. Tap one to see its real numbers.", find: t };
   const topic = /stretch|mobility|yoga|pilates|hiit|cardio|boxing|warm[- ]?up|recovery|injur|plan|program|running|run\b/.exec(t);
   if (topic) return { ...none, reply: "Here are a few that fit. Tap one to open it.", find: topic[0] };
   return { ...none, reply: "I can build workouts and log water or weight on this phone. Meal prep and plans for other people need Giddit online, which needs you signed in." };

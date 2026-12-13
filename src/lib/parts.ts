@@ -28,8 +28,6 @@ export const GROUP_INFO: PartInfo[] = [
   { part: "Upper body", color: "#FF7A59", to: "#4a1606", fig: "", line: "Everything above the waist." },
   { part: "Lower body", color: "#2EC4B6", to: "#06302c", fig: "", line: "Legs and glutes." },
 ];
-/** The "By muscle group & body part" row: big groups first, then the parts people pick most. The rest are in View all. */
-export const BODY_ROW: PartName[] = ["Upper body", "Lower body", "Full body", "Arms", "Legs", "Shoulders"];
 const HIIT_COLOR = "#F2F4F0";
 const RUN_COLOR = "#2BD9FF";
 

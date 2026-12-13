@@ -5,6 +5,7 @@
 // then Add its moves to my queue / Plan it for a day, then See the plan / More like this.
 import { muscleNote } from "@/lib/parts";
 import { useRouter } from "next/navigation";
+import { keepReadyMade } from "@/lib/mine";
 import { ActionMenu, MI } from "./ActionMenu";
 import { shareLink } from "@/lib/share";
 import { getData, update } from "@/lib/store";
@@ -67,6 +68,11 @@ export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
             return ids.length ? `${ids.length} move${ids.length === 1 ? "" : "s"} added to your workout ✓` : "No moves to add from this one";
           } },
           { icon: MI.calendar, label: "Plan it for a day", href: `/workout/browse/${w.key}?plan=1` },
+        ],
+        // The build chain (owner, Dec 12): any ready-made workout can become yours and go into a plan.
+        [
+          { icon: MI.bookmark(false), label: "Keep as my workout", sub: "Change it any time", onClick: () => (keepReadyMade(w.key) ? "In My workouts ✓" : "Couldn't keep that one") },
+          { icon: MI.list, label: "Put it in a plan", sub: "Your own week, 2 weeks to a year", onClick: () => { keepReadyMade(w.key); router.push("/programs/mine"); } },
         ],
         [
           { icon: MI.list, label: "See the plan", sub: w.format, href: `/workout/browse/${w.key}` },

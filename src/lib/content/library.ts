@@ -63,7 +63,7 @@ export const CATEGORIES: Category[] = [
   { key: "yoga", name: "Yoga", full: "Yoga & Mind-Body", line: "Flows for balance, breath and calm.", fig: "2368", color: "#2CC9B0", from: "#22b39c", to: "#03362f" },
   { key: "pilates", name: "Pilates & Core", full: "Pilates & Core", line: "Core control, posture and steady moves on the mat.", fig: "3544", color: "#F472B6", from: "#e062a4", to: "#481036" },
   { key: "mobility", name: "Mobility", full: "Mobility & Recovery", line: "Warm-ups, stretching, foam rolling and rest days.", fig: "3013", color: "#F5B83D", from: "#e3a52e", to: "#4a3002" },
-  { key: "lowimpact", name: "Low-Impact", full: "Low-Impact & Joint-Friendly", line: "No jumping. Kind to knees, backs and every age.", fig: "3013", color: "#D9BC8C", from: "#c4a677", to: "#3a2c18" },
+  { key: "lowimpact", name: "Low-Impact", full: "Low-Impact & Joint-Friendly", line: "No jumping. Kind to joints, with rehab comeback plans.", fig: "3013", color: "#D9BC8C", from: "#c4a677", to: "#3a2c18" },
   { key: "adaptive", name: "Adaptive", full: "Adaptive & Seated", line: "Seated, wheelchair and one-side training.", fig: "1760", color: "#7B93FF", from: "#6a80f0", to: "#141f5c" },
 ];
 

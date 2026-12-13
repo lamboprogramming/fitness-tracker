@@ -20,6 +20,13 @@ import { TOUR_SLIDES } from "../src/lib/content/tour";
 import { copyPlan, copyWorkout, deletePlan, editPlan, keepReadyMade, keepWorkout, myRoutines, newPlan, saveWorkoutChanges, savePlanFrom, startPlan, stopPlan } from "../src/lib/mine";
 import { myPlanPayload } from "../src/lib/share";
 import { occurrences } from "../src/lib/routines";
+import { movesIn, otherMovesIn, WHO } from "../src/lib/book";
+import { EAT_BOOKS, foodsIn, lesson, withoutAvoided } from "../src/lib/content/eat";
+import { READ } from "../src/lib/content/about";
+import { LESSONS } from "../src/lib/content/learn";
+import { findHits } from "../src/lib/search";
+import { localAnswer } from "../src/lib/assistant";
+import { inCategory } from "../src/lib/library";
 import { usualFoods, eatPicks, forWorkout, hidden, dismiss, nextUp } from "../src/lib/suggest";
 
 let fails = 0, passes = 0;
@@ -259,6 +266,29 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   ok(occurrences(getData(), "2030-01-07", "2030-03-31").length === 0, "stopping a plan takes its days off");
   deletePlan(plan); deletePlan(variant); deletePlan(got);
   ok(!(getData().myPlans ?? []).length && !!getData().routines[push], "deleting a plan keeps your workouts");
+}
+
+// The hub (owner, Dec 12): every style and Women's focus opens a book with workouts and real moves; food books come
+// from the Learn articles with no numbers; Giddit lands food questions on them.
+{
+  for (const c of CATEGORIES) ok(movesIn(inCategory(c.key), null).length + otherMovesIn(inCategory(c.key)).length >= 10, `${c.name} book has moves`);
+  ok(CATEGORIES.every((c) => otherMovesIn(inCategory(c.key)).every((m) => !m.name.startsWith("@"))), "shared moves show by name");
+  ok(WHO.women.list().length >= 4 && movesIn(WHO.women.list(), null).length >= 5, "Women's focus has workouts and moves");
+  for (const b of EAT_BOOKS) {
+    ok(!!lesson(b.lesson), `${b.title}: its Learn article exists`);
+    ok(foodsIn(b).length >= 4 && foodsIn(b).every((f) => f.name && f.why && !/\d+\s*(g|cal|kcal)\b/i.test(f.why)), `${b.title}: foods with a why, no numbers`);
+    for (const m of b.more ?? []) ok(!!lesson(m), `${b.title}: read-more ${m} exists`);
+  }
+  ok(withoutAvoided(foodsIn(EAT_BOOKS[1]), ["eggs"]).every((f) => !/egg/i.test(f.name)), "foods I avoid stay out");
+  for (const [k, ids] of Object.entries(READ)) for (const id of ids) ok(LESSONS.some((l) => l.id === id), `Why it matters for ${k}: article ${id} exists`);
+  for (const k of [...CATEGORIES.map((c) => c.key), "women"]) ok(!!WHY[k] && !!READ[k], `${k} has a why and articles`);
+  const d0 = sampleData("Alex");
+  ok(findHits(d0, "what should I eat before a workout")[0]?.href === "/food/find?b=before", "food question lands on Before a workout");
+  ok(findHits(d0, "protein food")[0]?.href === "/food/find?b=protein", "protein lands on Build muscle");
+  ok(placeFor("take me to what to eat") === "eat", "Giddit can open What to eat & why");
+  const la = localAnswer("what should I eat after training");
+  ok(!!la.find && findHits(d0, la.find)[0]?.href === "/food/find?b=after", "offline Giddit answers food questions with the right page");
+  ok(findHits(d0, "arms workout")[0]?.group === "Workouts", "workout questions still land on workouts");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

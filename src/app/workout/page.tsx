@@ -13,7 +13,7 @@ import { CalendarIcon, SearchIcon } from "@/components/Icons";
 import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
-import { PartShelfRow, PlanShelf, ShelfFor } from "@/components/Shelf";
+import { BodyPartRow, MuscleGroupRow, PlanShelf, ShelfFor, StyleRow } from "@/components/Shelf";
 import { GidAskRow } from "@/components/GidCoach";
 import { PlanRow, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
@@ -162,7 +162,11 @@ function Body({ d }: { d: Data }) {
           <ShelfFor k="level" d={d} fit={fit} limit={4} title="Workouts for you" line={LEVEL_LINE[trackLevel(d.track)]} />
         </>}
         <PlanShelf level={trackLevel(d.track)} />
-        <PartShelfRow d={d} />
+        {/* The hub (owner, Dec 12): body part, then muscle group, then style. Each opens its book: ready-made
+            workouts plus every move. Moves build workouts, workouts build plans. */}
+        <BodyPartRow d={d} />
+        <MuscleGroupRow d={d} />
+        <StyleRow />
         {giddOn(d) && <GidAskRow title="Want something else?" line="Tell Giddit. He'll build a workout or a plan around you." />}
         <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
       </>}

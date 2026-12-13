@@ -92,5 +92,15 @@ export const WHY: Record<string, string> = {
   pilates: "Pilates builds a strong, steady core and good posture. It's gentle on joints and helps your back and hips feel better day to day.",
   mobility: "Mobility keeps your joints moving the way they should. A few minutes a day can ease stiffness, help you recover and lower your chances of getting hurt.",
   lowimpact: "Low-impact workouts let you get stronger and fitter while being kind to your joints. They're a great way to start, come back after a break, or keep going for life.",
+  women: "Strong glutes and legs protect your back and knees, and lifting builds strong bones, which matters more as we age. Lifting won't make you bulky; it builds strength and shape.",
   adaptive: "Movement is for every body. Seated and adaptive workouts build strength, lift your mood and keep you independent, whatever your starting point.",
+};
+
+/** Learn articles behind each "Why it matters" (owner, Dec 12: find out why these things are important). */
+export const READ: Record<string, string[]> = {
+  Chest: ["groups", "why"], Back: ["groups", "lift"], Shoulders: ["groups", "warm"], Arms: ["groups", "split"], Legs: ["groups", "lift"],
+  Glutes: ["tone", "bulky"], Core: ["spot", "groups"], "Full body": ["often", "split"], "Upper body": ["split", "groups"], "Lower body": ["split", "lift"],
+  strength: ["build", "strong"], hiit: ["hiit", "warm"], cardio: ["often", "water"], cross: ["often", "overload"], athletic: ["warm", "sleep"],
+  yoga: ["restday", "sore"], pilates: ["form", "spot"], mobility: ["warm", "sore"], lowimpact: ["rehab-phases", "rehab-pain"], adaptive: ["slow", "often"],
+  women: ["bulky", "tone"],
 };
