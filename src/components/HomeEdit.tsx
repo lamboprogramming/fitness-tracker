@@ -10,7 +10,6 @@ import { clock } from "@/lib/dates";
 import { runsOf, weekMiles } from "@/lib/run";
 import type { Data } from "@/lib/types";
 import { XIcon } from "./Icons";
-import { QuickPicker } from "./HomeToday";
 import { useState } from "react";
 import { openAssistant } from "./Assistant";
 import { records } from "@/lib/progress";
@@ -42,10 +41,7 @@ export function HomeEditSheet({ d, onClose }: { d: Data; onClose: () => void }) 
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Edit Home" onClick={(e) => e.stopPropagation()}>
         <div className="between"><h2 className="h2" style={{ margin: 0 }}>Edit Home</h2><button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button></div>
-        <span className="small muted">Your week is always on top. Pick your quick icons and the cards under them.</span>
-        <span className="sec-label">Quick icons · pick 3 to 6</span>
-        <QuickPicker d={d} />
-        <span className="sec-label">Cards</span>
+        <span className="small muted">Your week is always on top. Pick the cards under it. Hold Shortcuts on Home to change them.</span>
         {HOME_CARDS.filter((c) => !OFF[c.k]?.(d)).map(row)}
         <button className="btn primary block" onClick={onClose}>Done</button>
       </div>

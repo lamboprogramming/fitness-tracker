@@ -3034,3 +3034,38 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .quick-log .seg button { height: 40px; }
 .quick-log .seg.full { grid-template-columns: repeat(4, 1fr); }
 .quick-log .seg.full button { padding: 0 6px; }
+
+/* Dec 15 (owner): the open/close button sits in the card's top-right corner on every fold card, level with the
+   first line, never floating halfway down a two-line header. */
+button[aria-expanded] > .oc { align-self: flex-start; }
+.done-list .dl-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tags oc" "count count"; align-items: start; row-gap: 10px; }
+.done-list .dl-head > .oc { grid-area: oc; }
+.done-list .dl-tags { grid-area: tags; flex: none; min-height: 30px; align-items: center; }
+.done-list .dl-count { grid-area: count; }
+.done-list .dl-head:not(:has(.dl-tag)) { grid-template-areas: "count oc"; }
+
+/* "How did that feel?" (owner, Dec 15): one tap, wraps to as many lines as it needs. */
+.felt-card { gap: 12px; }
+.felt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.felt-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.felt-chip span { font-size: 18px; }
+.felt-chip.on { border-color: var(--accent-fill); background: color-mix(in srgb, var(--accent-fill) 25%, var(--surface)); }
+
+/* Shortcuts card (owner, Dec 15): 3 at most, hold to edit like Control Center. */
+.card.quick { gap: 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.quick-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.quick-top b { font-size: 16px; }
+.quick-top .link.small { font-size: 13px; color: var(--text-muted); background: none; border: 0; padding: 0; }
+.quick.editing { border-color: var(--accent-fill); }
+.quick .quick-grid.more { padding-top: 2px; }
+.qi-circle.empty { background: none; border: 1.5px dashed var(--border); box-shadow: none; }
+.qi-minus, .qi-plus { position: absolute; top: -4px; left: calc(50% - 38px); z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 800; line-height: 1; border: 0; padding: 0; }
+.qi-minus { background: var(--text); color: var(--bg, #fff); cursor: pointer; }
+.qi-plus { background: var(--accent-fill); color: var(--on-accent); }
+.quick-ic.pick { opacity: 1; padding: 4px 0 0; }
+.quick-ic.pick:disabled { opacity: .35; }
+.quick-ic.jiggle { padding-top: 4px; }
+.quick-ic.jiggle .qi-circle { animation: qi-jiggle .28s ease-in-out infinite alternate; }
+.quick-ic.jiggle:nth-child(2n) .qi-circle { animation-delay: -.14s; }
+@keyframes qi-jiggle { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@media (prefers-reduced-motion: reduce) { .quick-ic.jiggle .qi-circle { animation: none; } }
