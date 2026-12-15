@@ -39,7 +39,7 @@ export function ExerciseMenu({ d, e }: { d: Data; e: Exercise }) {
         // Small menu (owner, Dec 15): 3 actions on top, at most 3 rows. Building happens from the bag after Add.
         [
           ...(mate ? [{ icon: MI.superset, label: "Superset it", sub: `With ${mate.name}`, onClick: () => { if (!inQueue(getData(), e.id)) toggleQueue(e.id); pairMoves(e.id, mate.id); return "Both added as a superset ✓"; } }] : []),
-          { icon: MI.info, label: "How-to steps", sub: "Steps and a video", href: `/exercises/${e.id}` },
+          { icon: MI.info, label: "How-to steps", href: `/exercises/${e.id}` },
           { icon: MI.history, label: "Your history", sub: last ? `Last: ${last}` : "Not done yet", href: `/exercises/${e.id}` },
         ],
       ]}
@@ -64,7 +64,7 @@ export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
         ]}
         groups={[[
           { icon: MI.play, label: "Start now", onClick: () => { const nw = toWorkout(w, defaultFit(getData()), todayKey(), "in_progress"); update((x) => { x.workouts[nw.id] = nw; }); router.push(`/workout/${nw.id}`); } },
-          { icon: MI.edit, label: "Edit", sub: "Make it yours, then change anything", onClick: () => { const id = keepReadyMade(w.key); if (id) router.push(`/workout/new?routine=${id}&edit=1`); } },
+          { icon: MI.edit, label: "Edit", onClick: () => { const id = keepReadyMade(w.key); if (id) router.push(`/workout/new?routine=${id}&edit=1`); } },
           { icon: MI.share, label: "Share", onClick: () => shareLink(w.name, `${window.location.origin}/workout/browse/${w.key}`) },
         ]]}
       />
@@ -101,12 +101,12 @@ export function SectionMenu({ label, rounds, viaCopy, onAddMove, onWatch, onSwap
   return (
     <ActionMenu label={label} top={top}
       groups={viaCopy ? [g([
-        onAddToMine && { icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add this part to my workout", sub: inMine ? "Tap to take it out" : "Mix it with your own moves", onClick: onAddToMine },
-        onEdit && { icon: MI.edit, label: "Change it in my own copy", sub: "Moves, rounds, supersets", onClick: onEdit },
+        onAddToMine && { icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add this part to my workout", onClick: onAddToMine },
+        onEdit && { icon: MI.edit, label: "Change it in my own copy", onClick: onEdit },
       ])] : [g([
         // Small menu (owner, Dec 15): at most 3 rows. Sets and reps change by tapping a move.
-        onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, sub: `Tap for ${next}`, onClick: () => { onRounds(next); return `Now ${next === 1 ? "once through" : `${next} times`} ✓`; } },
-        onSuperset && { icon: MI.superset, label: "Superset", sub: "Pair two moves back to back", onClick: onSuperset },
+        onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, onClick: () => { onRounds(next); return `Now ${next === 1 ? "once through" : `${next} times`} ✓`; } },
+        onSuperset && { icon: MI.superset, label: "Superset", onClick: onSuperset },
         onRemove && { icon: MI.remove, label: "Remove part", onClick: onRemove },
       ])]} />
   );
@@ -132,7 +132,7 @@ export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove, edit, onAddT
       ]}
       groups={[[
         // Borrow it (owner, Dec 15): any move can go into the workout you're building, grouped by body part there.
-        ...(onAddToMine ? [{ icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add to my workout", sub: inMine ? "Tap to take it out" : "Mix it with your own moves", onClick: onAddToMine }] : []),
+        ...(onAddToMine ? [{ icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add to my workout", onClick: onAddToMine }] : []),
         ...(onEdit ? [{ icon: MI.edit, label: edit ?? "Edit sets & weight", onClick: onEdit }] : []),
         ...(onRemove ? [{ icon: MI.remove, label: "Remove move", onClick: onRemove }] : []),
       ]]} />

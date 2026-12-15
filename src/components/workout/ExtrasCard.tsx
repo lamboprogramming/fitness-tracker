@@ -95,7 +95,7 @@ export function ExtrasCard({
         <div className="sec-head">
           <button className="row sec-toggle" style={{ gap: 12, alignItems: "center" }} onClick={onToggle} aria-expanded={open}>
             <span className="sec-n">{n}</span>
-            <span className="sec-titles"><h3>{title}</h3><small className="num">{allSkipped && !done ? "Skipped" : `${done} of ${mine.length} done${skippedN ? ` · ${skippedN} skipped` : ""}`}{open ? "" : " · tap to open"}</small></span>
+            <span className="sec-titles"><h3>{title}</h3><small className="num">{allSkipped && !done ? "Skipped" : `${done} of ${mine.length} done${skippedN ? ` · ${skippedN} skipped` : ""}`}</small></span>
             <FoldChevron open={open} />
           </button>
           {canEdit && mine.length > 0 && (onSwapAll || onRemoveAll) ? (
@@ -146,7 +146,7 @@ export function ExtrasCard({
             })}
             {canSkip && done < mine.length && (allSkipped
               ? <button className="sec-skip" onClick={() => skipAll(false)}>Skipped · Undo</button>
-              : <button className="sec-skip" onClick={() => skipAll(true)}>Skip {where === "warmup" ? "the warm-up" : "these"} <span className="muted">· kept in your history</span></button>)}
+              : <button className="sec-skip" onClick={() => skipAll(true)}>Skip</button>)}
             {canEdit && (adding ? (
               <div className="sec-foot stack-sm">
                 <div className="chips">

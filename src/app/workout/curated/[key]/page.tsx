@@ -43,7 +43,7 @@ function Body({ d }: { d: Data }) {
       </div>
       <section className="stack-sm">
         <h2 className="shelf-title">{s.name}</h2>
-        <span className="small muted">{s.line} 3 workouts, one day each. Open one to start it or extend it.</span>
+        <span className="small muted">{s.line}</span>
         <div className="stack-sm">{subWorkouts(s).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={false} />)}</div>
       </section>
       <TrainAtSwitch d={d} compact />

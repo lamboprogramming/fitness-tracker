@@ -314,7 +314,7 @@ function WorkoutView({ d }: { d: Data }) {
 
   const banner = {
     planned: { title: w.date === todayKey() ? "Planned for today" : `Planned for ${shortDate(w.date)}`, line: `${total} sets · about ${duration(est)} with rests`, clock: "0:00" },
-    in_progress: { title: "In progress", line: doneSets + skippedSets >= total && total > 0 ? `All ${total} sets ${skippedSets ? `done or skipped (${skippedSets} skipped)` : "done"} · tap End workout` : `${doneSets} of ${total} sets${skippedSets ? ` · ${skippedSets} skipped` : ""} · about ${duration(Math.round((est * (total - doneSets - skippedSets)) / Math.max(1, total)))} left`, clock: clock(elapsed) },
+    in_progress: { title: "In progress", line: doneSets + skippedSets >= total && total > 0 ? `All ${total} sets ${skippedSets ? `done or skipped (${skippedSets} skipped)` : "done"}` : `${doneSets} of ${total} sets${skippedSets ? ` · ${skippedSets} skipped` : ""} · about ${duration(Math.round((est * (total - doneSets - skippedSets)) / Math.max(1, total)))} left`, clock: clock(elapsed) },
     paused: { title: "Paused", line: "The clock is stopped", clock: clock(elapsed) },
     completed: { title: "Completed · saved", line: `Took ${duration(elapsed)} · we estimated ${duration(est)}${skippedSets ? ` · ${skippedSets} sets skipped` : ""}`, clock: clock(elapsed) },
     incomplete: { title: "Marked incomplete", line: `${doneSets} of ${total} sets saved`, clock: clock(elapsed) },
@@ -516,7 +516,7 @@ function WorkoutView({ d }: { d: Data }) {
               <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)}</span>
               <span className="sec-titles">
                 <h3>{sectionTitle(b)}</h3>
-                <small className="num">{b.exercises.length} exercise{b.exercises.length === 1 ? "" : "s"} · {bAll && bDone === bAll ? "✓ all done" : bSkip && bDone + bSkip === bAll ? (bDone ? `${bDone} done · ${bSkip} skipped` : "Skipped") : `${bDone} of ${bAll} sets${bSkip ? ` · ${bSkip} skipped` : ""}`}{bOpen ? "" : " · tap to open"}{b.part === "HIIT" && bOpen ? " · rounds of work, then rest" : ""}</small>
+                <small className="num">{bAll && bDone === bAll ? "✓ all done" : bSkip && bDone + bSkip === bAll ? (bDone ? `${bDone} done · ${bSkip} skipped` : "Skipped") : `${bDone} of ${bAll} sets${bSkip ? ` · ${bSkip} skipped` : ""}`}</small>
               </span>
               <FoldChevron open={bOpen} />
             </button>
@@ -580,7 +580,7 @@ function WorkoutView({ d }: { d: Data }) {
           ) : null)}
           {canCheck && bDone < bAll && (bSkip && bDone + bSkip === bAll
             ? <button className="sec-skip" onClick={() => setSkip(false)}>Skipped · Undo</button>
-            : <button className="sec-skip" onClick={() => setSkip(true)}>Skip the rest of {b.part.toLowerCase()} <span className="muted">· kept in your history</span></button>)}
+            : <button className="sec-skip" onClick={() => setSkip(true)}>Skip the rest</button>)}
           </div>}
           </div>
         </section>

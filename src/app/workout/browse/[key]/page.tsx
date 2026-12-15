@@ -220,7 +220,7 @@ function Body({ d }: { d: Data }) {
 
       <section className={`card more-fold ${info ? "" : "closed"}`} style={{ gap: 12 }}>
         <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit" }} onClick={() => setInfo(!info)} aria-expanded={info}>
-          <span style={{ textAlign: "left" }}><b>About this workout</b><span className="small muted" style={{ display: "block" }}>What it works and a few tips</span></span><FoldChevron open={info} />
+          <span style={{ textAlign: "left" }}><b>About this workout</b></span><FoldChevron open={info} />
         </button>
         {info && <>
           <p style={{ margin: 0, lineHeight: 1.5 }}>{w.desc}</p>
@@ -234,7 +234,7 @@ function Body({ d }: { d: Data }) {
       </section>
       {/* Extend (owner, Dec 15): every workout is one day; take it to 1–7 days or a plan of up to 3 months. */}
       <button className="build-on" onClick={() => setBuild(true)}>
-        <b>Want to extend?</b><span className="small muted">Do it for a few days, or for up to 3 months</span>
+        <b>Want to extend?</b>
       </button>
       {build && <ExtendSheet d={d} w={w} fit={fit} onClose={() => setBuild(false)} />}
       {sheet === "switch" && (

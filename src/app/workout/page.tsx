@@ -208,12 +208,11 @@ function Body({ d }: { d: Data }) {
 function CuratedCards() {
   return (
     <section className="stack-sm" aria-label="Curated by Giddit">
-      <div className="cur-head"><span className="label">Curated by Giddit</span><h2 className="shelf-title">Find your starting point</h2><span className="small muted">Every category is for everyone. Start where it fits, try the rest any time.</span></div>
+      <div className="cur-head"><span className="label">Curated by Giddit</span><h2 className="shelf-title">Find your starting point</h2></div>
       <div className="cur-grid">
         <Link href="/workout/categories" className="cur-card" style={{ "--from": "#56657A", "--to": "#121820" } as React.CSSProperties}>
           <span className="cur-ic" aria-hidden><CategoryIcon k="build" size={34} /></span>
           <b>Build your own workout</b>
-          <span className="small">Pick a muscle group, then tap + on the moves you want.</span>
         </Link>
         {CURATED.map((c) => (
           <Link key={c.key} href={`/workout/curated/${c.key}`} className="cur-card" style={{ "--from": c.from, "--to": c.to } as React.CSSProperties}>

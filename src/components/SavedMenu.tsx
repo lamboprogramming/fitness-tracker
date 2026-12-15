@@ -100,7 +100,7 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
       { icon: MI.extend, label: "Extend", close: true, onClick: () => go(`/workout/browse/${w.key}?extend=1`) },
     ];
     rows = [
-      { icon: MI.edit, label: "Edit", sub: "Make it yours, then change anything", onClick: () => { const r = keepReadyMade(w.key); if (r) go(`/workout/new?routine=${r}&edit=1`); } },
+      { icon: MI.edit, label: "Edit", onClick: () => { const r = keepReadyMade(w.key); if (r) go(`/workout/new?routine=${r}&edit=1`); } },
       { icon: MI.share, label: "Share", onClick: () => shareLink(w.name, `${window.location.origin}/workout/browse/${w.key}`) },
       { icon: MI.remove, label: "Remove", onClick: () => onNote(unsave(w.name)) },
     ];
@@ -115,7 +115,7 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
       { icon: MI.extend, label: "Extend", close: true, onClick: () => go(`/workout/new?routine=${id}&extend=1`) },
     ];
     rows = [
-      { icon: MI.edit, label: "Edit", sub: "Moves, sets and name", href: `/workout/new?routine=${id}&edit=1` },
+      { icon: MI.edit, label: "Edit", href: `/workout/new?routine=${id}&edit=1` },
       { icon: MI.share, label: "Share", onClick: () => shareLink(r.name, shareUrl(workoutPayload(r, getData().profile?.firstName || undefined))) },
       { icon: MI.remove, label: "Remove", onClick: () => {
         if (!mine) return onNote(unsave(r.name));
@@ -134,7 +134,7 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
       { icon: MI.extend, label: "Extend", close: true, onClick: () => go(`/workout/new?from=${id}&extend=1`) },
     ];
     rows = [
-      { icon: MI.edit, label: "Edit", sub: done ? "Keep it as yours, then change anything" : "Moves, sets and day", onClick: () => {
+      { icon: MI.edit, label: "Edit", onClick: () => {
         if (!done) return go(`/workout/${id}`);
         const r = keepWorkout({ name: w.name, kind: w.kind, blocks: w.blocks, extras: w.extras }); go(`/workout/new?routine=${r}&edit=1`);
       } },

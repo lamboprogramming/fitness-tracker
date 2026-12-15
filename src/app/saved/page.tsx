@@ -66,8 +66,7 @@ function Body({ d }: { d: Data }) {
               Add {notQueued.length === exercises.length ? `all ${exercises.length}` : `the other ${notQueued.length}`} to my workout
             </button>
           )}
-          <span className="small muted">Tap + to add one. They go into the workout you&apos;re building and stay saved here.</span>
-          {exercises.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
+                    {exercises.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
         </section>
       ) : (
         <div className="card" style={{ gap: 8 }}>

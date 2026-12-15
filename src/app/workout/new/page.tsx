@@ -310,11 +310,9 @@ function Builder({ d }: { d: Data }) {
         </div>
         {focus !== "HIIT" && (
           <>
-            <span className="small muted">How do you want to count it?</span>
             <div className="seg plan-seg" role="group" aria-label="Count">
               {STYLES.map((x) => <button key={x.id} className={style === x.id ? "on" : ""} aria-pressed={style === x.id} onClick={() => setStyle(x.id)}>{x.label}</button>)}
             </div>
-            <span className="small faint">{STYLES.find((x) => x.id === style)!.about}</span>
           </>
         )}
       </section>
@@ -329,7 +327,7 @@ function Builder({ d }: { d: Data }) {
           </div>
         )}
         <button className="btn primary" onClick={() => setPicking(true)}>+ {nEx ? "Add more moves" : focus ? `Add ${focus.toLowerCase()} moves` : "Add moves"}</button>
-        <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from a past workout or one of yours</button>
+        <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from one of yours</button>
       </section>
 
       {nEx > 0 && (
@@ -355,7 +353,7 @@ function Builder({ d }: { d: Data }) {
               <div className="sec-head">
                 <button className="row sec-toggle" style={{ gap: 12, alignItems: "center" }} onClick={() => folds.toggle(b.uid)} aria-expanded={open}>
                   <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + 1}</span>
-                  <span className="sec-titles"><h3>{b.from === "Run" ? "Run" : b.part}</h3><small className="num">{b.from && b.from !== "Run" ? `${b.from} · ` : ""}{b.exercises.length} move{b.exercises.length === 1 ? "" : "s"} · about {Math.max(1, Math.round(estimateSeconds([b]) / 60))} min{open ? "" : " · tap to open"}</small></span>
+                  <span className="sec-titles"><h3>{b.from === "Run" ? "Run" : b.part}</h3><small className="num">{b.from && b.from !== "Run" ? `${b.from} · ` : ""}{b.exercises.length} move{b.exercises.length === 1 ? "" : "s"} · about {Math.max(1, Math.round(estimateSeconds([b]) / 60))} min</small></span>
                   <FoldChevron open={open} />
                 </button>
                 <button className={`repeat-badge ${sets > 1 ? "" : "one"}`} style={{ background: "none", border: 0 }} onClick={() => cycleSets(b.uid)} aria-label={`${sets} sets each. Tap to change`}>
@@ -477,7 +475,7 @@ function Builder({ d }: { d: Data }) {
         <div className="between small">
           {/* Same words as the bag bar you tapped to get here (owner, Dec 12: two bars, one meaning; only one shows at a time). */}
           <span><b>{nEx} move{nEx === 1 ? "" : "s"}</b> · {nSets} set{nSets === 1 ? "" : "s"}{nMore ? <span className="accent"> · +{nMore} day{nMore === 1 ? "" : "s"}</span> : null}</span>
-          <span className="muted">{finalKind ? `${finalKind} · ` : ""}{nEx ? `~${duration(est)} with rests` : "Add a move to start"}</span>
+          <span className="muted">{finalKind ? `${finalKind} · ` : ""}{nEx ? `~${duration(est)}` : ""}</span>
         </div>
         <div className="row">
           {date === today ? (

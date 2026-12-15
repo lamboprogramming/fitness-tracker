@@ -8,12 +8,12 @@ import { ExerciseThumb } from "./ExerciseFigure";
 import type { Session } from "@/lib/activity";
 
 /** Name, a grey line, 7 mini bars, a big number with its unit, and a ›. */
-export function StatCard({ name, sub, bars, big, unit, href, color }: { name: string; sub: string; bars: number[]; big: string | number; unit: string; href?: string; color: string }) {
+export function StatCard({ name, sub, bars, big, unit, href, color }: { name: string; sub?: string; bars: number[]; big: string | number; unit: string; href?: string; color: string }) {
   const max = Math.max(1, ...bars);
   const inner = (
     <>
       <span className="sc-top"><b>{name}</b>{href && <span className="sc-go" aria-hidden>›</span>}</span>
-      <span className="sc-sub">{sub}</span>
+      {sub && <span className="sc-sub">{sub}</span>}
       <span className="sc-bars" aria-hidden>{bars.map((v, i) => <i key={i} style={{ height: `${Math.max(8, (v / max) * 100)}%`, opacity: v ? 1 : 0.25 }} className={i === bars.length - 1 ? "now" : ""} />)}</span>
       <span className="sc-big"><b className="num">{big}</b> <small>{unit}</small></span>
     </>

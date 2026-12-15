@@ -188,7 +188,7 @@ function MuscleGroups({ d }: { d: Data }) {
   const weeks = weeklyByArea(d, 7);
   return (
     <section className="stack" aria-label="Muscle groups">
-      <h2 className="h2">Muscle groups</h2>
+      <h2 className="h2">Muscle groups <span className="small muted" style={{ fontWeight: 500 }}>· sets per week</span></h2>
       {AREA_GROUPS.map((g) => {
         const areas = g.areas.filter((a) => weeks.some((w) => w.sets.get(a)));
         if (!areas.length) return null;
@@ -197,7 +197,7 @@ function MuscleGroups({ d }: { d: Data }) {
             <span className="grp-h" style={{ color: TONES[g.tone].text }}>{g.name}</span>
             <StatGrid>
               {areas.map((a) => (
-                <StatCard key={a} name={a === "Core" ? "Abs & core" : a} sub="Sets per week, last 7 weeks" color={TONES[g.tone].lo}
+                <StatCard key={a} name={a === "Core" ? "Abs & core" : a} color={TONES[g.tone].lo}
                   bars={weeks.map((w) => w.sets.get(a) ?? 0)} {...bigOf(weeks, a)}
                   href={`/progress/muscle?a=${encodeURIComponent(a)}`} />
               ))}
