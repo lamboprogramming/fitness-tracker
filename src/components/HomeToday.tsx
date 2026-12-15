@@ -5,9 +5,11 @@
 // (workout with every set, food and water totals, meals, weight, steps, notes); a future day previews what's planned
 // and the food targets. No empty filler: nothing planned on a future day is one quiet line with + Plan.
 import Link from "next/link";
-import { wants } from "@/lib/helpWith";
+import { giddOn, wants } from "@/lib/helpWith";
+import { openAssistant } from "./Assistant";
+import { buzz, useNow } from "./workout/timer";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { mealCatOf, saveLog } from "@/lib/assistant";
 import { addDays, duration, shortDate, todayKey, nowHM } from "@/lib/dates";
 import { totals } from "@/lib/food";
@@ -310,11 +312,17 @@ export const foodEmoji = (text: string) => FOOD_EMOJI.find(([re]) => re.test(tex
  *  anything for today, before or after training), Water (+8 oz in one tap), Build (straight into the builder) by
  *  default; Edit adds or takes away the rest. */
 const I = (d: string) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
-export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: string; tone?: string; needs?: "water" | "photos" }[] = [
+export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: string; tone?: string; needs?: "water" | "photos" | "food" | "giddit" }[] = [
   { k: "journal", name: "Journal", href: "/journal", ic: I("M5 4.5A1.5 1.5 0 016.5 3H19v16H6.5A1.5 1.5 0 005 20.5v-16zM5 20.5A1.5 1.5 0 016.5 22H19M9 7.5h6M9 11h4") },
   { k: "water", name: "Water", tone: "water", needs: "water", ic: I("M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z") },
   { k: "build", name: "Build", href: "/workout/new", tone: "build", ic: I("M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11") },
   { k: "find", name: "Workouts", href: "/workout", ic: I("M4 6h16M4 12h16M4 18h10") },
+  { k: "plans", name: "My plans", href: "/programs/mine", ic: I("M4 5h16v15H4zM4 9h16M9 13h6M9 16h4") },
+  { k: "timer", name: "Rest timer", ic: I("M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l2.5 2M10 2.5h4") },
+  { k: "giddit", name: "Ask Giddit", needs: "giddit", ic: I("M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z") },
+  { k: "progress", name: "Progress", href: "/progress", ic: I("M3 12h4l3-7 4 14 3-7h4") },
+  { k: "awards", name: "Achievements", href: "/achievements", ic: I("M8 3h8v5a4 4 0 01-8 0zM8 5H5a3 3 0 003 4M16 5h3a3 3 0 01-3 4M12 12v4M8 21h8M9.5 21l.5-5h4l.5 5") },
+  { k: "meals", name: "Meal plan", href: "/food/plan", needs: "food", ic: I("M7 3v8M5 3v4a2 2 0 004 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8") },
   { k: "run", name: "Run", href: "/run", ic: I("M13 4.5a1.5 1.5 0 100 .01M9 20l2.5-5 3 2.5V21M7 11l3-3 3 1 2 3 3 1") },
   { k: "weight", name: "Weight", href: "/goals/weight", ic: I("M5 7h14l-1.5 13h-11zM9 7a3 3 0 016 0M12 12l2-2") },
   { k: "calendar", name: "Calendar", href: "/calendar", ic: I("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4") },
@@ -329,7 +337,8 @@ export function QuickRow({ d }: { d: Data }) {
   const today = todayKey();
   const e = d.journal[today];
   const oz = waterOz(e);
-  const ok = (q: (typeof QUICK)[number]) => !q.needs || wants(d, q.needs);
+  const [timerOpen, setTimerOpen] = useState(false);
+  const ok = (q: (typeof QUICK)[number]) => !q.needs || (q.needs === "giddit" ? giddOn(d) : wants(d, q.needs));
   const keys = (d.quick ?? QUICK_START).filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); });
   const addWater = () => update((x) => {
     const j = (x.journal[today] ??= blankEntry(today));
@@ -348,17 +357,18 @@ export function QuickRow({ d }: { d: Data }) {
         {keys.map((k) => {
           const q = QUICK.find((x) => x.k === k)!;
           const inner = <><span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>{sub(k) && <small className="num">{sub(k)}</small>}</>;
-          return q.href
-            ? <Link key={k} href={q.href} className="quick-ic">{inner}</Link>
-            : <button key={k} className="quick-ic" onClick={addWater} aria-label={`Add 8 ounces of water. ${oz} ounces today`}>{inner}</button>;
+          if (q.href) return <Link key={k} href={q.href} className="quick-ic">{inner}</Link>;
+          if (k === "water") return <button key={k} className="quick-ic" onClick={addWater} aria-label={`Add 8 ounces of water. ${oz} ounces today`}>{inner}</button>;
+          return <button key={k} className="quick-ic" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{inner}</button>;
         })}
       </div>
       <button className="link small quick-edit" onClick={() => setEditing(true)}>Edit</button>
+      {timerOpen && <RestTimerSheet onClose={() => setTimerOpen(false)} />}
       {editing && (
         <div className="sheet-back" onClick={() => setEditing(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Your quick icons" onClick={(ev) => ev.stopPropagation()}>
             <div className="between"><h2 className="h2" style={{ margin: 0 }}>Your quick icons</h2><button className="btn small" onClick={() => setEditing(false)}>Done</button></div>
-            <span className="small muted">Pick 3 to 6. They show on Home in the order you pick them.</span>
+            <span className="small muted">Pick 3 to 6, so the things you use most are one tap away. They show in the order you pick them.</span>
             <div className="quick-grid">
               {QUICK.filter(ok).map((q) => {
                 const on = keys.includes(q.k);
@@ -374,5 +384,36 @@ export function QuickRow({ d }: { d: Data }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** Rest timer from Home (owner, Dec 15): pick a time, it counts down and buzzes; −15 / +15 and Stop. */
+function RestTimerSheet({ onClose }: { onClose: () => void }) {
+  const [end, setEnd] = useState<number | null>(null);
+  const now = useNow(!!end);
+  const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : 0;
+  const [fired, setFired] = useState(false);
+  useEffect(() => { if (end && left === 0 && !fired) { setFired(true); buzz(); } }, [end, left, fired]);
+  const go = (secs: number) => { setFired(false); setEnd(Date.now() + secs * 1000); };
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Rest timer" onClick={(ev) => ev.stopPropagation()}>
+        <div className="between"><h2 className="h2" style={{ margin: 0 }}>Rest timer</h2><button className="btn small" onClick={onClose}>Close</button></div>
+        {end ? (
+          <>
+            <b className="num rest-big" role="timer">{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Go!"}</b>
+            <div className="row" style={{ gap: 8, justifyContent: "center" }}>
+              <button className="btn small" onClick={() => setEnd((e) => (e ? Math.max(Date.now(), e - 15000) : e))}>−15</button>
+              <button className="btn small" onClick={() => { setFired(false); setEnd((e) => (e ? Math.max(e, Date.now()) + 15000 : e)); }}>+15</button>
+              <button className="btn small" onClick={() => setEnd(null)}>Stop</button>
+            </div>
+          </>
+        ) : (
+          <div className="chips" style={{ justifyContent: "center" }}>
+            {[30, 60, 90, 120, 180].map((s) => <button key={s} className="chip" onClick={() => go(s)}>{s < 60 ? `${s} sec` : s % 60 ? `${Math.floor(s / 60)}:${s % 60}` : `${s / 60} min`}</button>)}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
