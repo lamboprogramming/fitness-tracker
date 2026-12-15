@@ -328,7 +328,7 @@ function Builder({ d }: { d: Data }) {
             {STYLES.map((x) => <button key={x.id} className={style === x.id ? "on" : ""} aria-pressed={style === x.id} onClick={() => setStyle(x.id)}>{x.label}</button>)}
           </div>
         )}
-        <button className="btn primary" onClick={() => setPicking(true)}>+ {nEx ? "Add more moves" : focus ? `Pick ${focus.toLowerCase()} moves` : "Pick moves"}</button>
+        <button className="btn primary" onClick={() => setPicking(true)}>+ {nEx ? "Add more moves" : focus ? `Add ${focus.toLowerCase()} moves` : "Add moves"}</button>
         <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from a past workout or one of yours</button>
       </section>
 
@@ -475,7 +475,7 @@ function Builder({ d }: { d: Data }) {
         <div className="between small">
           {/* Same words as the bag bar you tapped to get here (owner, Dec 12: two bars, one meaning; only one shows at a time). */}
           <span><b>{nEx} move{nEx === 1 ? "" : "s"}</b> · {nSets} set{nSets === 1 ? "" : "s"}{nMore ? <span className="accent"> · +{nMore} day{nMore === 1 ? "" : "s"}</span> : null}</span>
-          <span className="muted">{finalKind ? `${finalKind} · ` : ""}{nEx ? `~${duration(est)} with rests` : "add a move to start"}</span>
+          <span className="muted">{finalKind ? `${finalKind} · ` : ""}{nEx ? `~${duration(est)} with rests` : "Add a move to start"}</span>
         </div>
         <div className="row">
           {date === today ? (

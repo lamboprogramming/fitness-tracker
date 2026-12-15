@@ -9,9 +9,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { hasPartner, pairMoves, pairTip, pairedTo } from "@/lib/pairs";
 import { wants } from "@/lib/helpWith";
 import { allExercises } from "@/lib/workouts";
-import { MUSCLE_GROUPS, exerciseCount, partInfo, partsIn, workoutsFor, type PartInfo , muscleNote } from "@/lib/parts";
+import { MUSCLE_GROUPS, partInfo, partsIn, type PartInfo, muscleNote } from "@/lib/parts";
 import { ExerciseMenu } from "./RowMenus";
-import { BodyFigure, TONES, toneOf } from "./BodyFigure";
+import { TONES, toneOf } from "./BodyFigure";
 import { ExerciseThumb } from "./ExerciseFigure";
 
 /** Lit muscles on the body part cards: red-orange, so the part reads on every card colour (owner, Dec 10). */
@@ -20,30 +20,10 @@ import { toggleNamedMove } from "@/lib/queue";
 import { howtoFor } from "@/lib/content/howto";
 import { BODY_PARTS } from "@/lib/types";
 import { balanceHint, equipmentIn, inQueue, keywordMatch, lastLifted, planText, queuedExercises, toggleQueue } from "@/lib/queue";
-import type { Fit } from "@/lib/library";
 import type { BodyPart, Data, Exercise } from "@/lib/types";
 import { CheckIcon, PlusIcon, SearchIcon, XIcon } from "./Icons";
 
 const EQUIP_WORD: Record<string, string> = { Dumbbells: "Dumbbell", Kettlebell: "Kettlebell", Barbell: "Barbell", Bands: "Band", Machine: "Machine", Cable: "Cable", Bodyweight: "Bodyweight", Other: "Other" };
-
-export function PartShelf({ d, p, fit, open, onToggle }: { d: Data; p: PartInfo; fit: Fit; open: boolean; onToggle: () => void }) {
-  const n = workoutsFor(p.part, fit).length;
-  const ex = exerciseCount(p.part);
-  const style = { "--from": p.color, "--to": p.to } as CSSProperties;
-  return (
-    <div className={`part-shelf ${open ? "open" : ""}`} id={`part-${p.part.replace(/\s/g, "-")}`} style={{ "--c": p.color } as CSSProperties}>
-      <button className="cat-card part" style={{ ...style, width: "100%", border: 0, textAlign: "left" }} onClick={onToggle} aria-expanded={open} aria-label={`${p.part}: ${n} workouts, ${ex} exercises. ${open ? "Hide" : "Show"} exercises`}>
-        <span className="fig body-fig"><BodyFigure part={p.part} female={d.mapBody === "female"} height={148} color={MUSCLE_HOT} /></span>
-        <span className="txt">
-          <span className="name">{p.part}</span>
-          <span className="sub">{p.line}</span>
-        </span>
-        <span className="count">{open ? "↓" : "→"}</span>
-      </button>
-      {open && <PartExercises d={d} p={p} workouts={n} />}
-    </div>
-  );
-}
 
 export function PartExercises({ d, p, workouts, onPage = false }: { d: Data; p: PartInfo; workouts: number; onPage?: boolean }) {
   const pool = allExercises(d).filter((e) => p.part === "Full body" || (partsIn(p.part) as readonly string[]).includes(e.body_part));
@@ -153,7 +133,7 @@ export function MoveRow({ d, e }: { d: Data; e: Exercise }) {
         <b>{e.name}</b>
         <span className="num">{e.body_part}{muscleNote(e.body_part, e.target) ? ` (${muscleNote(e.body_part, e.target)})` : ""} · {e.equipment === "Bodyweight" ? "No equipment" : e.equipment} · {planText(e)}{last ? ` · Last: ${last}` : ""}</span>
       </Link>
-      <button className={`li-add ${on ? "on" : ""}`} onClick={() => toggleQueue(e.id)} aria-pressed={on} aria-label={on ? `Take ${e.name} out of the queue` : `Add ${e.name} to the queue`}>
+      <button className={`li-add ${on ? "on" : ""}`} onClick={() => toggleQueue(e.id)} aria-pressed={on} aria-label={on ? `Take ${e.name} out of your workout` : `Add ${e.name} to your workout`}>
         {on ? <CheckIcon size={18} /> : <PlusIcon size={20} />}
       </button>
       <ExerciseMenu d={d} e={e} />

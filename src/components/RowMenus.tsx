@@ -101,13 +101,22 @@ export function SectionMenu({ label, rounds, viaCopy, onAddMove, onWatch, onSwap
         // Small menu (owner, Dec 15): at most 3 rows. Sets and reps change by tapping a move.
         onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, sub: `Tap for ${next}`, onClick: () => { onRounds(next); return `Now ${next === 1 ? "once through" : `${next} times`} ✓`; } },
         onSuperset && { icon: MI.superset, label: "Superset", sub: "Pair two moves back to back", onClick: onSuperset },
-        onRemove && { icon: MI.remove, label: "Remove this part", onClick: onRemove },
+        onRemove && { icon: MI.remove, label: "Remove part", onClick: onRemove },
       ])]} />
   );
 }
 
+/** The one edit row's name follows the move (owner, Dec 15): weight for weighted moves, time for timed ones
+ *  (planks, carries, cardio), reps for bodyweight. The same panel changes sets, reps or time, weight and rest. */
+export function editLabel(e?: { kind?: string; equipment?: string; secs?: number | null } | null): string {
+  if (!e) return "Edit sets & weight";
+  if (e.kind === "timed" || e.secs) return "Edit sets & time";
+  if (!e.equipment || /^(bodyweight|none|body)$/i.test(e.equipment)) return "Edit sets & reps";
+  return "Edit sets & weight";
+}
+
 /** A move's ⋯ inside a section: Swap, How-to, YouTube on top; then edit and remove where the page allows. */
-export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove }: { name: string; onSwap?: () => unknown; onHowto?: () => unknown; onEdit?: () => unknown; onRemove?: () => unknown }) {
+export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove, edit }: { name: string; onSwap?: () => unknown; onHowto?: () => unknown; onEdit?: () => unknown; onRemove?: () => unknown; edit?: string }) {
   return (
     <ActionMenu label={name}
       top={[
@@ -116,8 +125,8 @@ export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove }: { name: st
         { icon: MI.play, label: "YouTube", onClick: () => { window.open(videoUrl(name), "_blank", "noopener"); }, close: true },
       ]}
       groups={[[
-        ...(onEdit ? [{ icon: MI.edit, label: "Edit sets & weight", onClick: onEdit }] : []),
-        ...(onRemove ? [{ icon: MI.remove, label: "Remove", onClick: onRemove }] : []),
+        ...(onEdit ? [{ icon: MI.edit, label: edit ?? "Edit sets & weight", onClick: onEdit }] : []),
+        ...(onRemove ? [{ icon: MI.remove, label: "Remove move", onClick: onRemove }] : []),
       ]]} />
   );
 }

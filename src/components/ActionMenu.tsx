@@ -5,6 +5,7 @@
 // grey line. Tap outside or press Escape to close. Opens above the button when there's no room below.
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { DotsIcon } from "./Icons";
 
 export type MenuTop = { icon: ReactNode; label: string; onClick: () => unknown; on?: boolean; /** opens something else (a sheet, a page): close the menu */ close?: boolean };
@@ -46,7 +47,8 @@ export function ActionMenu({ label, top, groups }: { label: string; top: MenuTop
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFlash(null); setPos(null); setOpen(true); }}>
         <DotsIcon size={22} />
       </button>
-      {open && (
+      {/* In a portal: a card with an animation or transform can't trap it under the bottom bars. */}
+      {open && createPortal(
         <div className="amenu-back" onClick={() => setOpen(false)}>
           <div ref={card} className="amenu" role="menu" aria-label={label} onClick={(e) => e.stopPropagation()}
             style={pos ? { top: pos.top, right: pos.right, transformOrigin: pos.up ? "bottom right" : "top right" } : { visibility: "hidden", top: 0, right: 10 }}>
@@ -72,7 +74,8 @@ export function ActionMenu({ label, top, groups }: { label: string; top: MenuTop
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
@@ -102,6 +105,7 @@ export const MI = {
   rounds: <svg {...s}><path d="M19 12a7 7 0 11-2.05-4.95M19 4v4h-4" /></svg>,
   up: <svg {...s}><path d="M12 19V5M6 11l6-6 6 6" /></svg>,
   down: <svg {...s}><path d="M12 5v14M6 13l6 6 6-6" /></svg>,
+  camera: <svg {...s}><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>,
   remove: <svg {...s}><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" /></svg>,
   less: <svg {...s}><path d="M7 14V4M7 14l3.5 6.5c1.2 0 2-1 1.7-2.2L11.5 15H17a2 2 0 002-2.3l-1-6A2 2 0 0016 5H7M4 4h3v10H4z" /></svg>,
 };

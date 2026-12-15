@@ -197,7 +197,7 @@ function MuscleGroups({ d }: { d: Data }) {
             <span className="grp-h" style={{ color: TONES[g.tone].text }}>{g.name}</span>
             <StatGrid>
               {areas.map((a) => (
-                <StatCard key={a} name={a === "Core" ? "Abs & core" : a} sub="Sets a week · last 7" color={TONES[g.tone].lo}
+                <StatCard key={a} name={a === "Core" ? "Abs & core" : a} sub="Sets per week, last 7 weeks" color={TONES[g.tone].lo}
                   bars={weeks.map((w) => w.sets.get(a) ?? 0)} {...bigOf(weeks, a)}
                   href={`/progress/muscle?a=${encodeURIComponent(a)}`} />
               ))}

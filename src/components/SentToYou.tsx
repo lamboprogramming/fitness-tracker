@@ -53,7 +53,7 @@ export function AccountLink({ initial }: { initial: string }) {
   return (
     <span className="row" style={{ gap: 8 }}>
       {a.user && <Link href="/send" className="pill-btn">Send</Link>}
-      <Link href="/theme" className="ring-btn" aria-label="Theme colour"><i /></Link>
+      <Link href="/theme" className="ring-btn" aria-label="App colour"><i /></Link>
       <Link href="/profile" className="avatar-wrap" aria-label="Profile and settings">
         <span className="avatar" style={a.user ? { boxShadow: "0 0 0 2px var(--bg), 0 0 0 3px var(--accent)" } : undefined}>{initial}</span>
         {admin && <span className="badge">ADMIN</span>}

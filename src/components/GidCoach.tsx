@@ -32,7 +32,7 @@ export function GidTop({ folded, onToggle, line }: { folded: boolean; onToggle: 
   return (
     <button className="gid-top" onClick={onToggle} aria-expanded={!folded} aria-label={folded ? "Open Giddit's card" : "Fold Giddit's card away"}>
       <span className="gid-av" aria-hidden>✦</span>
-      <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b>Giddit Trainer</b>{folded && line && <small className="gid-fold-line">{line}</small>}</span>
+      <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b>Giddit</b>{folded && line && <small className="gid-fold-line">{line}</small>}</span>
       <OpenClose open={!folded} />
     </button>
   );

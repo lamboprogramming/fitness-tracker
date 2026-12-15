@@ -563,14 +563,13 @@ function WorkoutView({ d }: { d: Data }) {
               onToggleSet={(i) => toggleSet(e.uid, i)}
               onRunSet={(i) => setRun({ euid: e.uid, idx: i, endsAt: Date.now() + (e.sets[i]?.target ?? 45) * 1000 })}
               onChange={(fn) => changeEx(e.uid, fn)}
-              onDuplicate={() => duplicateEx(e.uid)}
-              onRemove={() => removeEx(e.uid)}
+              onRemove={() => { keepUndo(`${e.name} removed`); removeEx(e.uid); }}
               onAddAfter={(name) => addAfter(e.uid, name)}
               onSuperset={(o) => superset(e.uid, o)}
               onSwap={() => setSwapFor(e.uid)}
               onTimer={canCheck ? () => setTimer(countDown(e.rest > 0 && b.part !== "HIIT" ? e.rest : 60, `Rest · ${e.name}`)) : undefined}
               suggestion={canCheck || w.status === "planned" ? suggestWeight(d, w, e) : null}
-              media={(tools) => <ExerciseMedia d={d} w={w} name={e.name} tools={tools} />}
+              media={(tools, shoot) => <ExerciseMedia d={d} w={w} name={e.name} tools={tools} shoot={shoot} />}
             />
             {b.partner && (
               <div style={{ padding: "0 14px 12px" }}>

@@ -6,9 +6,12 @@ import { useState } from "react";
 import { clock } from "@/lib/dates";
 import type { WorkoutExercise } from "@/lib/types";
 import { SIDE_TEXT, sideCue, weightText } from "@/lib/workouts";
-import { ExerciseControls, SetLine, restText, weightRange } from "../ExerciseControls";
+import { ExerciseControls, restText, weightRange } from "../ExerciseControls";
 import { ExerciseThumb } from "../ExerciseFigure";
-import { CheckIcon, DotsIcon, PlayIcon } from "../Icons";
+import { CheckIcon, PlayIcon } from "../Icons";
+import { ActionMenu, MI } from "../ActionMenu";
+import { editLabel } from "../RowMenus";
+import { videoUrl } from "@/lib/content/howto";
 
 const IDEAS = ["Push-up", "Bodyweight squat", "Glute bridge", "Band row", "Mountain climber"];
 
@@ -17,9 +20,9 @@ export type SetRun = { euid: string; idx: number; endsAt: number };
 /** One exercise in a workout (3.10): set rows with checks, timed sets, + Add set, and the ⋯ menu. */
 export function ExerciseCard({
   e, hiit, others, last, canCheck, canEdit, run, now, suggestion,
-  onToggleSet, onRunSet, onChange, onDuplicate, onRemove, onAddAfter, onSuperset, onSwap, onTimer, media,
+  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSuperset, onSwap, onTimer, media,
 }: {
-  media?: (tools: React.ReactNode[]) => React.ReactNode; // photos of this exercise (Dec 9); gets Swap/Timer so Photo joins their row
+  media?: (tools: React.ReactNode[], shoot: number) => React.ReactNode; // photos of this exercise (Dec 9); shoot bumps open the picker
   suggestion?: { line: string; short: string; weight: string | null } | null;
   onSwap?: () => void;
   onTimer?: () => void; // ⏱ on the card: a rest countdown for this exercise (owner, Dec 10)
@@ -34,14 +37,13 @@ export function ExerciseCard({
   onToggleSet: (idx: number) => void;
   onRunSet: (idx: number) => void;
   onChange: (fn: (e: WorkoutExercise) => WorkoutExercise) => void;
-  onDuplicate: () => void;
   onRemove: () => void;
   onAddAfter: (name: string) => void;
   onSuperset: (otherUid: string | null) => void;
 }) {
-  const [menu, setMenu] = useState<null | "menu" | "edit" | "after" | "remove" | "rest">(null);
+  const [menu, setMenu] = useState<null | "edit" | "after" | "rest">(null);
+  const [shoot, setShoot] = useState(0);
   const [afterText, setAfterText] = useState("");
-  const [editSet, setEditSet] = useState<number | null>(null);
   const [why, setWhy] = useState(false); // ⓘ on the last-time line shows the full sentence
   const [justTick, setJustTick] = useState<number | null>(null); // the plate drop plays only on the set you just ticked
   const done = e.sets.filter((s) => s.done).length;
@@ -89,7 +91,18 @@ export function ExerciseCard({
           {lastLine && !suggestion && <span className="small faint">{lastLine}</span>}
         </div>
         {canEdit && (
-          <button className="icon-btn sm plain" aria-label={`More for ${e.name}`} aria-expanded={menu !== null} onClick={() => setMenu(menu ? null : "menu")}><DotsIcon size={18} /></button>
+          // The same small ⋯ as everywhere (owner, Dec 15): Swap, Photo, YouTube on top; then edit, add, remove.
+          <ActionMenu label={e.name}
+            top={[
+              ...(onSwap && !allDone ? [{ icon: MI.swap, label: "Swap", onClick: onSwap, close: true }] : []),
+              ...(media ? [{ icon: MI.camera, label: "Photo", onClick: () => setShoot((n) => n + 1), close: true }] : []),
+              { icon: MI.play, label: "YouTube", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); }, close: true },
+            ]}
+            groups={[[
+              { icon: MI.edit, label: editLabel(e), onClick: () => setMenu("edit") },
+              { icon: MI.add, label: "Add a move after", onClick: () => setMenu("after") },
+              { icon: MI.remove, label: "Remove move", onClick: onRemove },
+            ]]} />
         )}
       </div>
 
@@ -106,17 +119,7 @@ export function ExerciseCard({
           {why && <span className="sg-why">{suggestion.line}</span>}
         </div>
       )}
-      {/* ⋯ menu: every less-used action as even cards. Photo comes from the media strip, so it sits in the grid too. */}
-      {(() => {
-        const items: React.ReactNode[] = menu === "menu" ? [
-          ...(onSwap && !allDone ? [<button key="swap" className="ex-tool" onClick={() => { setMenu(null); onSwap(); }} aria-label={`Swap ${e.name}`}><span aria-hidden>⇄</span>Swap</button>] : []),
-          <button key="edit" className="ex-tool" onClick={() => setMenu("edit")}><span aria-hidden>✎</span>Edit sets</button>,
-          <button key="after" className="ex-tool" onClick={() => setMenu("after")}><span aria-hidden>＋</span>Add after</button>,
-          <button key="dup" className="ex-tool" onClick={() => { onDuplicate(); setMenu(null); }}><span aria-hidden>⧉</span>Duplicate</button>,
-          <button key="remove" className="ex-tool danger" onClick={() => setMenu("remove")}><span aria-hidden>✕</span>Remove</button>,
-        ] : [];
-        return media ? media(items) : items.length ? <div className="ex-tools two">{items}</div> : null;
-      })()}
+      {media ? media([], shoot) : null}
       {menu === "rest" && onTimer && (
         // Tap ⏱ (owner, Dec 10): change the rest, nudge it, and start it, all in one place.
         <div className="panel rest-panel">
@@ -133,18 +136,9 @@ export function ExerciseCard({
           <span className="small muted">Starts by itself after each set you check off.</span>
         </div>
       )}
-      {menu === "remove" && (
-        <div className="confirm">
-          <span className="small">Take {e.name} out of this workout?</span>
-          <div className="row">
-            <button className="btn small grow" onClick={() => setMenu(null)}>Keep</button>
-            <button className="btn small danger grow" onClick={onRemove}>Remove</button>
-          </div>
-        </div>
-      )}
       {menu === "after" && (
         <div className="panel">
-          <span className="small">Improvise: add an exercise right after {e.name}</span>
+          <span className="small">Add a move right after {e.name}</span>
           <div className="chips">
             {IDEAS.map((i) => (
               <button key={i} className={`chip ${afterText === i ? "on" : ""}`} style={{ height: 32 }} onClick={() => setAfterText(i)}>{i}</button>
@@ -195,9 +189,9 @@ export function ExerciseCard({
               {s.skipped && !s.done ? (
                 <span className="grow muted"><span className="strike">{target(s.target)} · {weightText(s.weight, e.equipment)}</span> · Skipped</span>
               ) : canEdit && !s.done && !running ? (
-                <button className="grow set-tap" aria-expanded={editSet === i} aria-label={`Change set ${i + 1}: ${target(s.target)}, ${weightText(s.weight, e.equipment)}`}
-                  onClick={() => setEditSet(editSet === i ? null : i)}>
-                  {target(s.target)}{side && <span className="side-mini" aria-label={side === "each" ? "each side" : "alternating sides"}><b>L</b><b>R</b></span>} · {weightText(s.weight, e.equipment)} <span className="set-pen" aria-hidden>{editSet === i ? "✕" : "✎"}</span>
+                <button className="grow set-tap" aria-expanded={menu === "edit"} aria-label={`${editLabel(e)}: set ${i + 1} is ${target(s.target)}, ${weightText(s.weight, e.equipment)}`}
+                  onClick={() => setMenu(menu === "edit" ? null : "edit")}>
+                  {target(s.target)}{side && <span className="side-mini" aria-label={side === "each" ? "each side" : "alternating sides"}><b>L</b><b>R</b></span>} · {weightText(s.weight, e.equipment)} <span className="set-pen" aria-hidden>✎</span>
                 </button>
               ) : (
                 <span className={`grow ${s.done ? "strike" : ""}`}>
@@ -219,23 +213,11 @@ export function ExerciseCard({
               >
                 {s.done && <CheckIcon size={18} />}
               </button>
-              {editSet === i && !s.done && (
-                <div className="set-grid bare" style={{ width: "100%", padding: "2px 0 10px" }}>
-                  <span className="label">{timed ? "Seconds" : "Reps"}</span>
-                  <span className="label">Weight · lb</span>
-                  <SetLine bare i={i} s={s} timed={timed} equipment={e.equipment}
-                    onChange={(p) => onChange((x) => ({ ...x, sets: x.sets.map((ss, j) => (j === i ? { ...ss, ...p } : ss)) }))} />
-                  <div className="row" style={{ gridColumn: "1 / -1", gap: 16 }}>
-                    {canCheck && <button className="link small skip-set" onClick={() => { setEditSet(null); onChange((x) => ({ ...x, sets: x.sets.map((ss, j) => (j === i ? { ...ss, skipped: true } : ss)) })); }}>Skip set {i + 1}</button>}
-                    {e.sets.length > 1 && <button className="link small" style={{ color: "var(--danger-text)" }} onClick={() => { setEditSet(null); onChange((x) => ({ ...x, sets: x.sets.filter((_, j) => j !== i) })); }}>Remove set {i + 1}</button>}
-                  </div>
-                </div>
-              )}
             </div>
           );
         })}
       </div>
-      {canEdit && (
+      {canEdit && menu !== "edit" && (
         <button
           className="link"
           style={{ alignSelf: "flex-start", fontWeight: 500 }}

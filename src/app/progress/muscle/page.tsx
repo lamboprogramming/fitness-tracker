@@ -29,7 +29,7 @@ function Body({ d }: { d: Data }) {
         <div className="grow"><span className="label">Activity</span><h1 className="title">{name}</h1></div>
       </div>
       <BodyPair lit={Object.fromEntries((AREA_LIT[a] ?? []).map((x) => [x, 1]))} tone={g.tone} size="md" />
-      <StatCard name={name} sub="Sets a week · last 7 weeks" color={TONES[g.tone].lo} bars={weeks.map((w) => w.sets.get(a) ?? 0)}
+      <StatCard name={name} sub="Sets per week, last 7 weeks" color={TONES[g.tone].lo} bars={weeks.map((w) => w.sets.get(a) ?? 0)}
         {...bigOf(weeks, a)} />
       <h2 className="h2">Your moves</h2>
       {moves.length === 0 && <span className="small muted">No {name.toLowerCase()} moves logged yet.</span>}

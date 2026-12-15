@@ -26,7 +26,7 @@ function Body({ d }: { d: Data }) {
   useEffect(() => { if (a.user) void myProfile().then((p) => setAdmin(p?.role === "admin")).catch(() => {}); }, [a.user]);
   const name = d.profile?.firstName?.trim() || "You";
   const more = [
-    { href: "/gidd", title: "Giddit Trainer", sub: giddOn(d) ? "On · what he does for you" : "Off · what he can do", ic: "✦" },
+    { href: "/gidd", title: "Giddit", sub: giddOn(d) ? "Your trainer · on" : "Your trainer · off", ic: "✦" },
     ...(!wants(d, "food") && !wants(d, "water") ? [] : [{ href: "/food", title: "Nutrition", sub: "Log food and water, scan, meal plans, your targets", ic: "🍽" }]),
     { href: "/journal", title: "Journal", sub: d.journal[todayKey()] ? "Today's entry started" : "How did today go?", ic: "📓" },
     ...(wants(d, "photos") ? [{ href: "/photos", title: "Photos", sub: "Progress pics, food, anything you took", ic: "📷" }] : []),

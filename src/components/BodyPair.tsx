@@ -33,7 +33,7 @@ function Side({ list, lit, female, tone, uid, view, box }: { list: [string, stri
         const t = tone ?? toneOfGroup(g);
         return [undefined, MIRROR].map((tf) => (
           <g key={view + g + (tf ?? "")} transform={tf}>
-            <path d={warp(d, female)} fill={lv ? `url(#${uid}${t})` : g === "knee" ? "#BFC2BE" : `url(#${uid}i)`} fillOpacity={lv ? 0.4 + 0.6 * lv : 1}
+            <path d={warp(d, female)} fill={lv >= 1 ? `url(#${uid}${t})` : lv ? TONES[t].hi : g === "knee" ? "#BFC2BE" : `url(#${uid}i)`} fillOpacity={lv >= 1 || !lv ? 1 : 0.3 + 0.55 * lv}
               stroke={lv ? TONES[t].edge : "#7A7F79"} strokeWidth=".8" />
             {f && <path d={warp(f, female)} fill="none" stroke={lv ? "rgba(0,0,0,.28)" : "rgba(60,64,60,.32)"} strokeWidth=".6" strokeLinecap="round" />}
           </g>

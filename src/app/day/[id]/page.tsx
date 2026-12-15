@@ -30,6 +30,7 @@ function Body({ d }: { d: Data }) {
   const { id } = useParams<{ id: string }>();
   const w = d.workouts[id];
   const [repeating, setRepeating] = useState(false);
+  const [sure, setSure] = useState(false);
   const router = useRouter();
   if (!w) {
     return (
@@ -60,8 +61,17 @@ function Body({ d }: { d: Data }) {
               : { icon: MI.bookmark(false), label: "Keep", onClick: () => { const id = keepWorkout(w); update((x) => { if (x.workouts[w.id]) x.workouts[w.id].routineId = id; }); return "In My workouts ✓"; } },
             { icon: MI.edit, label: "Edit", onClick: () => router.push(`/workout/${w.id}`), close: true },
           ]}
-          groups={[]} />
+          groups={[[{ icon: MI.remove, label: "Delete workout", onClick: () => setSure(true) }]]} />
       </div>
+      {sure && (
+        <div className="confirm">
+          <span className="small">Delete {w.name} from your history? This can&apos;t be undone.</span>
+          <div className="row">
+            <button className="btn small grow" onClick={() => setSure(false)}>Keep</button>
+            <button className="btn small danger grow" onClick={() => { router.replace("/progress"); update((x) => { delete x.workouts[w.id]; }); }}>Delete</button>
+          </div>
+        </div>
+      )}
       {repeating && <RepeatSheet d={d} w={w} onClose={() => setRepeating(false)} />}
 
       <div className="stats">

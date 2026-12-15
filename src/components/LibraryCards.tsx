@@ -12,7 +12,10 @@ import type { Category } from "@/lib/content/library";
 import { exerciseCount, partColor, workoutsFor, type PartInfo } from "@/lib/parts";
 import { WorkoutMenu } from "./RowMenus";
 import { CategoryIcon } from "./CategoryIcons";
-import { BodyFigure } from "./BodyFigure";
+import { PART_GROUPS, toneOf } from "./BodyFigure";
+import { BodyPair } from "./BodyPair";
+
+const litFor = (part: string) => { const g = PART_GROUPS[part] ?? {}; return Object.fromEntries([...(g.front ?? []), ...(g.back ?? [])].map((x) => [x, 1])); };
 
 const wash = (c: Category) => ({ "--from": c.from, "--to": c.to, "--c": c.color }) as CSSProperties;
 
@@ -38,7 +41,8 @@ export function PartCard({ p, fit, hero = false, female = false }: { p: PartInfo
   const ex = exerciseCount(p.part);
   const inner = (
     <>
-      <span className="fig body-fig"><BodyFigure part={p.part} female={female} height={hero ? 180 : 148} color={hero ? p.color : "#FF5A1F"} /></span>
+      {/* Same front + back drawing as everywhere else (v7.87j). */}
+      <span className="fig body-fig"><BodyPair lit={litFor(p.part)} tone={toneOf(p.part)} female={female} size="sm" label="" /></span>
       <span className="txt">
         <span className="name">{p.part}</span>
         <span className="sub">{p.line}</span>

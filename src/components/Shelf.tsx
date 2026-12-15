@@ -9,8 +9,6 @@ import { CATEGORIES, LIBRARY, SHOWN_CATEGORIES, category, isRebuild, type Fit, t
 import { fitsFirst, fitsMe, myLimits } from "@/lib/limits";
 import { todayKey } from "@/lib/dates";
 import { ChevronRight } from "./Icons";
-import { BodyFigure, TONES, toneOf } from "./BodyFigure";
-import { MUSCLE_GROUPS, PARTS, partInfo } from "@/lib/parts";
 import { WHO, type WhoKey } from "@/lib/book";
 import { CategoryIcon } from "./CategoryIcons";
 import { SHELVES, shelfFit, shelfList, type ShelfKey } from "@/lib/shelves";
@@ -149,44 +147,10 @@ export const planGroups = () => {
   return [...by.entries()].map(([k, ids]) => ({ c: category(k)!, ids }));
 };
 
-/** Which part of the body the "zoom" look frames (round 24 card redesign). */
-const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders: "upper", Arms: "upper", "Upper body": "upper", Core: "mid", Glutes: "glutes", Legs: "legs", "Lower body": "glutes", "Full body": "full1",
-  Biceps: "upper", Triceps: "upper", Forearms: "mid", Quads: "legs", Hamstrings: "legs", Calves: "legs", "Glutes alone": "glutes" };
-
-/** One body part card (owner, Dec 10): the standing body with that part lit up. */
-export function PartCard({ part, female, color, to, href, label }: { part: string; female: boolean; color: string; to: string; href?: string; label?: string }) {
-  return (
-    <Link href={href ?? `/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look" aria-label={label ?? part}>
-      <span className="shelf-art part-art" style={{ "--from": color, "--to": to, "--c": color, "--tone": TONES[toneOf(part)].text } as CSSProperties}>
-        <span className="part-fig" data-zoom={ZOOM[part] ?? "full"}><BodyFigure part={part} female={female} height={104} color="#FF5A1F" /></span>
-        <span className="shelf-word sm part-word">{label ?? part}</span>
-      </span>
-      {/* The name is on the card already (owner, Dec 12: no saying the same thing twice). */}
-    </Link>
-  );
-}
-
-/** Owner, Dec 12 (after round 24): body parts and muscle groups are two rows, not one. Every card fits in its row,
- *  so neither needs View all. Tap one to open its book: ready-made workouts and every move. */
-export function BodyPartRow({ d }: { d: Data }) {
-  return (
-    <Shelf title="Browse by body part" line="One part at a time: chest, back, arms, legs and more.">
-      {PARTS.filter((p) => !(p.part in MUSCLE_GROUPS) && p.part !== "Full body").map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}
-    </Shelf>
-  );
-}
-
-export function MuscleGroupRow({ d }: { d: Data }) {
-  return (
-    <Shelf title="Browse by muscle group" line="Bigger days: upper body, lower body or all of you.">
-      {(["Upper body", "Lower body", "Full body"] as const).map((k) => partInfo(k)!).map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}
-    </Shelf>
-  );
-}
-
 /** Workout styles (owner, Dec 12): the hub keeps every kind of person in reach, women's focus, adaptive and rehab
  *  included. 8 here, the rest in View all. */
 const STYLE_ROW = ["strength", "hiit", "cardio", "yoga", "pilates", "women", "lowimpact"];
+
 export function StyleRow() {
   const all = CATEGORIES.length + 1;
   return (

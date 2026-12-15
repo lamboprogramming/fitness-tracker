@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { exerciseCount, muscle, partInfo, partsIn, type PartName } from "@/lib/parts";
 import { MoveBook } from "@/components/PartShelf";
 import { allExercises } from "@/lib/workouts";
-import { BodyFigure, PART_GROUPS, TONES, toneOf } from "@/components/BodyFigure";
+import { PART_GROUPS, TONES, toneOf } from "@/components/BodyFigure";
 import { BodyPair } from "@/components/BodyPair";
 import type { Data, Exercise } from "@/lib/types";
 
@@ -58,30 +58,19 @@ function areaFor(n: string): Area | undefined {
   return { name: label(n), line: LINE[n] ?? p.line, has: (e) => e.body_part === n, up: UPPER.has(n) ? "Upper body" : "" };
 }
 
-// Tall cards, 2 per row (owner, Dec 15, picked look B over rows and a big figure + list): a zoomed body with the
-// area lit on a soft lime glow, name and move count under it.
-const FOCUS: Record<string, [number, number, "front" | "back"]> = {
-  Chest: [0.25, 2.1, "front"], Back: [0.3, 1.8, "back"], Shoulders: [0.21, 2.3, "front"], Arms: [0.3, 1.6, "front"],
-  Core: [0.37, 2.1, "front"], Legs: [0.66, 1.25, "front"], Glutes: [0.5, 1.8, "back"], "Glutes alone": [0.5, 1.9, "back"],
-  Biceps: [0.3, 2.3, "front"], Triceps: [0.3, 2.3, "back"], Forearms: [0.4, 2.1, "front"], Quads: [0.58, 1.7, "front"],
-  Hamstrings: [0.62, 1.7, "back"], Calves: [0.8, 1.9, "back"],
-  "Upper body": [0.27, 1.55, "front"], "Lower body": [0.62, 1.15, "back"], "Full body": [0.5, 1, "front"],
-};
-function Fig({ part, h, fem }: { part: string; h: number; fem: boolean }) {
-  const [focus, k, view] = FOCUS[part] ?? [0.5, 1, "front"];
-  const fh = Math.round(h * k);
-  const top = Math.min(0, Math.max(h - fh, Math.round(h / 2 - focus * fh)));
-  return (
-    <span className="bt-fig" data-view={view} style={{ height: h, "--tone": TONES[toneOf(part)].text } as React.CSSProperties}>
-      <span className="bt-glow" aria-hidden />
-      <span className="bt-fig-in" style={{ top }}><BodyFigure part={part} female={fem} height={fh} /></span>
-    </span>
-  );
+// Tall cards, 2 per row (owner, Dec 15, picked look B). Same front + back drawing as every list row and the
+// exercise page (owner: "it all stays the same throughout the entire site"), zoomed to the area, in its group colour.
+function litOf(part: string) {
+  const g = PART_GROUPS[part] ?? {};
+  return Object.fromEntries([...(g.front ?? []), ...(g.back ?? [])].map((x) => [x, 1]));
+}
+function Fig({ part, fem }: { part: string; fem: boolean }) {
+  return <span className="bt-fig bt-pair"><BodyPair lit={litOf(part)} tone={toneOf(part)} female={fem} crop={part !== "Full body"} size="sm" label="" /></span>;
 }
 function Tile({ name, href, fem, n, label: shown }: { name: string; href: string; fem: boolean; n: number; label?: string }) {
   return (
-    <Link href={href} className="bt-tall" style={{ "--tone": TONES[toneOf(figOf(name))].text } as React.CSSProperties}>
-      <Fig part={figOf(name)} h={190} fem={fem} />
+    <Link href={href} className="bt-tall" style={{ "--tone": TONES[toneOf(figOf(name))].lo } as React.CSSProperties}>
+      <Fig part={figOf(name)} fem={fem} />
       <span className="bt-cap"><b>{shown ?? label(name)}</b><small>{n} moves</small></span>
     </Link>
   );
@@ -110,9 +99,7 @@ function Body({ d }: { d: Data }) {
       {m ? (
         <>
           {/* BodyPair (one layout, Dec 15): front and back, this area lit in its group colour. */}
-          {(() => { const k = figOf(sp.get("m")!); const g = PART_GROUPS[k] ?? {}; return (
-            <BodyPair lit={Object.fromEntries([...(g.front ?? []), ...(g.back ?? [])].map((x) => [x, 1]))} tone={toneOf(k)} female={fem} size="md" />
-          ); })()}
+          {(() => { const k = figOf(sp.get("m")!); return <BodyPair lit={litOf(k)} tone={toneOf(k)} female={fem} size="md" />; })()}
           <p className="small muted" style={{ margin: 0 }}>{m.line} Tap + on the moves you want.</p>
           <MoveBook d={d} pool={sortArea(allExercises(d).filter(m.has), sp.get("m")!)} label={m.name}
             groups={INSIDE[sp.get("m")!] ? INSIDE[sp.get("m")!].flatMap((a) => (a === "Arms" ? INSIDE.Arms : [a])).map((a) => {

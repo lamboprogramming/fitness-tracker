@@ -36,7 +36,7 @@ export function Bookmark({ d, k, name }: { d: Data; k: string; name: string }) {
 }
 
 export function WorkoutRow({ d, w, today }: { d: Data; w: Workout; today: string }) {
-  const sub = `${shortDate(w.date)}${w.date === today ? " · Today" : ""} · ${countExercises(w)} ex · ${countSets(w)} sets`;
+  const sub = `${shortDate(w.date)}${w.date === today ? " · Today" : ""} · ${countExercises(w)} move${countExercises(w) === 1 ? "" : "s"} · ${countSets(w)} sets`;
   const done = w.status === "completed" || w.status === "incomplete";
   return (
     <div className="list-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
@@ -64,13 +64,13 @@ export function RoutineRow({ d, r, onStart }: { d: Data; r: Routine; onStart: (i
         <div className="grow" style={{ minWidth: 0 }}>
           <b>{r.name}</b>
           <div className="small muted">
-            {routineParts(r)} · {n} ex · {r.timesUsed ? `used ${r.timesUsed}×${r.lastUsed ? `, last ${shortDate(r.lastUsed)}` : ""}` : "not used yet"}
+            {routineParts(r)} · {n} move{n === 1 ? "" : "s"} · {r.timesUsed ? `used ${r.timesUsed}×${r.lastUsed ? `, last ${shortDate(r.lastUsed)}` : ""}` : "not used yet"}
           </div>
         </div>
         <Bookmark d={d} k={`r:${r.id}`} name={r.name} />
       </div>
       <div className="row" style={{ gap: 8 }}>
-        <Link className="btn small grow" href={`/workout/new?routine=${r.id}`}>Use as base</Link>
+        <Link className="btn small grow" href={`/workout/new?routine=${r.id}`}>Edit</Link>
         <button className="btn small primary grow" onClick={() => onStart(r.id)}>Start</button>
       </div>
     </div>

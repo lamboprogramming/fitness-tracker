@@ -19,7 +19,7 @@ import { BackupRow } from "@/components/Backup";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 import { loadFriends, myProfile, saveProfile, type Me } from "@/lib/social";
 import { resetAll, update } from "@/lib/store";
-import { GREEN, settingsOf, themeName, themeVars } from "@/lib/theme";
+import { settingsOf } from "@/lib/theme";
 import type { Data, Notify, Settings } from "@/lib/types";
 
 // Profile + settings (3.22): the avatar on Home.
@@ -34,7 +34,7 @@ const NOTIFY: { k: keyof Notify; t: string; sub?: string }[] = [
   { k: "sent", t: "Someone sent you a workout" },
   { k: "requests", t: "Friend requests" },
   { k: "cheers", t: "Cheers" },
-  { k: "tips", t: "Tips and new programs by email" },
+  { k: "tips", t: "Tips and new workouts by email" },
 ];
 const WHO = [
   { v: "me", t: "Only me" },
@@ -91,7 +91,6 @@ function Profile({ d }: { d: Data }) {
   const st0 = streaks(d);
   const earned = badges(d).filter((b) => b.earned).length;
   const done = Object.values(d.workouts).filter((w) => w.status === "completed").length;
-  const theme = d.theme ?? GREEN;
 
   const deleteAccount = async () => {
     setErr("");
@@ -124,7 +123,7 @@ function Profile({ d }: { d: Data }) {
       {/* Injuries & limits (owner, Dec 12). */}
       <section className="card stack-sm">
         <span className="sec-label">Injuries &amp; limits</span>
-        <span className="small muted">Tap anything to work around. Workouts picked for you will fit, and others show a heads up. Not medical advice.</span>
+        <span className="small muted">Tap anything you need to work around. Workouts picked for you will fit, and others show a heads up. Not medical advice.</span>
         <LimitsPicker on={d.limits ?? []} onChange={(v) => update((x) => { x.limits = v; })} />
       </section>
 
@@ -244,16 +243,6 @@ function Profile({ d }: { d: Data }) {
         </div>
       </section>
 
-      {/* 5. Look */}
-      <section className="card" style={{ gap: 0 }}>
-        <span className="label" style={{ marginBottom: 4 }}>Look</span>
-        <Link href="/theme" className="list-row">
-          <span style={{ width: 28, height: 28, borderRadius: "50%", background: themeVars(theme)["--accent"], flex: "none" }} />
-          <span className="grow"><span style={{ display: "block", fontWeight: 600 }}>Theme colour</span><span className="small muted">{themeName(theme)}</span></span>
-          <span className="link">›</span>
-        </Link>
-      </section>
-
       {/* 6. Notifications */}
       <section className="card" style={{ gap: 0 }}>
         <span className="label" style={{ marginBottom: 4 }}>Notifications</span>
@@ -310,7 +299,7 @@ function Profile({ d }: { d: Data }) {
             })}
           </div>
         )}
-        <span className="small muted">Your journal and body weight are always only you.</span>
+        <span className="small muted">Your journal and body weight are always private to you.</span>
         <div className="row wrap" style={{ gap: 8 }}>
           <button className="btn small" onClick={() => download(`giddit-workouts-${new Date().toISOString().slice(0, 10)}.csv`, workoutsCsv(d))}>Download my workouts</button>
           <button className="btn small ghost" onClick={() => download(`giddit-journal-${new Date().toISOString().slice(0, 10)}.csv`, journalCsv(d))}>Journal</button>
