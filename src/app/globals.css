@@ -2874,3 +2874,15 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 /* Home goal (owner, Dec 15). */
 .week-goal { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 0; color: var(--text); text-align: left; width: 100%; font: inherit; }
 .week-goal .lp-bar { flex: none; height: 6px; background: var(--border); }
+/* Curated colour everywhere (owner, Dec 15). */
+.li-art.cu-look { background: linear-gradient(135deg, var(--from), var(--to)); box-shadow: none; }
+.li-art.cu-look .min-art { color: #fff; }
+.hero-card.hero-cu { background: linear-gradient(135deg, var(--from), var(--to)); }
+.hero-card.hero-cu .hero-label { color: #fff; opacity: .9; }
+.hero-cta.ghost { background: rgba(255,255,255,.14); color: #fff; }
+/* Fix a tap counter (owner, Dec 15). */
+.count-row { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 8px 0; }
+.count-btn { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text); font-size: 28px; font-weight: 700; display: grid; place-items: center; }
+.count-btn:disabled { opacity: .4; }
+.count-val { font-size: 34px; font-family: var(--font-head); min-width: 120px; text-align: center; }
+.count-val small { font-size: 16px; color: var(--text-muted); }

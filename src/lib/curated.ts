@@ -93,3 +93,10 @@ export function homeOf(key: string): { c: Curated; s: Sub } | null {
   for (const c of CURATED) for (const s of c.subs) if (s.workouts.includes(key)) return { c, s };
   return null;
 }
+
+/** The curated card a workout belongs to, for its colour everywhere it shows up (owner, Dec 15: "keep it uniform":
+ *  a Women's Focus workout is pink on its card, in lists, on Home). First match wins. */
+export function curatedOf(key?: string | null): Curated | undefined {
+  if (!key) return undefined;
+  return CURATED.find((c) => c.subs.some((s) => s.workouts.includes(key)));
+}

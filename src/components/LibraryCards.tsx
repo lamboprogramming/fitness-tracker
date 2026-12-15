@@ -1,6 +1,7 @@
 "use client";
 
 // Ready-made workout pieces (3.4, Dec 9): big category cards, workout rows with a thumbnail, the bookmark.
+import { curatedOf } from "@/lib/curated";
 import { detailsOf } from "@/lib/tags";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -95,9 +96,11 @@ export function LibRow({ d, w, fit, showCat = true, menu, tag }: { d: Data; w: L
   const gear = w.gear === "none" ? "No equipment" : w.gear === "gym" ? "Full gym" : w.equipment.split(",")[0];
   const saved = isSaved(d, `l:${w.key}`);
   const hit = clashes(d, w);
+  const cu = curatedOf(w.key); // curated workouts wear their card's colour (owner, Dec 15)
   return (
     <div className="list-item">
-      <Link href={`/workout/browse/${w.key}`} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={wash(c)}><span className="min-art"><CategoryIcon k={w.cat} size={30} /></span></Link>
+      {cu ? <Link href={`/workout/browse/${w.key}`} className="li-art lg cu-look" aria-hidden tabIndex={-1} style={{ "--from": cu.from, "--to": cu.to, "--c": cu.color } as CSSProperties}><span className="min-art"><CategoryIcon k={cu.icon} size={30} /></span></Link>
+        : <Link href={`/workout/browse/${w.key}`} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={wash(c)}><span className="min-art"><CategoryIcon k={w.cat} size={30} /></span></Link>}
       <Link href={`/workout/browse/${w.key}`} className="li-txt">
         <b>{w.name}{saved && !tag && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
         {/* One line (owner, Dec 15 walkthrough): minutes · where · what it works. Level, reps and rest show once opened. */}

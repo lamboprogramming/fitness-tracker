@@ -81,8 +81,9 @@ export function TabBar({ d }: { d: Data }) {
  */
 function LiveTab({ w, here }: { w: Workout; here: boolean }) {
   const [timer] = useSharedTimer(w.id);
-  const resting = !here && !!timer && timer.mode === "down";
-  const now = useNow(w.status === "in_progress" || resting);
+  const now = useNow(w.status === "in_progress" || (!!timer && timer.mode === "down"));
+  // "Go" shows for a minute after rest ends, then the button goes back to the workout clock (no stale "Go").
+  const resting = !here && !!timer && timer.mode === "down" && !(timer.running && now - timer.ref > 60_000) && !(!timer.running && timer.stored <= 0);
   const left = resting ? Math.max(0, Math.ceil(timerMs(timer!, now) / 1000)) : 0;
   const t = Math.floor(elapsedSeconds(w, now));
   const run = t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}h` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;

@@ -4,12 +4,13 @@
 // dark Today's Workout hero, Fuel & Hydration, the weigh-in strip); a past day turns Home into that day's receipt
 // (workout with every set, food and water totals, meals, weight, steps, notes); a future day previews what's planned
 // and the food targets. No empty filler: nothing planned on a future day is one quiet line with + Plan.
+import { curatedOf } from "@/lib/curated";
 import Link from "next/link";
 import { giddOn, wants } from "@/lib/helpWith";
 import { openAssistant } from "./Assistant";
 import { buzz, useNow } from "./workout/timer";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mealCatOf, saveLog } from "@/lib/assistant";
 import { addDays, duration, shortDate, todayKey, nowHM } from "@/lib/dates";
 import { totals } from "@/lib/food";
@@ -48,18 +49,31 @@ export function TodayHero({ d }: { d: Data }) {
   );
   if (live) {
     return (
-      <section className="hero-card" aria-label="Today's workout">
+      <section className={`hero-card ${curatedOf(live.libraryId) ? "hero-cu" : ""}`} style={cuStyle(live.libraryId)} aria-label="Today's workout">
         <span className="hero-label">{live.status === "paused" ? "Paused" : "In progress"}</span>
         <h2 className="hero-title">{live.name || "Workout"}</h2>
-        <span className="hero-tags">{partsOf(live).join(" · ")} · {duration(elapsedSeconds(live))} so far</span>
-        <Link className="hero-cta" href={`/workout/${live.id}`}><PlayIcon size={18} /> Continue</Link>
+        {/* Left running for hours (owner's screenshot, "7h 11m so far"): ask instead of counting on. */}
+        {elapsedSeconds(live) > 3 * 3600 ? (
+          <>
+            <span className="hero-tags">Still going? This one started {duration(elapsedSeconds(live))} ago.</span>
+            <div className="row" style={{ gap: 8 }}>
+              <Link className="hero-cta grow" href={`/workout/${live.id}`}><PlayIcon size={18} /> Continue</Link>
+              <button className="hero-cta grow ghost" onClick={() => endStale(live.id)}>End it</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="hero-tags">{partsOf(live).join(" · ")} · {duration(elapsedSeconds(live))} so far</span>
+            <Link className="hero-cta" href={`/workout/${live.id}`}><PlayIcon size={18} /> Continue</Link>
+          </>
+        )}
       </section>
     );
   }
   if (planned) {
     const mins = Math.round(estimateSeconds(planned.blocks, planned.extras) / 60);
     return (
-      <section className="hero-card" aria-label="Today's workout">
+      <section className={`hero-card ${curatedOf(planned.libraryId) ? "hero-cu" : ""}`} style={cuStyle(planned.libraryId)} aria-label="Today's workout">
         <div className="between" style={{ alignItems: "flex-start" }}><span className="hero-label">Today&apos;s workout</span>{mins > 28 && xBtn}</div>
         <Link href={`/workout/${planned.id}`} className="hero-title">{planned.name || "Workout"}</Link>
         <span className="hero-tags">{partsOf(planned).join(" · ")} · ~{express ? Math.min(25, mins) : mins} min</span>
@@ -346,6 +360,20 @@ export function QuickRow({ d }: { d: Data }) {
     j.waterLog = [...(j.waterLog ?? []), { uid: uid(), oz: 8, time: nowHM() }];
     j.updatedAt = Date.now();
   });
+  // Tap = +8 oz with Undo for a few seconds; hold (or tap the oz) = fix the total with − / + (owner, Dec 15).
+  const setWater = (to: number) => update((x) => {
+    const j = (x.journal[today] ??= blankEntry(today));
+    let log = [...(j.waterLog ?? [])];
+    let diff = Math.max(0, to) - waterOz(j);
+    while (diff < 0 && log.length) { const last = log[log.length - 1]; if (last.oz <= -diff) { diff += last.oz; log = log.slice(0, -1); } else { log[log.length - 1] = { ...last, oz: last.oz + diff }; diff = 0; } }
+    if (diff > 0) log = [...log, { uid: uid(), oz: diff, time: nowHM() }];
+    j.waterOz = Math.max(0, to); j.waterLog = log; j.updatedAt = Date.now();
+  });
+  const [undoOz, setUndoOz] = useState<number | null>(null);
+  const [fixing, setFixing] = useState(false);
+  useEffect(() => { if (undoOz === null) return; const t = setTimeout(() => setUndoOz(null), 4000); return () => clearTimeout(t); }, [undoOz]);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
   const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "+8 oz") : k === "journal" && e?.notes?.trim() ? "Today ✓" : "");
   return (
     <section className="quick" aria-label="Quick actions">
@@ -354,11 +382,22 @@ export function QuickRow({ d }: { d: Data }) {
           const q = QUICK.find((x) => x.k === k)!;
           const inner = <><span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>{sub(k) && <small className="num">{sub(k)}</small>}</>;
           if (q.href) return <Link key={k} href={q.href} className="quick-ic">{inner}</Link>;
-          if (k === "water") return <button key={k} className="quick-ic" onClick={addWater} aria-label={`Add 8 ounces of water. ${oz} ounces today`}>{inner}</button>;
+          if (k === "water") return (
+            <button key={k} className="quick-ic" aria-label={`Add 8 ounces of water. ${oz} ounces today. Hold to change`}
+              onPointerDown={() => { held.current = false; hold.current = setTimeout(() => { held.current = true; setFixing(true); }, 500); }}
+              onPointerUp={() => { if (hold.current) clearTimeout(hold.current); }} onPointerLeave={() => { if (hold.current) clearTimeout(hold.current); }}
+              onContextMenu={(ev) => ev.preventDefault()}
+              onClick={(ev) => { if (held.current) return; if ((ev.target as HTMLElement).closest("small") && oz) { setFixing(true); return; } setUndoOz(oz); addWater(); }}>{inner}</button>
+          );
           return <button key={k} className="quick-ic" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{inner}</button>;
         })}
       </div>
       {timerOpen && <RestTimerSheet onClose={() => setTimerOpen(false)} />}
+      {undoOz !== null && !fixing && (
+        <div className="undo-bar" role="status"><span className="grow">+8 oz water · {oz} oz today</span>
+          <button className="link" onClick={() => { setWater(undoOz); setUndoOz(null); }}>Undo</button></div>
+      )}
+      {fixing && <CountSheet title="Water today" value={oz} step={8} unit="oz" onChange={setWater} onClose={() => setFixing(false)} />}
     </section>
   );
 }
@@ -413,6 +452,43 @@ export function QuickPicker({ d }: { d: Data }) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** A curated workout's colour on Home (owner, Dec 15: the same pink on Home as on its Workouts card). */
+function cuStyle(key?: string): React.CSSProperties | undefined {
+  const c = curatedOf(key);
+  return c ? ({ "--from": c.from, "--to": c.to, "--c": c.color } as React.CSSProperties) : undefined;
+}
+
+/** End a workout that was left running: saved as done (or incomplete if nothing was checked), the clock capped at
+ *  its planned length so a forgotten phone doesn't log 7 hours. */
+function endStale(id: string) {
+  update((dd) => {
+    const x = dd.workouts[id];
+    if (!x) return;
+    const any = x.blocks.some((b) => b.exercises.some((e) => e.sets.some((s) => s.done)));
+    x.elapsedMs = Math.min(elapsedSeconds(x) * 1000, Math.max(20, estimateSeconds(x.blocks, x.extras)) * 1000 * 1.5);
+    x.runningSince = undefined;
+    x.status = any ? "completed" : "incomplete";
+    x.finishedAt = Date.now();
+  });
+}
+
+/** One way to fix any tap counter (owner, Dec 15): − / + in steps, the total in the middle, Done. */
+export function CountSheet({ title, value, step, unit, onChange, onClose }: { title: string; value: number; step: number; unit: string; onChange: (v: number) => void; onClose: () => void }) {
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(ev) => ev.stopPropagation()}>
+        <div className="between"><h2 className="h2" style={{ margin: 0 }}>{title}</h2><button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button></div>
+        <div className="count-row">
+          <button className="count-btn" aria-label={`${step} ${unit} less`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - step))}>−</button>
+          <b className="num count-val">{value} <small>{unit}</small></b>
+          <button className="count-btn" aria-label={`${step} ${unit} more`} onClick={() => onChange(value + step)}>+</button>
+        </div>
+        <button className="btn primary block" onClick={onClose}>Done</button>
+      </div>
     </div>
   );
 }
