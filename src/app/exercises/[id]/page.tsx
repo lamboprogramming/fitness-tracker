@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Screen } from "@/components/Chrome";
-import { ExerciseThumb } from "@/components/ExerciseFigure";
 import { BookmarkIcon } from "@/components/LibraryCards";
 import { clock, shortDate } from "@/lib/dates";
 import { update } from "@/lib/store";
 import type { Data } from "@/lib/types";
 import { MuscleMap } from "@/components/MuscleMap";
-import { helperMuscles, mainMuscle, swapsFor } from "@/lib/muscles";
-import { allExercises, findExercise, sortedWorkouts, weightText } from "@/lib/workouts";
+import { helperMuscles, mainMuscle } from "@/lib/muscles";
+import { findExercise, sortedWorkouts, weightText } from "@/lib/workouts";
 import { videoUrl } from "@/lib/content/howto";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
 import { moveType } from "@/lib/moves";
@@ -40,8 +39,6 @@ function Body({ d }: { d: Data }) {
     .flatMap((w) => w.blocks.flatMap((b) => b.exercises.filter((x) => x.exerciseId === e.id && x.sets.some((s) => s.done)).map((x) => ({ w, x }))))
     .slice(0, 6);
 
-  const swaps = swapsFor(allExercises(d), e);
-
   return (
     <ExerciseDetail
       name={e.name} part={e.body_part} video={videoUrl(e.name)}
@@ -54,33 +51,7 @@ function Body({ d }: { d: Data }) {
         <MuscleMap main={mainMuscle(e)} helpers={helperMuscles(e)} equipment={e.equipment} body={d.mapBody ?? "male"} />
       ) : null}
 
-      {swaps.muscle && (swaps.main.length > 0 || swaps.also.length > 0) && (
-        <section className="card" id="similar">
-          <span className="card-title">Other ways to work {swaps.muscle.toLowerCase()}</span>
-          <span className="small muted">Busy machine, or different equipment? These hit the same main muscle.</span>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {swaps.main.map((x) => (
-              <Link key={x.id} href={`/exercises/${encodeURIComponent(x.id)}`} className="list-row">
-                <ExerciseThumb id={x.id} size={48} equipment={x.equipment} bodyPart={x.body_part} />
-                <span className="grow">{x.name}</span><span className="small muted">{x.equipment}</span>
-              </Link>
-            ))}
-          </div>
-          {swaps.also.length > 0 && (
-            <>
-              <span className="label" style={{ color: "#ffd0b0" }}>Also hits it</span>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                {swaps.also.map((x) => (
-                  <Link key={x.id} href={`/exercises/${encodeURIComponent(x.id)}`} className="list-row">
-                    <ExerciseThumb id={x.id} size={48} equipment={x.equipment} bodyPart={x.body_part} />
-                    <span className="grow">{x.name}</span><span className="small muted">Main: {mainMuscle(x)} · {x.equipment}</span>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
-        </section>
-      )}
+      {/* "Other ways to work …" left this page (owner, Dec 15): swapping a move lives on the workout itself. */}
 
       <section className="card">
         <span className="card-title">Your history</span>

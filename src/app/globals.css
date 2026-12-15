@@ -2617,3 +2617,16 @@ html[data-partlook="b"] .part-look .part-fig[data-zoom="full1"] svg + svg { disp
 .move-layer .float-top { position: absolute; }
 .back-pill { background: var(--surface); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
 .move-layer > * { flex-shrink: 0; }
+/* One body look app-wide (owner, Dec 15): the Muscles worked drawing on its dark grey backdrop, red for the part.
+   No per-part colour washes, glows or colour bars on body pictures. */
+html[data-partlook] .part-look .shelf-art.part-art,
+html[data-partlook="b"] .part-look .shelf-art.part-art,
+.ex-thumb.tinted,
+.cat-hero.part-hero { background: radial-gradient(ellipse at 50% 35%, #4E534E 0%, #2E322E 70%, #252825 100%); }
+.ex-thumb.tinted { box-shadow: none; }
+html[data-partlook] .part-look .shelf-art.part-art::before, .cat-hero.part-hero::before { display: none; }
+html[data-partlook] .part-look .part-fig svg, html[data-partlook="b"] .part-look .part-fig svg, .cat-hero.part-hero .body-fig svg { filter: none; }
+.cat-hero.part-hero .name { color: #fff; }
+html[data-partlook] .part-word { color: #fff; }
+.part-look .part-word { color: #fff !important; }
+.part-look .shelf-art.part-art { border-color: rgba(255,255,255,.08) !important; box-shadow: none !important; outline: none; }

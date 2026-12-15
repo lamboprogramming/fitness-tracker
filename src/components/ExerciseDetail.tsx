@@ -6,7 +6,6 @@
 import { useState, type ReactNode } from "react";
 import { BackButton } from "./Chrome";
 import { partInfo } from "@/lib/parts";
-import { FoundationCard } from "./FoundationCard";
 
 export type DetailFact = { v: string; k: string };
 
@@ -49,8 +48,9 @@ export function ExerciseDetail({
           and Build my own adds moves from its own lists. */}
 
       <div className="watch-actions">
-        <a className="btn primary big" href={video} target="_blank" rel="noopener noreferrer">▶ Watch on YouTube</a>
+        {/* How-to steps left, YouTube right (owner, Dec 15). */}
         <button className="btn big" onClick={() => go("steps")}>How-to steps</button>
+        <a className="btn primary big" href={video} target="_blank" rel="noopener noreferrer">▶ Watch on YouTube</a>
       </div>
 
       <section className="card" id="steps">
@@ -72,8 +72,7 @@ export function ExerciseDetail({
         )}
       </section>
 
-      <FoundationCard name={name} />
-
+      {/* "Make it fit you" left this page (owner, Dec 15: too much information). */}
       {children}
 
       <span className="small faint">Videos open YouTube; they&apos;re made by other people, so pick one from a coach you trust.</span>

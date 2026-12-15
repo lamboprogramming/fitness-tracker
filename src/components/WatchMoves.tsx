@@ -35,12 +35,12 @@ export function WatchMoves({ title, lines, onClose, onSteps }: { title: string; 
                 </div>
                 {(l.extra || l.note) && <span className="small muted">{[l.extra, l.note].filter(Boolean).join(" · ")}</span>}
                 <div className="watch-actions">
-                  <a className="btn primary" href={videoUrl(l.name, howtoFor(l.name))} target="_blank" rel="noopener noreferrer"><PlayIcon size={14} /> Watch on YouTube</a>
                   {onSteps
                     ? <button className="btn" onClick={() => onSteps(i)}>How-to steps</button>
                     : library
                     ? <Link className="btn" href={`/exercises/${encodeURIComponent(ex.id)}`}>How-to steps</Link>
                     : <Link className="btn" href={`/moves?name=${encodeURIComponent(l.name)}`}>How-to steps</Link>}
+                  <a className="btn primary" href={videoUrl(l.name, howtoFor(l.name))} target="_blank" rel="noopener noreferrer"><PlayIcon size={14} /> Watch on YouTube</a>
                 </div>
               </div>
             </article>
