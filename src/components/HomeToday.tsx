@@ -334,7 +334,6 @@ export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: strin
 const QUICK_START = ["journal", "water", "build"];
 
 export function QuickRow({ d }: { d: Data }) {
-  const [editing, setEditing] = useState(false);
   const today = todayKey();
   const e = d.journal[today];
   const oz = waterOz(e);
@@ -348,10 +347,6 @@ export function QuickRow({ d }: { d: Data }) {
     j.updatedAt = Date.now();
   });
   const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "+8 oz") : k === "journal" && e?.notes?.trim() ? "Today ✓" : "");
-  const toggle = (k: string) => update((x) => {
-    const cur = (x.quick ?? QUICK_START).slice();
-    x.quick = cur.includes(k) ? (cur.length > 3 ? cur.filter((y) => y !== k) : cur) : cur.length < 6 ? [...cur, k] : cur;
-  });
   return (
     <section className="quick" aria-label="Quick actions">
       <div className="quick-grid">
@@ -363,27 +358,7 @@ export function QuickRow({ d }: { d: Data }) {
           return <button key={k} className="quick-ic" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{inner}</button>;
         })}
       </div>
-      <button className="link small quick-edit" onClick={() => setEditing(true)}>Edit</button>
       {timerOpen && <RestTimerSheet onClose={() => setTimerOpen(false)} />}
-      {editing && (
-        <div className="sheet-back" onClick={() => setEditing(false)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Your quick icons" onClick={(ev) => ev.stopPropagation()}>
-            <div className="between"><h2 className="h2" style={{ margin: 0 }}>Your quick icons</h2><button className="btn small" onClick={() => setEditing(false)}>Done</button></div>
-            <span className="small muted">Pick 3 to 6, so the things you use most are one tap away. They show in the order you pick them.</span>
-            <div className="quick-grid">
-              {QUICK.filter(ok).map((q) => {
-                const on = keys.includes(q.k);
-                return (
-                  <button key={q.k} className={`quick-ic pick ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(q.k)} disabled={!on && keys.length >= 6}>
-                    <span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>
-                    <span className="qi-badge" aria-hidden>{on ? "✓" : "+"}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
@@ -415,6 +390,29 @@ function RestTimerSheet({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The quick-icon picker, inside Edit Home (owner, Dec 15: one place to change Home). Pick 3 to 6. */
+export function QuickPicker({ d }: { d: Data }) {
+  const ok = (q: (typeof QUICK)[number]) => !q.needs || (q.needs === "giddit" ? giddOn(d) : wants(d, q.needs));
+  const keys = (d.quick ?? QUICK_START).filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); });
+  const toggle = (k: string) => update((x) => {
+    const cur = (x.quick ?? QUICK_START).slice();
+    x.quick = cur.includes(k) ? (cur.length > 3 ? cur.filter((y) => y !== k) : cur) : cur.length < 6 ? [...cur, k] : cur;
+  });
+  return (
+    <div className="quick-grid">
+      {QUICK.filter(ok).map((q) => {
+        const on = keys.includes(q.k);
+        return (
+          <button key={q.k} className={`quick-ic pick ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(q.k)} disabled={!on && keys.length >= 6}>
+            <span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>
+            <span className="qi-badge" aria-hidden>{on ? "✓" : "+"}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

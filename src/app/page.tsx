@@ -18,7 +18,7 @@ import { AddToDay } from "@/components/AddToDay";
 import { Gym } from "@/components/GymIcons";
 import { streaks } from "@/lib/achievements";
 import { todaysPick } from "@/lib/library";
-import { inkOn, lookOf } from "@/lib/weekLook";
+import { dayLooks, inkOn, lookOf } from "@/lib/weekLook";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences } from "@/lib/routines";
 import type { Data } from "@/lib/types";
@@ -63,6 +63,8 @@ function HomeBody({ d }: { d: Data }) {
     ...occurrences(d, addDays(today, 1), addDays(today, 7)).map((o) => ({ key: `${o.schedule.id}-${o.date}`, date: o.date, name: o.routine.name, look: lookOf(o.routine.blocks, o.routine.kind, o.routine.name), sub: o.routine.planDay ? "From my plan" : "One of yours", href: null, occ: o })),
   ].filter((c) => c.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date));
   const view = !day || day === today ? "today" : day < today ? "past" : "future";
+  const ahead = days.filter((k) => k >= today);
+  const emptyAhead = wk === 0 ? coming.length === 0 : ahead.length > 0 && ahead.every((k) => dayLooks(d, k).length === 0);
   const cards = homeCards(d);
   const newcomer = isNewcomer(d);
   // Home never looks empty (owner, Dec 12): with no plan yet, the goals card and a plan to try show even if you
@@ -110,12 +112,18 @@ function HomeBody({ d }: { d: Data }) {
         >
           <WeekStrip d={d} offset={wk} selected={day ?? (wk === 0 ? today : null)} onSelect={(k) => setDay(k === today ? null : day === k ? null : k)} />
         </div>
-        {view === "today" && coming.length > 0 && (
+        {view === "today" && wk === 0 && coming.length > 0 && (
           <div className="ds-rows">
             {coming.slice(0, 3).map((c) => <ComingRow key={c.key} c={c} />)}
           </div>
         )}
-        {view === "today" && coming.length === 0 && <p className="muted small home-none">Nothing planned for the next 7 days.</p>}
+        {/* Empty week (owner, Dec 15): a clear way to put something on the calendar, this week or any week ahead. */}
+        {view === "today" && emptyAhead && (
+          <button className="week-empty" onClick={() => setAdding(days[0] > today ? days[0] : today)}>
+            <span className="we-plus" aria-hidden>+</span>
+            <span><b>Add something to your calendar</b><small>{wk === 0 ? "Nothing planned for the next 7 days." : `Nothing planned ${wk === 1 ? "next week" : "this week"} yet.`}</small></span>
+          </button>
+        )}
       </section>}
       {/* Calm Home (owner, Dec 15): no recap, Giddit card or goals card here any more. Home is what's going on,
           what's coming up (or that nothing is), and one way in: find a workout or build your own. */}

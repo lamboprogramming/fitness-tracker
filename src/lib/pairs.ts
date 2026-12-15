@@ -5,6 +5,7 @@ import { muscle } from "./parts";
 import { placeFits } from "./places";
 import { trainAtPlace } from "./library";
 import { update } from "./store";
+import { swapOptions } from "./swap";
 import type { Data, Exercise } from "./types";
 import { allExercises, findExercise } from "./workouts";
 
@@ -61,4 +62,67 @@ export function pairMoves(anchor: string, partner: string) {
     if (!d.picks.includes(partner)) d.picks = [...d.picks, partner];
     d.pickPairs = { ...(d.pickPairs ?? {}), [partner]: anchor };
   });
+}
+
+// Giddit recommends, everywhere (owner, Dec 15): "whenever somebody is swapping an exercise or even looking to add
+// another exercise, always give a recommendation… depending on the rest of the workout and their needs, 2
+// recommendations." Each pick says why in one line. Built on the same partner table as above.
+const PART_AREAS: Record<string, string[]> = {
+  Arms: ["Biceps", "Triceps", "Forearms"], Legs: ["Quads", "Hamstrings", "Calves"], Shoulders: ["Shoulders", "Rear delts"],
+  Glutes: ["Glutes", "Hamstrings"], Chest: ["Chest"], Back: ["Back"], Core: ["Core"],
+};
+const GEAR_WORD: Record<string, string> = { Bodyweight: "no equipment", Dumbbells: "dumbbells", Barbell: "a barbell", Kettlebell: "a kettlebell", Bands: "a band", Cable: "the cable", Machine: "a machine" };
+// The partner reason in a few words, for one-line recommendations.
+const SHORT: Record<string, string> = {
+  Biceps: "front and back of the arm", Triceps: "a full arm in the same time", Forearms: "grip works while your triceps rest",
+  Chest: "push then pull keeps your shoulders healthy", Back: "pull then push, no waiting around", Shoulders: "it balances the back of the shoulder",
+  "Rear delts": "front and back of the shoulder", Quads: "balanced legs protect your knees", Hamstrings: "back and front of the thigh",
+  Glutes: "a strong core guards your lower back", Calves: "a core move fills the rest", Core: "core and glutes hold your hips steady",
+};
+
+export type Rec = { ex: Exercise; why: string };
+
+/** Two moves that go well with this workout. `swap` = the move being replaced; otherwise `part` is where one is
+ *  being added. `moves` = what's already there (last = the move just added). */
+export function recsFor(d: Data, { swap, moves, part, have }: { swap?: Exercise; moves: Exercise[]; part?: string; have?: string[] }): Rec[] {
+  const place = trainAtPlace(d);
+  const taken = new Set([...moves.map((m) => m.id), ...(swap ? [swap.id] : [])]);
+  const ok = (e: Exercise) => !taken.has(e.id) && !e.mine && (!have || have.includes(e.equipment)) && (!place || placeFits(place, e));
+  const pool = allExercises(d).filter(ok);
+  // Gear the rest of the workout already uses: staying on it saves walking around the gym.
+  const gearCount = new Map<string, number>();
+  for (const m of moves) gearCount.set(m.equipment, (gearCount.get(m.equipment) ?? 0) + 1);
+  const mainGear = [...gearCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const byGear = (g?: string) => (a: Exercise, b: Exercise) => (a.equipment === g ? 0 : 1) - (b.equipment === g ? 0 : 1);
+  const out: Rec[] = [];
+  const push = (e: Exercise | undefined, why: string) => { if (e && !out.some((r) => r.ex.id === e.id)) out.push({ ex: e, why }); };
+
+  if (swap) {
+    const area = areaOf(swap);
+    // Start from the closest swaps (same movement first), then lean on what the rest of the workout uses.
+    const close = swapOptions(d, { exerciseId: swap.id, name: swap.name, equipment: swap.equipment } as never, null, [...taken], have as never)
+      .map((o) => o.ex).filter((e) => ok(e) && inArea(area)(e)).slice(0, 6);
+    const same = close.length ? close : pool.filter(inArea(area));
+    const p = PARTNER[area];
+    const partner = p && moves.find((m) => m.id !== swap.id && areaOf(m) === p.to);
+    const gear = partner?.equipment ?? mainGear;
+    const first = same.find((e) => e.equipment === gear && e.equipment !== swap.equipment) ?? same[0];
+    if (partner) push(first, `Same muscle, and it supersets with ${partner.name}: ${SHORT[area] ?? "opposite muscles"}.`);
+    else push(first, gear && first?.equipment === gear ? `Same muscle, with ${GEAR_WORD[gear] ?? gear.toLowerCase()} like the rest of your workout.` : "Same muscle, works it the same way.");
+    const second = same.find((e) => e.id !== first?.id && e.equipment !== first?.equipment);
+    push(second, `Same muscle from a new angle, with ${second ? GEAR_WORD[second.equipment] ?? second.equipment.toLowerCase() : ""}.`);
+    return out.slice(0, 2);
+  }
+
+  // Adding: 1) a superset partner for the last move, 2) whatever this part hasn't hit yet.
+  const last = moves[moves.length - 1];
+  const p = last && PARTNER[areaOf(last)];
+  if (last && p) push(pool.filter(inArea(p.to)).sort(byGear(last.equipment))[0], `Supersets with ${last.name}: ${SHORT[areaOf(last)] ?? "opposite muscles"}.`);
+  const covered = new Set([...moves.map(areaOf), ...out.map((r) => areaOf(r.ex))]);
+  const missing = (PART_AREAS[part ?? ""] ?? []).find((a) => !covered.has(a));
+  if (missing) push(pool.filter(inArea(missing)).sort(byGear(mainGear))[0], `No ${missing.toLowerCase()} move in your ${String(part).toLowerCase()} yet. This rounds it out.`);
+  const inPart = pool.filter((e) => e.body_part === part).sort(byGear(mainGear));
+  if (out.length < 2) push(inPart.find((e) => !out.some((r) => r.ex.id === e.id)), mainGear ? `Fits this part, with ${GEAR_WORD[mainGear] ?? mainGear.toLowerCase()} like the rest of your workout.` : "A solid main move to build this part on.");
+  if (out.length < 2) push(inPart.find((e) => !out.some((r) => r.ex.id === e.id) && e.equipment !== out[0]?.ex.equipment), "Same part, different gear, so it hits it a new way.");
+  return out.slice(0, 2);
 }

@@ -87,3 +87,58 @@ export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
     />
   );
 }
+
+/**
+ * A section's ⋯ (owner, Dec 15: "the same menu everywhere, and the options make sense"): the same card on a ready-made
+ * workout, a planned or live workout and the builder. Top row: Add a move, Watch, Swap. Then change it (moves, rounds,
+ * superset), move it, take it out. Anything a page can't do is left out; on a ready-made workout the changes open
+ * your own copy (`viaCopy`), since curated workouts stay as they are.
+ */
+export function SectionMenu({ label, rounds, viaCopy, onAddMove, onWatch, onSwap, onEdit, onRounds, onSuperset, onUp, onDown, onRemove, onAddToMine, inMine }: {
+  label: string; rounds?: number; viaCopy?: boolean;
+  onAddMove?: () => unknown; onWatch?: () => unknown; onSwap?: () => unknown; onEdit?: () => unknown;
+  onRounds?: (n: number) => unknown; onSuperset?: () => unknown; onUp?: () => unknown; onDown?: () => unknown; onRemove?: () => unknown;
+  onAddToMine?: () => unknown; inMine?: boolean;
+}) {
+  const next = rounds ? (rounds >= 5 ? 1 : rounds + 1) : 1;
+  const top = [
+    onAddMove && { icon: MI.add, label: "Add a move", onClick: onAddMove, close: true },
+    onWatch && { icon: MI.play, label: "Watch", onClick: onWatch, close: true },
+    onSwap && { icon: MI.swap, label: "Swap", onClick: onSwap, close: true },
+  ].filter(Boolean) as { icon: React.ReactNode; label: string; onClick: () => unknown }[];
+  const g = (xs: (false | undefined | { icon: React.ReactNode; label: string; sub?: string; onClick?: () => unknown })[]) => xs.filter(Boolean) as { icon: React.ReactNode; label: string; sub?: string; onClick?: () => unknown }[];
+  return (
+    <ActionMenu label={label} top={top}
+      groups={[
+        g([
+          onAddToMine && { icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add this part to my workout", sub: inMine ? "Tap to take it out" : "Mix it with your own moves", onClick: onAddToMine },
+        ]),
+        g([
+          onEdit && { icon: MI.edit, label: "Edit moves", sub: viaCopy ? "Makes your own copy to change" : "Sets, reps, weight and rest", onClick: onEdit },
+          onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, sub: viaCopy ? undefined : `Tap for ${next}`, onClick: () => { onRounds(next); return viaCopy ? undefined : `Now ${next === 1 ? "once through" : `${next} times`} ✓`; } },
+          onSuperset && { icon: MI.superset, label: "Superset", sub: viaCopy ? undefined : "Pair two moves back to back", onClick: onSuperset },
+        ]),
+        g([
+          onUp && { icon: MI.up, label: "Move up", onClick: onUp },
+          onDown && { icon: MI.down, label: "Move down", onClick: onDown },
+          onRemove && { icon: MI.remove, label: "Remove this part", onClick: onRemove },
+        ]),
+      ]} />
+  );
+}
+
+/** A move's ⋯ inside a section: Swap, How-to, YouTube on top; then edit and remove where the page allows. */
+export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove }: { name: string; onSwap?: () => unknown; onHowto?: () => unknown; onEdit?: () => unknown; onRemove?: () => unknown }) {
+  return (
+    <ActionMenu label={name}
+      top={[
+        ...(onSwap ? [{ icon: MI.swap, label: "Swap", onClick: onSwap, close: true }] : []),
+        ...(onHowto ? [{ icon: MI.info, label: "How-to", onClick: onHowto, close: true }] : []),
+        { icon: MI.play, label: "YouTube", onClick: () => { window.open(videoUrl(name), "_blank", "noopener"); }, close: true },
+      ]}
+      groups={[[
+        ...(onEdit ? [{ icon: MI.edit, label: "Edit sets & weight", onClick: onEdit }] : []),
+        ...(onRemove ? [{ icon: MI.remove, label: "Remove", onClick: onRemove }] : []),
+      ]]} />
+  );
+}

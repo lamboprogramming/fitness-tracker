@@ -22,6 +22,9 @@ import { WARMUPS } from "@/lib/workouts";
 import { BODY_PARTS, KINDS_OF_DAY, type Block, type BlockPart, type Data, type Extra, type Workout, type WorkoutExercise } from "@/lib/types";
 import { FoldChevron, useFolds } from "@/components/Fold";
 import { RepeatTimes } from "@/components/Icons";
+import { SectionMenu } from "@/components/RowMenus";
+import { WatchMoves } from "@/components/WatchMoves";
+import type { Line } from "@/lib/library";
 import { blockTint } from "@/lib/parts";
 import { ExerciseThumb } from "@/components/ExerciseFigure";
 import {
@@ -144,6 +147,12 @@ function Builder({ d }: { d: Data }) {
   };
   const discard = () => { setBlocks([]); setNoWarm(false); setNoCool(false); setName(""); setKind(""); setCustomKind(""); setExtras([]); update((dd) => { delete dd.draft; dd.picks = []; delete dd.pickPairs; }); };
   // ⟳ on a section: sets for every move in it (3 → 4 → 5 → 1 → 2).
+  const moveBlock = (buid: string, dir: -1 | 1) => setBlocks((bs) => {
+    const out = [...bs]; const i = out.findIndex((x) => x.uid === buid); const j = i + dir;
+    if (i < 0 || j < 0 || j >= out.length) return bs;
+    [out[i], out[j]] = [out[j], out[i]]; return out;
+  });
+  const [watchB, setWatchB] = useState<{ title: string; lines: Line[] } | null>(null);
   const cycleSets = (buid: string) => setBlock(buid, (b) => {
     const n = Math.max(...b.exercises.map((e) => e.sets.length));
     const next = n >= 5 ? 1 : n + 1;
@@ -351,6 +360,16 @@ function Builder({ d }: { d: Data }) {
                 <button className={`repeat-badge ${sets > 1 ? "" : "one"}`} style={{ background: "none", border: 0 }} onClick={() => cycleSets(b.uid)} aria-label={`${sets} sets each. Tap to change`}>
                   <span key={sets} className="spin-in"><RepeatTimes n={sets} size={34} /></span><span className="repeat-word">{sets === 1 ? "set" : "sets"}</span>
                 </button>
+                {/* The same ⋯ as everywhere (owner, Dec 15). */}
+                <SectionMenu label={b.part} rounds={sets}
+                  onAddMove={() => setPicking(true)}
+                  onWatch={() => setWatchB({ title: b.part, lines: b.exercises.map((e): Line => ({ name: e.name, extra: "", amount: "", text: "", reps: e.sets[0]?.target ?? 10, secs: e.kind === "timed" ? e.sets[0]?.target ?? 30 : null })) })}
+                  onEdit={() => { if (!open) folds.toggle(b.uid); setEditEx(b.exercises[0]?.uid ?? null); }}
+                  onRounds={(n) => setBlock(b.uid, (bb) => ({ ...bb, exercises: bb.exercises.map((e) => ({ ...e, sets: Array.from({ length: n }, (_, i) => ({ ...(e.sets[i] ?? e.sets[e.sets.length - 1] ?? { target: 10, weight: "" }), done: false })) })) }))}
+                  onSuperset={b.exercises.length > 1 ? () => { if (!open) folds.toggle(b.uid); setPairing(null); } : undefined}
+                  onUp={bi > 0 ? () => moveBlock(b.uid, -1) : undefined}
+                  onDown={bi < blocks.filter((x) => x.exercises.length).length - 1 ? () => moveBlock(b.uid, 1) : undefined}
+                  onRemove={() => setBlocks((bs) => { setUndoBlocks({ text: `${b.part} removed`, blocks: bs }); return bs.filter((x) => x.uid !== b.uid); })} />
               </div>
               {open && <div className="sec-body">
               {b.exercises.map((e, ei) => {
@@ -420,6 +439,7 @@ function Builder({ d }: { d: Data }) {
         <ExerciseChecklist d={d} start={focus || undefined} have={blocks.flatMap((b) => b.exercises.map((e) => e.exerciseId))}
           onAdd={addChecked} onCopy={(bs) => setBlocks((cur) => [...cur, ...bs])} onClose={() => setPicking(false)} />
       )}
+      {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
       {undoBlocks && (
         <div className="undo-bar" role="status">
           <span className="grow">{undoBlocks.text}</span>

@@ -28,6 +28,8 @@ import type { Data } from "@/lib/types";
 import { SwapSheet } from "@/components/workout/SwapSheet";
 import { SwitchSheet } from "@/components/workout/SwitchSheet";
 import { WatchMoves } from "@/components/WatchMoves";
+import { MoveMenu, SectionMenu } from "@/components/RowMenus";
+import { keepReadyMade } from "@/lib/mine";
 import { MusicButton } from "@/components/MusicButton";
 import { FoldAll, FoldChevron, useFolds } from "@/components/Fold";
 import { ChevronDown, PlayIcon, RepeatTimes, XIcon } from "@/components/Icons";
@@ -44,6 +46,8 @@ const FORMAT = <svg {...ic}><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" c
 function Body({ d }: { d: Data }) {
   const { key } = useParams<{ key: string }>();
   const router = useRouter();
+  // Changes to a curated workout open your own copy in the builder (owner, Dec 15: curated stays as it is).
+  const editCopy = () => { if (!w) return; const id = keepReadyMade(w.key); if (id) router.push(`/workout/new?routine=${id}&edit=1`); };
   const w = libWorkout(key);
   const [fit0, setFit] = useState<Fit>(() => ({ ...defaultFit(d), swaps: d.libSwaps?.[key] }));
   // The Workouts switch (Gym / Home gear / No equipment) applies live (owner, Dec 15).
@@ -165,8 +169,14 @@ function Body({ d }: { d: Data }) {
           {planSecs.map((b, i) => (
             <div key={i} className="pp-group">
               <div className="pp-head">
-                <b>{b.name}</b>
-                <span className="small muted">{b.rounds > 1 ? `Do these ${b.rounds} times${b.rest ? ` · rest ${clock(b.rest)} between` : ""}` : "Once through"}</span>
+                <span className="grow" style={{ minWidth: 0 }}><b>{b.name}</b>
+                <span className="small muted" style={{ display: "block" }}>{b.rounds > 1 ? `Do these ${b.rounds} times${b.rest ? ` · rest ${clock(b.rest)} between` : ""}` : "Once through"}</span></span>
+                {(() => { const bi = i - (p.prep.length ? 1 : 0); const ok = bi >= 0 && bi < p.blocks.length; return (
+                  <SectionMenu label={b.name} rounds={b.rounds} viaCopy onAddMove={editCopy} onWatch={() => setWatch({ title: b.name, lines: b.lines })}
+                    onSwap={ok ? () => { setDetail(true); folds.setAll([String(i)], true); } : undefined}
+                    onEdit={editCopy} onRounds={editCopy} onSuperset={editCopy} onRemove={editCopy}
+                    onAddToMine={ok ? () => toggleSection(w, fit, bi) : undefined} inMine={ok ? sectionInDraft(d, w, b.name) : undefined} />
+                ); })()}
               </div>
               {b.lines.map((l, j) => (
                 <Link key={j} className="pp-line" href={howtoHref(l.name)}>
@@ -181,12 +191,13 @@ function Body({ d }: { d: Data }) {
         </div>
       ) : (
         <>
-          <div className="between"><span className="small muted">Tap ⇄ to swap a move</span><FoldAll folds={folds} keys={planSecs.map((_, i) => String(i))} /></div>
+          <div className="between"><span className="small muted">Tap ⋯ to swap or change a move</span><FoldAll folds={folds} keys={planSecs.map((_, i) => String(i))} /></div>
           {planSecs.map((b, i) => {
             const bi = i - (p.prep.length ? 1 : 0);
             const swappable = bi >= 0 && bi < p.blocks.length;
             return <Section key={i} n={i + 1} name={b.name} rounds={b.rounds} rest={b.rest} lines={b.lines} open={folds.isOpen(String(i))} onToggle={() => folds.toggle(String(i))} onSwap={swappable ? (li) => setSwapAt([bi, li]) : undefined} onWatch={() => setWatch({ title: b.name, lines: b.lines })}
-              added={swappable ? sectionInDraft(d, w, b.name) : undefined} onAdd={swappable ? () => toggleSection(w, fit, bi) : undefined} tip={tipAt(i)} />;
+              added={swappable ? sectionInDraft(d, w, b.name) : undefined} onAdd={swappable ? () => toggleSection(w, fit, bi) : undefined} tip={tipAt(i)} onEditCopy={editCopy}
+              onHowto={(name) => router.push(howtoHref(name))} />;
           })}
         </>
       )}
@@ -313,7 +324,7 @@ function Body({ d }: { d: Data }) {
   );
 }
 
-function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch, added, onAdd, tip }: { tip?: React.ReactNode; n: number; name: string; rounds: number; rest?: number; lines: Line[]; open: boolean; onToggle: () => void; onSwap?: (i: number) => void; onWatch: () => void; added?: boolean; onAdd?: () => void }) {
+function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch, added, onAdd, tip, onEditCopy, onHowto }: { onEditCopy: () => void; onHowto: (name: string) => void; tip?: React.ReactNode; n: number; name: string; rounds: number; rest?: number; lines: Line[]; open: boolean; onToggle: () => void; onSwap?: (i: number) => void; onWatch: () => void; added?: boolean; onAdd?: () => void }) {
   return (
     <section className={`sec-card ${open ? "" : "closed"}`}>
       <div className="sec-head">
@@ -323,6 +334,9 @@ function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch
           <FoldChevron open={open} />
         </button>
         <span className={`repeat-badge ${rounds > 1 ? "" : "one"}`} role="img" aria-label={rounds > 1 ? `Repeat ${rounds} times` : "Once through"} title={rounds > 1 ? `Repeat ${rounds} times` : "Once through"}><RepeatTimes n={rounds} size={34} /><span className="repeat-word">{rounds > 1 ? "times" : "once"}</span></span>
+        {/* The same ⋯ as everywhere (owner, Dec 15). */}
+        <SectionMenu label={name} rounds={rounds} viaCopy onAddMove={onEditCopy} onWatch={onWatch} onSwap={onSwap && !open ? onToggle : undefined}
+          onEdit={onEditCopy} onRounds={onEditCopy} onSuperset={onEditCopy} onRemove={onEditCopy} onAddToMine={onAdd} inMine={added} />
       </div>
       {open && <>
       {lines.map((l, i) => (
@@ -333,7 +347,7 @@ function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch
             {(l.extra || (l.note && !/^each side$/i.test(l.note)) || l.was) && <div className="nt">{[l.was && `instead of ${l.was}`, l.extra, l.note && !/^each side$/i.test(l.note) ? l.note : ""].filter(Boolean).join(" · ")}</div>}
           </span>
           <span className="amt-pill">{pill(l)}</span>
-          {onSwap && <button className="icon-btn sm plain" style={{ color: "var(--text-muted)" }} aria-label={`Swap ${l.name}`} onClick={() => onSwap(i)}>⇄</button>}
+          <MoveMenu name={l.name} onSwap={onSwap ? () => onSwap(i) : undefined} onHowto={() => onHowto(l.name)} onEdit={onEditCopy} />
         </div>
       ))}
       {!!rest && rounds > 1 && (
@@ -341,12 +355,7 @@ function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch
       )}
       {tip}
       <button className="watch-btn" onClick={onWatch}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the moves <span className="muted">· {lines.length}</span></button>
-      {onAdd && (
-        <div className="sec-add-row">
-          <button className={`sec-add ${added ? "on" : ""}`} aria-pressed={!!added} onClick={onAdd}>{added ? "✓ In my workout" : "+ Add just this part to my workout"}</button>
-          {added && <Link className="link small" href="/workout/new">Review ›</Link>}
-        </div>
-      )}
+      <button className="sec-add" onClick={onEditCopy}>+ Add a move <span className="muted">· in your own copy</span></button>
       </>}
     </section>
   );

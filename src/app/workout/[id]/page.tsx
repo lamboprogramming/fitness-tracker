@@ -27,6 +27,9 @@ import { MusicButton } from "@/components/MusicButton";
 import { doLater, endForSwitch, restoreWorkout, shortenWorkout, skipExercise, swapExercise } from "@/lib/improvise";
 import { SwitchSheet } from "@/components/workout/SwitchSheet";
 import { Cockpit } from "@/components/workout/Cockpit";
+import { SectionMenu } from "@/components/RowMenus";
+import { WatchMoves } from "@/components/WatchMoves";
+import type { Line } from "@/lib/library";
 import { Celebrate } from "@/components/Celebrate";
 import { streaks } from "@/lib/achievements";
 import { RepeatSheet } from "@/components/RepeatSheet";
@@ -71,7 +74,7 @@ function WorkoutView({ d }: { d: Data }) {
   const [run, setRun] = useState<SetRun | null>(null);
   const [swapFor, setSwapFor] = useState<string | null>(null); // exercise uid with the Swap sheet open
   const [undo, setUndo] = useState<{ text: string; before: Workout } | null>(null);
-  const [secMenu, setSecMenu] = useState<string | null>(null);
+  const [watchB, setWatchB] = useState<{ title: string; lines: Line[] } | null>(null);
   const [addingSec, setAddingSec] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [justDone, setJustDone] = useState(false); // the celebration plays once, right after Finish
@@ -523,17 +526,17 @@ function WorkoutView({ d }: { d: Data }) {
               <FoldChevron open={bOpen} />
             </button>
             {canEdit && !bDone ? (
-              <span style={{ position: "relative" }}>
-                <button className="icon-btn sm plain" aria-label={`${sectionTitle(b)} options`} aria-expanded={secMenu === b.uid} onClick={() => setSecMenu(secMenu === b.uid ? null : b.uid)}>⋯</button>
-                {secMenu === b.uid && (
-                  <span className="pop-menu" role="menu">
-                    {b.from !== "Cardio" && b.part !== "HIIT" && <button role="menuitem" onClick={() => { keepUndo(`${sectionTitle(b)} swapped`); mutate((x) => swapSection(d, x, b.uid)); setSecMenu(null); }}>Swap the whole section</button>}
-                    {bi > 0 && <button role="menuitem" onClick={() => { mutate((x) => moveSection(x, b.uid, -1)); setSecMenu(null); }}>Move up</button>}
-                    {bi < w.blocks.length - 1 && <button role="menuitem" onClick={() => { mutate((x) => moveSection(x, b.uid, 1)); setSecMenu(null); }}>Move down</button>}
-                    <button role="menuitem" className="danger" onClick={() => { keepUndo(`${sectionTitle(b)} removed`); mutate((x) => removeSection(x, b.uid)); setSecMenu(null); }}>Remove section</button>
-                  </span>
-                )}
-              </span>
+              // The same ⋯ as everywhere (owner, Dec 15): add, watch, swap; edit, rounds, superset; move; remove.
+              <SectionMenu label={sectionTitle(b)} rounds={Math.max(1, ...b.exercises.map((e) => e.sets.length))}
+                onAddMove={w.together ? undefined : () => { folds.setAll([b.uid], true); setPickerFor(b.uid); }}
+                onWatch={() => setWatchB({ title: sectionTitle(b), lines: b.exercises.map((e): Line => ({ name: e.name, extra: "", amount: "", text: "", reps: e.sets[0]?.target ?? 10, secs: e.kind === "timed" ? e.sets[0]?.target ?? 30 : null })) })}
+                onSwap={b.from !== "Cardio" && b.part !== "HIIT" ? () => { keepUndo(`${sectionTitle(b)} swapped`); mutate((x) => swapSection(d, x, b.uid)); } : undefined}
+                onEdit={() => folds.setAll([b.uid], true)}
+                onRounds={(n) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) for (const e of bb.exercises) { const base = e.sets[e.sets.length - 1] ?? { target: 10, weight: "", done: false }; e.sets = Array.from({ length: n }, (_, k) => e.sets[k] ?? { ...base, done: false }); } })}
+                onSuperset={b.exercises.length > 1 && !b.exercises[0].superset ? () => superset(b.exercises[0].uid, b.exercises[1].uid) : undefined}
+                onUp={bi > 0 ? () => mutate((x) => moveSection(x, b.uid, -1)) : undefined}
+                onDown={bi < w.blocks.length - 1 ? () => mutate((x) => moveSection(x, b.uid, 1)) : undefined}
+                onRemove={() => { keepUndo(`${sectionTitle(b)} removed`); mutate((x) => removeSection(x, b.uid)); }} />
             ) : (() => { const m = Math.max(0, ...b.exercises.map((e) => e.sets.length)); return <span className={`repeat-badge ${m > 1 ? "" : "one"}`}><RepeatTimes n={m} size={34} /><span className="repeat-word">{m === 1 ? "set" : "sets"}</span></span>; })()}
           </div>
           {bOpen && <div className="sec-body">
@@ -578,10 +581,10 @@ function WorkoutView({ d }: { d: Data }) {
             </div>
           ))}
           {canEdit && !w.together && (pickerFor === b.uid ? (
-            <ExercisePicker d={d} part={b.part} onClose={() => setPickerFor(null)}
+            <ExercisePicker d={d} part={b.part} context={b.exercises.map((x) => x.exerciseId)} onClose={() => setPickerFor(null)}
               onPick={(p) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) bb.exercises.push(newWorkoutExercise(p, { hiit: b.part === "HIIT" })); })} />
           ) : (
-            <button className="sec-add" onClick={() => setPickerFor(b.uid)}>+ Add exercise</button>
+            <button className="sec-add" onClick={() => setPickerFor(b.uid)}>+ Add a move</button>
           ))}
           {canCheck && bDone < bAll && (bSkip && bDone + bSkip === bAll
             ? <button className="sec-skip" onClick={() => setSkip(false)}>Skipped · Undo</button>
@@ -655,7 +658,7 @@ function WorkoutView({ d }: { d: Data }) {
       {/* Calmer while lifting (owner, Dec 9): the end-of-workout bits fold into one row until every set is done. */}
       {(w.status === "in_progress" || w.status === "paused") && doneSets < total && !wrapOpen ? (
         <button className="card between" style={{ textAlign: "left", color: "inherit" }} onClick={() => setWrapOpen(true)} aria-expanded={false}>
-          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How it went, notes, stretching, photos · opens when your sets are done</span></span>
+          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How hard it was, stretching, photos · opens when your sets are done</span></span>
           <span className="link">Show</span>
         </button>
       ) : (
@@ -695,6 +698,7 @@ function WorkoutView({ d }: { d: Data }) {
         </>
       )}
 
+      {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
       {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
       <div className="bottombar">
         {timer && (
