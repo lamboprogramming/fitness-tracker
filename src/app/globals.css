@@ -2963,3 +2963,5 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .set-group-head b { font-size: 16px; }
 .set-group-body { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 12px; }
 .set-group-body > .card { box-shadow: none; }
+.mem-row { display: flex; align-items: center; gap: 8px; }
+.mem-link { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-width: 0; padding: 4px 0; }

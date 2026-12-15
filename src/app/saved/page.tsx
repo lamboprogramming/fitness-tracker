@@ -16,6 +16,7 @@ import { exercisesPayload, shareLink, shareUrl } from "@/lib/share";
 import { newPlan, planColor } from "@/lib/mine";
 import { collectionRoutines, collectionsOf, looseRoutines, newCollection, tintOf } from "@/lib/collections";
 import { Screen } from "@/components/Chrome";
+import { SentToYou } from "@/components/SentToYou";
 import { MoveRow } from "@/components/PartShelf";
 import { savedWorkoutKeys } from "@/components/SavedRows";
 import { update } from "@/lib/store";
@@ -40,6 +41,8 @@ function Body({ d }: { d: Data }) {
       <AppHeader d={d} />
       <h1 className="title page-title">Saved <TourButton page="saved" /></h1>
 
+      {/* Sent to me (owner, Dec 15): what friends sent you, with their first name, on top of Saved. */}
+      <SentToYou />
       <div className="seg search-scope three" role="tablist" aria-label="Saved">
         <button role="tab" className={tab === "w" ? "on" : ""} aria-selected={tab === "w"} onClick={() => setTab("w")}>Workouts</button>
         <button role="tab" className={tab === "mine" ? "on" : ""} aria-selected={tab === "mine"} onClick={() => setTab("mine")}>Made by me</button>
@@ -72,7 +75,7 @@ function Body({ d }: { d: Data }) {
 
       {/* Everything else that's yours, in one place (restructure, Dec 12). */}
       <section className="card song-list" aria-label="Also yours" style={{ gap: 0 }}>
-        <Link className="set-row saved-link" href="/workout?tab=sent"><b>Sent &amp; shared</b><span className="grow" /><span aria-hidden>›</span></Link>
+        <Link className="set-row saved-link" href="/workout?tab=sent"><b>Sent by me</b><span className="grow" /><span aria-hidden>›</span></Link>
         <Link className="set-row saved-link" href="/food/plan"><b>Meal plan</b><span className="grow" /><span aria-hidden>›</span></Link>
       </section>
 

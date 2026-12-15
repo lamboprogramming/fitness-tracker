@@ -19,9 +19,9 @@ export function SentToYou() {
   // Nothing sent yet: say nothing (Dec 12 clean-up). Sending lives on each workout's Share button.
   if (!open.length) return null;
   return (
-    <section className="stack-sm" aria-label="Sent to you">
+    <section className="stack-sm" aria-label="Sent to me">
       <div className="between">
-        <span className="label">Sent to you</span>
+        <span className="label">Sent to me</span>
         <span className="small"><Link className="link" href="/send">Send a workout</Link> <span className="muted">·</span> <Link className="link" href="/friends">Friends</Link></span>
       </div>
       {open.map((x) => {
