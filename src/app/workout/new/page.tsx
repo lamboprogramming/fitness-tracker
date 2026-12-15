@@ -337,7 +337,8 @@ function Builder({ d }: { d: Data }) {
           <div className="row" style={{ gap: 10, alignItems: "center" }}>
             <span className="plan-n static">{cameWithMoves ? 2 : 3}</span>
             <b className="grow">Set it</b>
-            {nEx > 1 && <button className={`btn tiny ${pairing !== false ? "primary" : ""}`} aria-pressed={pairing !== false} onClick={() => setPairing(pairing === false ? null : false)}>⛓ Superset</button>}
+            {/* Superset starts from a part's ⋯ (one way, Dec 15); this only ends pairing. */}
+            {pairing !== false && <button className="btn tiny primary" onClick={() => setPairing(false)}>Done pairing</button>}
           </div>
           <span className="small muted">{pairing === false ? "Tap a move to change its sets, reps, weight or time." : pairing ? "Now tap the move to pair it with." : "Tap two moves to do them back to back."}</span>
         </div>
@@ -426,7 +427,6 @@ function Builder({ d }: { d: Data }) {
                 );
               })}
               {b.part === "Legs" && b.exercises.length > 0 && <LegDayTip b={b} onAdd={(x) => setBlock(b.uid, (bb) => ({ ...bb, exercises: [...bb.exercises, withLast(newWorkoutExercise(x))] }))} />}
-              <button className="sec-add" onClick={() => setPicking(true)}>+ Add moves</button>
               </div>}
             </div>
           );

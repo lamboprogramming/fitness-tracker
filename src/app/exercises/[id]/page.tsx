@@ -1,4 +1,6 @@
 "use client";
+import { WeekCompare } from "@/components/Blocks";
+import { lastSessions } from "@/lib/activity";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -57,7 +59,9 @@ function Body({ d }: { d: Data }) {
       <section className="card">
         <span className="card-title">Your history</span>
         {history.length === 0 && <span className="small muted">Not logged yet. Its sets show here after you finish a workout with it.</span>}
-        {history.map(({ w, x }) => (
+        {/* Side by side (one layout, Dec 15): your last few times, set by set, with how hard it felt. */}
+        <WeekCompare sessions={lastSessions(d, e.id, 4)} />
+        {history.slice(0, 5).map(({ w, x }) => (
           <Link key={x.uid} href={`/day/${w.id}`} className="between list-row">
             <span>{shortDate(w.date)}</span>
             <span className="small muted">

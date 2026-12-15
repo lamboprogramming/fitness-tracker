@@ -35,17 +35,10 @@ export function ExerciseMenu({ d, e }: { d: Data; e: Exercise }) {
         { icon: MI.share, label: "Share", onClick: () => shareLink(e.name, `${window.location.origin}/exercises/${e.id}`) },
       ]}
       groups={[
-        // Build with it (owner, Dec 15: superset from the same menu).
+        // Small menu (owner, Dec 15): 3 actions on top, at most 3 rows. Building happens from the bag after Add.
         [
           ...(mate ? [{ icon: MI.superset, label: "Superset it", sub: `With ${mate.name}`, onClick: () => { if (!inQueue(getData(), e.id)) toggleQueue(e.id); pairMoves(e.id, mate.id); return "Both added as a superset ✓"; } }] : []),
-          { icon: MI.build, label: "Build a workout with this", onClick: () => { if (!inQueue(getData(), e.id)) toggleQueue(e.id); router.push("/workout/new"); } },
-        ],
-        // Learn it: the same two buttons as the move page.
-        [
-          { icon: MI.info, label: "How-to steps", sub: `Works ${muscleNote(e.body_part, e.target) || e.body_part.toLowerCase()}`, href: `/exercises/${e.id}` },
-          { icon: MI.play, label: "Watch on YouTube", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); } },
-        ],
-        [
+          { icon: MI.info, label: "How-to steps", sub: "Steps and a video", href: `/exercises/${e.id}` },
           { icon: MI.history, label: "Your history", sub: last ? `Last: ${last}` : "Not done yet", href: `/exercises/${e.id}` },
         ],
       ]}
@@ -75,14 +68,6 @@ export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
           { icon: MI.calendar, label: "Add to calendar", href: `/workout/browse/${w.key}?plan=1` },
           { icon: MI.extend, label: "Extend", sub: "A few days, or up to 3 months", href: `/workout/browse/${w.key}?extend=1` },
         ],
-        [
-          { icon: MI.queue, label: "Add its moves to my workout", sub: "Mix them with your own", onClick: () => {
-            const ids = moveIds();
-            update((x) => { x.picks = [...x.picks, ...ids.filter((id) => !x.picks.includes(id))]; });
-            return ids.length ? `${ids.length} move${ids.length === 1 ? "" : "s"} added to your workout ✓` : "No moves to add from this one";
-          } },
-          { icon: MI.list, label: "See the moves", sub: w.format, href: `/workout/browse/${w.key}` },
-        ],
       ]}
     />
   );
@@ -109,21 +94,15 @@ export function SectionMenu({ label, rounds, viaCopy, onAddMove, onWatch, onSwap
   const g = (xs: (false | undefined | { icon: React.ReactNode; label: string; sub?: string; onClick?: () => unknown })[]) => xs.filter(Boolean) as { icon: React.ReactNode; label: string; sub?: string; onClick?: () => unknown }[];
   return (
     <ActionMenu label={label} top={top}
-      groups={[
-        g([
-          onAddToMine && { icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add this part to my workout", sub: inMine ? "Tap to take it out" : "Mix it with your own moves", onClick: onAddToMine },
-        ]),
-        g([
-          onEdit && { icon: MI.edit, label: "Edit moves", sub: viaCopy ? "Makes your own copy to change" : "Sets, reps, weight and rest", onClick: onEdit },
-          onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, sub: viaCopy ? undefined : `Tap for ${next}`, onClick: () => { onRounds(next); return viaCopy ? undefined : `Now ${next === 1 ? "once through" : `${next} times`} ✓`; } },
-          onSuperset && { icon: MI.superset, label: "Superset", sub: viaCopy ? undefined : "Pair two moves back to back", onClick: onSuperset },
-        ]),
-        g([
-          onUp && { icon: MI.up, label: "Move up", onClick: onUp },
-          onDown && { icon: MI.down, label: "Move down", onClick: onDown },
-          onRemove && { icon: MI.remove, label: "Remove this part", onClick: onRemove },
-        ]),
-      ]} />
+      groups={viaCopy ? [g([
+        onAddToMine && { icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add this part to my workout", sub: inMine ? "Tap to take it out" : "Mix it with your own moves", onClick: onAddToMine },
+        onEdit && { icon: MI.edit, label: "Change it in my own copy", sub: "Moves, rounds, supersets", onClick: onEdit },
+      ])] : [g([
+        // Small menu (owner, Dec 15): at most 3 rows. Sets and reps change by tapping a move.
+        onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, sub: `Tap for ${next}`, onClick: () => { onRounds(next); return `Now ${next === 1 ? "once through" : `${next} times`} ✓`; } },
+        onSuperset && { icon: MI.superset, label: "Superset", sub: "Pair two moves back to back", onClick: onSuperset },
+        onRemove && { icon: MI.remove, label: "Remove this part", onClick: onRemove },
+      ])]} />
   );
 }
 

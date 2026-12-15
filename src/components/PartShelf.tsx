@@ -12,6 +12,7 @@ import { allExercises } from "@/lib/workouts";
 import { MUSCLE_GROUPS, exerciseCount, partInfo, partsIn, workoutsFor, type PartInfo , muscleNote } from "@/lib/parts";
 import { ExerciseMenu } from "./RowMenus";
 import { BodyFigure, TONES, toneOf } from "./BodyFigure";
+import { ExerciseThumb } from "./ExerciseFigure";
 
 /** Lit muscles on the body part cards: red-orange, so the part reads on every card colour (owner, Dec 10). */
 export const MUSCLE_HOT = "#FF5A1F";
@@ -23,7 +24,6 @@ import type { Fit } from "@/lib/library";
 import type { BodyPart, Data, Exercise } from "@/lib/types";
 import { CheckIcon, PlusIcon, SearchIcon, XIcon } from "./Icons";
 
-const EQUIP_TAG: Record<string, string> = { Dumbbells: "DB", Kettlebell: "KB", Barbell: "BB", Bands: "Band", Machine: "Mach", Cable: "Cable", Bodyweight: "BW" };
 const EQUIP_WORD: Record<string, string> = { Dumbbells: "Dumbbell", Kettlebell: "Kettlebell", Barbell: "Barbell", Bands: "Band", Machine: "Machine", Cable: "Cable", Bodyweight: "Bodyweight", Other: "Other" };
 
 export function PartShelf({ d, p, fit, open, onToggle }: { d: Data; p: PartInfo; fit: Fit; open: boolean; onToggle: () => void }) {
@@ -147,9 +147,8 @@ export function MoveRow({ d, e }: { d: Data; e: Exercise }) {
   const info = partInfo(e.body_part);
   return (
     <div className={`list-item ${on ? "on" : ""}`}>
-      <Link href={`/exercises/${e.id}`} className="li-art" style={{ "--from": TONES[toneOf(e.body_part)].lo, "--to": TONES[toneOf(e.body_part)].edge } as CSSProperties} aria-hidden tabIndex={-1}>
-        <span className="li-letter">{EQUIP_TAG[e.equipment] ?? e.name[0]}</span>
-      </Link>
+      {/* Mini body (owner, Dec 15 picked B): the same picture as every other exercise row. */}
+      <Link href={`/exercises/${e.id}`} aria-hidden tabIndex={-1} style={{ flex: "none" }}><ExerciseThumb id={e.id} bodyPart={e.body_part} size={56} /></Link>
       <Link href={`/exercises/${e.id}`} className="li-txt">
         <b>{e.name}</b>
         <span className="num">{e.body_part}{muscleNote(e.body_part, e.target) ? ` (${muscleNote(e.body_part, e.target)})` : ""} · {e.equipment === "Bodyweight" ? "No equipment" : e.equipment} · {planText(e)}{last ? ` · Last: ${last}` : ""}</span>

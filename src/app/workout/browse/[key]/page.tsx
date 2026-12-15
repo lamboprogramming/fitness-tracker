@@ -23,7 +23,6 @@ import { CATEGORY_ABOUT } from "@/lib/content/about";
 import { ExtendSheet } from "@/components/ExtendSheet";
 import { TrainAtSwitch } from "@/components/TrainAt";
 import { recommendFor } from "@/lib/recommend";
-import { sideCue } from "@/lib/workouts";
 import type { Data } from "@/lib/types";
 import { SwapSheet } from "@/components/workout/SwapSheet";
 import { SwitchSheet } from "@/components/workout/SwitchSheet";
@@ -31,8 +30,8 @@ import { WatchMoves } from "@/components/WatchMoves";
 import { MoveMenu, SectionMenu } from "@/components/RowMenus";
 import { keepReadyMade } from "@/lib/mine";
 import { MusicButton } from "@/components/MusicButton";
-import { FoldAll, FoldChevron, useFolds } from "@/components/Fold";
-import { ChevronDown, PlayIcon, RepeatTimes, XIcon } from "@/components/Icons";
+import { FoldChevron } from "@/components/Fold";
+import { ChevronDown, PlayIcon, XIcon } from "@/components/Icons";
 
 export default function LibraryWorkout() {
   return <Screen>{(d) => <Body d={d} />}</Screen>;
@@ -62,10 +61,6 @@ function Body({ d }: { d: Data }) {
   const [build, setBuild] = useState(false);
   // Opened from the ⋯ menu (owner, Dec 15: one menu for every option): ?extend=1 opens Extend.
   useEffect(() => { if (new URLSearchParams(window.location.search).get("extend")) setBuild(true); }, []);
-  const [detail, setDetailS] = useState(false);
-  useEffect(() => { setDetailS(localStorage.getItem("giddit:lib-detail") === "1"); }, []);
-  const setDetail = (on: boolean) => { setDetailS(on); localStorage.setItem("giddit:lib-detail", on ? "1" : "0"); };
-  const folds = useFolds(`lib:${key}`);
 
   if (!w) return <p className="muted">That workout isn't here any more. <Link className="link" href="/workout">Back to Workouts</Link></p>;
   const c = category(w.cat)!;
@@ -157,14 +152,14 @@ function Body({ d }: { d: Data }) {
       {/* Dec 12 cleanup (owner): exercises first, in plain words; the details, description and options fold away. */}
       <div className="between">
         <h2 className="title" style={{ fontSize: 22 }}>What you&apos;ll do</h2>
-        <button className="link small" onClick={() => setDetail(!detail)} aria-pressed={detail}>{detail ? "Simple view" : "Show details"}</button>
       </div>
       {changed > 0 && (
         <span className="small" style={{ color: "var(--accent)" }}>
           {changed} move{changed === 1 ? "" : "s"} changed to fit {d.trainAt === "home" ? "what you have at home" : d.trainAt === "none" ? "no equipment" : place ? "what you have" : "your swaps"}.
         </span>
       )}
-      {!detail ? (
+      {/* One view (owner, Dec 15 cleanup): the plain list, with a ⋯ on each part and each move. */}
+      {(
         <div className="plain-plan">
           {planSecs.map((b, i) => (
             <div key={i} className="pp-group">
@@ -173,33 +168,26 @@ function Body({ d }: { d: Data }) {
                 <span className="small muted" style={{ display: "block" }}>{b.rounds > 1 ? `Do these ${b.rounds} times${b.rest ? ` · rest ${clock(b.rest)} between` : ""}` : "Once through"}</span></span>
                 {(() => { const bi = i - (p.prep.length ? 1 : 0); const ok = bi >= 0 && bi < p.blocks.length; return (
                   <SectionMenu label={b.name} rounds={b.rounds} viaCopy onAddMove={editCopy} onWatch={() => setWatch({ title: b.name, lines: b.lines })}
-                    onSwap={ok ? () => { setDetail(true); folds.setAll([String(i)], true); } : undefined}
                     onEdit={editCopy} onRounds={editCopy} onSuperset={editCopy} onRemove={editCopy}
                     onAddToMine={ok ? () => toggleSection(w, fit, bi) : undefined} inMine={ok ? sectionInDraft(d, w, b.name) : undefined} />
                 ); })()}
               </div>
-              {b.lines.map((l, j) => (
-                <Link key={j} className="pp-line" href={howtoHref(l.name)}>
-                  <span className="grow">{l.name}{l.was && <span className="small faint"> · instead of {l.was}</span>}{worksOf(l.name) && <span className="pp-works">{worksOf(l.name)}</span>}</span>
-                  <span className="pp-amt">{plainAmt(l)}</span><span className="pp-go" aria-hidden>›</span>
-                </Link>
-              ))}
+              {b.lines.map((l, j) => {
+                const bi = i - (p.prep.length ? 1 : 0);
+                const ok = bi >= 0 && bi < p.blocks.length;
+                return (
+                  <div key={j} className="pp-line">
+                    <Link className="grow" href={howtoHref(l.name)} style={{ color: "inherit", minWidth: 0 }}>{l.name}{l.was && <span className="small faint"> · instead of {l.was}</span>}{worksOf(l.name) && <span className="pp-works">{worksOf(l.name)}</span>}</Link>
+                    <span className="pp-amt">{plainAmt(l)}</span>
+                    <MoveMenu name={l.name} onSwap={ok ? () => setSwapAt([bi, j]) : undefined} onHowto={() => router.push(howtoHref(l.name))} onEdit={editCopy} />
+                  </div>
+                );
+              })}
               {tipAt(i)}
             </div>
           ))}
           <button className="watch-btn" onClick={() => setWatch({ title: w.name, lines: planSecs.flatMap((b) => b.lines) })}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the moves</button>
         </div>
-      ) : (
-        <>
-          <div className="between"><span className="small muted">Tap ⋯ to swap or change a move</span><FoldAll folds={folds} keys={planSecs.map((_, i) => String(i))} /></div>
-          {planSecs.map((b, i) => {
-            const bi = i - (p.prep.length ? 1 : 0);
-            const swappable = bi >= 0 && bi < p.blocks.length;
-            return <Section key={i} n={i + 1} name={b.name} rounds={b.rounds} rest={b.rest} lines={b.lines} open={folds.isOpen(String(i))} onToggle={() => folds.toggle(String(i))} onSwap={swappable ? (li) => setSwapAt([bi, li]) : undefined} onWatch={() => setWatch({ title: b.name, lines: b.lines })}
-              added={swappable ? sectionInDraft(d, w, b.name) : undefined} onAdd={swappable ? () => toggleSection(w, fit, bi) : undefined} tip={tipAt(i)} onEditCopy={editCopy}
-              onHowto={(name) => router.push(howtoHref(name))} />;
-          })}
-        </>
       )}
 
 
@@ -324,42 +312,6 @@ function Body({ d }: { d: Data }) {
   );
 }
 
-function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch, added, onAdd, tip, onEditCopy, onHowto }: { onEditCopy: () => void; onHowto: (name: string) => void; tip?: React.ReactNode; n: number; name: string; rounds: number; rest?: number; lines: Line[]; open: boolean; onToggle: () => void; onSwap?: (i: number) => void; onWatch: () => void; added?: boolean; onAdd?: () => void }) {
-  return (
-    <section className={`sec-card ${open ? "" : "closed"}`}>
-      <div className="sec-head">
-        <button className="row sec-toggle" style={{ gap: 12, alignItems: "center" }} onClick={onToggle} aria-expanded={open}>
-          <span className="sec-n">{n}</span>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", flex: 1, minWidth: 0 }}><h3>{name}</h3>{!open && <small className="muted">{lines.length} moves · tap to open</small>}</span>
-          <FoldChevron open={open} />
-        </button>
-        <span className={`repeat-badge ${rounds > 1 ? "" : "one"}`} role="img" aria-label={rounds > 1 ? `Repeat ${rounds} times` : "Once through"} title={rounds > 1 ? `Repeat ${rounds} times` : "Once through"}><RepeatTimes n={rounds} size={34} /><span className="repeat-word">{rounds > 1 ? "times" : "once"}</span></span>
-        {/* The same ⋯ as everywhere (owner, Dec 15). */}
-        <SectionMenu label={name} rounds={rounds} viaCopy onAddMove={onEditCopy} onWatch={onWatch} onSwap={onSwap && !open ? onToggle : undefined}
-          onEdit={onEditCopy} onRounds={onEditCopy} onSuperset={onEditCopy} onRemove={onEditCopy} onAddToMine={onAdd} inMine={added} />
-      </div>
-      {open && <>
-      {lines.map((l, i) => (
-        <div key={i} className="sec-line">
-          <span className="grow">
-            <Link className="mv" href={howtoHref(l.name)} style={{ display: "block", color: "inherit" }}>{l.name} <span className="small faint">ⓘ</span></Link>
-            {(() => { const sc = sideCue(l.name, sided(l.name, l.note)); return sc ? <span className="side-cue"><b>L</b><b>R</b>{sc === "each" ? "Each side" : "Alternate sides"}</span> : null; })()}
-            {(l.extra || (l.note && !/^each side$/i.test(l.note)) || l.was) && <div className="nt">{[l.was && `instead of ${l.was}`, l.extra, l.note && !/^each side$/i.test(l.note) ? l.note : ""].filter(Boolean).join(" · ")}</div>}
-          </span>
-          <span className="amt-pill">{pill(l)}</span>
-          <MoveMenu name={l.name} onSwap={onSwap ? () => onSwap(i) : undefined} onHowto={() => onHowto(l.name)} onEdit={onEditCopy} />
-        </div>
-      ))}
-      {!!rest && rounds > 1 && (
-        <div className="sec-line rest"><span className="grow">Rest, then go again</span><span className="amt-pill">{clock(rest)}</span></div>
-      )}
-      {tip}
-      <button className="watch-btn" onClick={onWatch}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the moves <span className="muted">· {lines.length}</span></button>
-      <button className="sec-add" onClick={onEditCopy}>+ Add a move <span className="muted">· in your own copy</span></button>
-      </>}
-    </section>
-  );
-}
 
 const LOAD = ["Light", "Moderate", "Heavy"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -371,4 +323,3 @@ const plainAmt = (l: Line) => {
   if (l.secs !== null) return l.secs >= 60 ? `${clock(l.secs)} min` : `${l.secs} sec`;
   return `${l.reps}${sided(l.name, l.note) ? " each side" : " reps"}`;
 };
-const pill = (l: Line) => (l.secs !== null ? clock(l.secs) : `×${l.reps}`);

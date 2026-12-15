@@ -583,9 +583,7 @@ function WorkoutView({ d }: { d: Data }) {
           {canEdit && !w.together && (pickerFor === b.uid ? (
             <ExercisePicker d={d} part={b.part} context={b.exercises.map((x) => x.exerciseId)} onClose={() => setPickerFor(null)}
               onPick={(p) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) bb.exercises.push(newWorkoutExercise(p, { hiit: b.part === "HIIT" })); })} />
-          ) : (
-            <button className="sec-add" onClick={() => setPickerFor(b.uid)}>+ Add a move</button>
-          ))}
+          ) : null)}
           {canCheck && bDone < bAll && (bSkip && bDone + bSkip === bAll
             ? <button className="sec-skip" onClick={() => setSkip(false)}>Skipped · Undo</button>
             : <button className="sec-skip" onClick={() => setSkip(true)}>Skip the rest of {b.part.toLowerCase()} <span className="muted">· kept in your history</span></button>)}

@@ -9,7 +9,8 @@ import { Suspense } from "react";
 import { exerciseCount, muscle, partInfo, partsIn, type PartName } from "@/lib/parts";
 import { MoveBook } from "@/components/PartShelf";
 import { allExercises } from "@/lib/workouts";
-import { BodyFigure, TONES, toneOf } from "@/components/BodyFigure";
+import { BodyFigure, PART_GROUPS, TONES, toneOf } from "@/components/BodyFigure";
+import { BodyPair } from "@/components/BodyPair";
 import type { Data, Exercise } from "@/lib/types";
 
 // Muscle groups first (owner, Dec 15): Upper body, Abs & core, Lower body, Full body. Then the 12 areas a complete
@@ -108,7 +109,10 @@ function Body({ d }: { d: Data }) {
       </div>
       {m ? (
         <>
-          <span className="bt-hero"><Fig part={figOf(sp.get("m")!)} h={150} fem={fem} /></span>
+          {/* BodyPair (one layout, Dec 15): front and back, this area lit in its group colour. */}
+          {(() => { const k = figOf(sp.get("m")!); const g = PART_GROUPS[k] ?? {}; return (
+            <BodyPair lit={Object.fromEntries([...(g.front ?? []), ...(g.back ?? [])].map((x) => [x, 1]))} tone={toneOf(k)} female={fem} size="md" />
+          ); })()}
           <p className="small muted" style={{ margin: 0 }}>{m.line} Tap + on the moves you want.</p>
           <MoveBook d={d} pool={sortArea(allExercises(d).filter(m.has), sp.get("m")!)} label={m.name}
             groups={INSIDE[sp.get("m")!] ? INSIDE[sp.get("m")!].flatMap((a) => (a === "Arms" ? INSIDE.Arms : [a])).map((a) => {
