@@ -33,7 +33,7 @@ export type Weekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
 export type DayStyle = "lift" | Exclude<CategoryKey, "strength"> | "running" | "plyo" | "seated" | "rehab";
 /** lib / lv: a day that is one of GIDDIT's ready-made workouts at a set level ("Build on this", Dec 12). */
 export type AiDay = { weekday: Weekday; name: string; style: DayStyle; parts: BodyPart[]; minutes: number; lib?: string; lv?: 0 | 1 | 2 };
-export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[] };
+export type AiPhase = { name: string; weeks: number; goal: CoachGoal; focus: string; days: AiDay[]; why?: string /* Extend plans: why this week (owner, Dec 15) */ };
 export type AiProgram = { name: string; expect: string; phases: AiPhase[] };
 export type AiEdit = { action: "swap" | "replace" | "remove" | "add" | "sets" | "timer" | "warmup" | "cooldown" | "section_remove" | "section_swap" | "section_add"; move: string; part: BodyPart; sets: number; reps: number; weight: string;
   to?: string; weights?: string[]; rest?: number; rests?: number[]; seconds?: number; warmup?: { name: string; details: string }[] };

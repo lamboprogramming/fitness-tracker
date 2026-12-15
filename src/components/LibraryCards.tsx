@@ -80,7 +80,8 @@ export function LibThumb({ w, size = 104 }: { w: LibWorkout; size?: number }) {
 }
 
 export function levelWord(fit: Fit) {
-  return ["Beginner", "Intermediate", "Advanced"][fit.level];
+  // Light, moderate or heavy (owner, Dec 15): the same workout fits anyone; the load is what changes.
+  return ["Light", "Moderate", "Heavy"][fit.level];
 }
 
 /** A ready-made workout, music-list style (owner, Dec 10): square picture, name, grey line, ⋯ for Start, Save,

@@ -101,8 +101,10 @@ import { MORE } from "./library-more";
 import { GLUTES } from "./library-glutes";
 import { ADAPTIVE } from "./library-adaptive";
 import { TEMPLATES } from "./library-templates";
+import { CURATED_WORKOUTS } from "./library-curated";
 
-export const LIBRARY: LibWorkout[] = [
+/** Every ready-made workout, paused ones included (saved links and plans still open them). */
+export const LIBRARY_ALL: LibWorkout[] = [
   // ---------- HIIT: big effort, short time (zone 3) ----------
   {
     key: "hiit-20-sweat", cat: "hiit", name: "Bodyweight HIIT", focus: "Conditioning, Full Body", equipment: "None", gear: "none", impact: "high",
@@ -389,4 +391,13 @@ export const LIBRARY: LibWorkout[] = [
   ...REHAB,
   ...ADAPTIVE,
   ...TEMPLATES,
+  ...CURATED_WORKOUTS,
 ];
+
+// Paused for now (owner, Dec 15): wheelchair, seated and chair workouts are off the app (no browse, no search, Giddit
+// doesn't pick them) until the owner adds them back. They stay written here; flip PAUSED to bring them back.
+export const PAUSED = (w: LibWorkout) => w.cat === "adaptive" || !!w.seated || w.key === "yoga-chair";
+/** What people can find: every workout that isn't paused. */
+export const LIBRARY: LibWorkout[] = LIBRARY_ALL.filter((w) => !PAUSED(w));
+/** The categories people see (Adaptive & Seated is paused, but its key still opens for old links). */
+export const SHOWN_CATEGORIES = () => CATEGORIES.filter((c) => c.key !== "adaptive");

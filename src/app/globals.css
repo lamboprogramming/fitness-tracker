@@ -2509,3 +2509,35 @@ html[data-partlook="b"] .part-look:has(.part-fig:is([data-zoom="lower"], [data-z
 .eat-tips { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text-muted); }
 .eat-food { display: flex; align-items: center; gap: 10px; padding: 12px 14px; color: var(--text); border-bottom: 1px solid var(--border); }
 .eat-food:last-child { border-bottom: 0; }
+
+/* Curated by Giddit (owner, Dec 15): 6 cards on Workouts, the where-you-train switch, a category's groups. */
+.train-at { display: flex; flex-direction: column; gap: 8px; }
+.train-seg { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+.train-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; min-height: 48px; padding: 6px 4px; }
+.train-seg button small { font-size: 11.5px; font-weight: 500; opacity: .8; }
+.train-gear { align-self: flex-start; text-align: left; }
+.cur-head { display: flex; flex-direction: column; gap: 2px; }
+.cur-head .label { color: var(--accent-text, #4d7c0f); }
+.cur-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cur-card { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 172px; padding: 14px; border-radius: 18px; overflow: hidden; color: #fff; background: linear-gradient(135deg, var(--from), var(--to)); border: 1px solid rgba(255,255,255,.08); }
+.cur-card::after { content: ""; position: absolute; right: -36px; top: -36px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.2), transparent 65%); }
+.cur-card .cur-ic { position: relative; z-index: 1; margin-bottom: 6px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); color: #fff; }
+.cur-card b { font-family: var(--font-head); font-size: 18px; line-height: 1.1; z-index: 1; }
+.cur-card span.small { font-size: 12.5px; line-height: 1.3; opacity: .88; z-index: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cur-card:active { transform: scale(.98); }
+.cur-hero { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, var(--from), var(--to)); }
+.cur-hero-ic { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); }
+.cur-hero-line { font-size: 15px; line-height: 1.35; }
+.cur-subs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.cur-subs::-webkit-scrollbar { display: none; }
+.cur-subs .chip { flex: none; white-space: nowrap; }
+.build-own { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface); color: var(--text); border: 1px dashed var(--border); }
+.gr-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.gr-card .gr-tag { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-text, #4d7c0f); }
+.ext-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ext-days button { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; }
+.ext-days button b { font-size: 15px; }
+.ext-days button.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.ext-slot { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.ext-slot:last-child { border-bottom: 0; }
+.ext-slot .ext-n { flex: none; width: 54px; font-size: 12.5px; color: var(--text-muted); padding-top: 2px; }

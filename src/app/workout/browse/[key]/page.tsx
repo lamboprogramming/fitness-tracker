@@ -14,13 +14,15 @@ import { useEffect, useState } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
 import { SaveButton } from "@/components/LibraryCards";
 import { shortDate, todayKey } from "@/lib/dates";
-import { addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, ageOf, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
+import { addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, TRAIN_AT, withTrainAt, ageOf, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
 import { update } from "@/lib/store";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
 import { howtoHref, matchExercise } from "@/lib/moves";
 import { STARTER_BY_ID } from "@/lib/workouts";
 import { CATEGORY_ABOUT } from "@/lib/content/about";
-import { BuildOnSheet } from "@/components/BuildOnSheet";
+import { ExtendSheet } from "@/components/ExtendSheet";
+import { TrainAtSwitch } from "@/components/TrainAt";
+import { recommendFor } from "@/lib/recommend";
 import { sideCue } from "@/lib/workouts";
 import type { Data } from "@/lib/types";
 import { SwapSheet } from "@/components/workout/SwapSheet";
@@ -43,7 +45,9 @@ function Body({ d }: { d: Data }) {
   const { key } = useParams<{ key: string }>();
   const router = useRouter();
   const w = libWorkout(key);
-  const [fit, setFit] = useState<Fit>(() => ({ ...defaultFit(d), swaps: d.libSwaps?.[key] }));
+  const [fit0, setFit] = useState<Fit>(() => ({ ...defaultFit(d), swaps: d.libSwaps?.[key] }));
+  // The Workouts switch (Gym / Home gear / No equipment) applies live (owner, Dec 15).
+  const fit = withTrainAt(d, fit0);
   const [sheet, setSheet] = useState<null | "level" | "time" | "place" | "switch">(null);
   const [swapAt, setSwapAt] = useState<[number, number] | null>(null); // block, line
   const [watch, setWatch] = useState<{ title: string; lines: Line[] } | null>(null);
@@ -59,6 +63,8 @@ function Body({ d }: { d: Data }) {
 
   if (!w) return <p className="muted">That workout isn't here any more. <Link className="link" href="/workout">Back to Workouts</Link></p>;
   const c = category(w.cat)!;
+  const rec = recommendFor(w, fit);
+  const added = !!(rec && fit0.adds?.[rec.block]);
   const p = plan(w, fit);
   const hist = libraryHistory(d, w.key);
   const age = ageOf(d.profile);
@@ -118,8 +124,13 @@ function Body({ d }: { d: Data }) {
 
       <div className="stat-strip">
         <div className="stat"><span className="v">{p.minutes} min</span><span className="k">{fit.mins ? "Fitted time" : "Time"}</span></div>
-        <div className="stat"><span className="v">{LEVEL_NAMES[fit.level]}</span><span className="k">{fit.joints ? "Easy on joints" : "Level"}</span></div>
-        <div className="stat"><span className="v">{place ? "What I have" : w.gear === "none" ? "None" : w.gear === "gym" ? "Full gym" : "Home kit"}</span><span className="k">Equipment</span></div>
+        <div className="stat"><span className="v">{LOAD[fit.level]}</span><span className="k">{fit.joints ? "Easy on joints" : "Load"}</span></div>
+        <button className="stat" style={{ background: "none", border: 0, color: "inherit", font: "inherit" }} onClick={() => setSheet("place")}><span className="v">{d.trainAt ? TRAIN_AT.find((t) => t.key === d.trainAt)!.short : place ? "What I have" : w.gear === "none" ? "None" : w.gear === "gym" ? "Full gym" : "Home kit"}</span><span className="k">Equipment ›</span></button>
+      </div>
+
+      {/* Light, moderate or heavy (owner, Dec 15): same workout, the weights, versions and reps change. */}
+      <div className="seg full" role="radiogroup" aria-label="How heavy?">
+        {LOAD.map((l, i) => <button key={l} role="radio" aria-checked={fit.level === i} className={fit.level === i ? "on" : ""} onClick={() => setFit({ ...fit0, level: i as Level })}>{l}</button>)}
       </div>
 
       {/* Dec 12 cleanup (owner): exercises first, in plain words; the details, description and options fold away. */}
@@ -129,7 +140,7 @@ function Body({ d }: { d: Data }) {
       </div>
       {changed > 0 && (
         <span className="small" style={{ color: "var(--accent)" }}>
-          {changed} move{changed === 1 ? "" : "s"} changed to fit {place ? "what you have" : "your swaps"}.
+          {changed} move{changed === 1 ? "" : "s"} changed to fit {d.trainAt === "home" ? "what you have at home" : d.trainAt === "none" ? "no equipment" : place ? "what you have" : "your swaps"}.
         </span>
       )}
       {!detail ? (
@@ -162,6 +173,15 @@ function Body({ d }: { d: Data }) {
         </>
       )}
 
+      {rec && (
+        // Giddit recommends (owner, Dec 15): one pick, never a list. Added to that part so they run back to back.
+        <div className="gr-card" role="note">
+          <span className="gr-tag">Giddit recommends</span>
+          <span><b>Superset your {rec.move.toLowerCase()} with {rec.what}.</b> <span className="small muted">{rec.why}</span></span>
+          <button className={`btn small ${added ? "" : "primary"}`} style={{ alignSelf: "flex-start" }} onClick={() => setFit({ ...fit0, adds: added ? undefined : { [rec.block]: rec.add } })}>{added ? "✓ Added · Undo" : `+ Add it to ${rec.blockName}`}</button>
+        </div>
+      )}
+
       {/* In the page, not pinned over it (owner, Dec 11); now right under the moves so it's never far away. */}
       <div className="lib-actions" id="lib-actions">
         <button className="btn grow" onClick={toQueue}>{planFor ? `Plan for ${shortDate(planFor).replace(/^\w+, /, "")}` : "Plan"}</button>
@@ -174,10 +194,11 @@ function Body({ d }: { d: Data }) {
           <span aria-hidden>🏃</span><span className="grow"><b>Track your run</b><span className="small muted" style={{ display: "block" }}>Outdoor GPS miles and pace, or treadmill</span></span><span aria-hidden>›</span>
         </Link>
       )}
+      {/* Extend (owner, Dec 15): every workout is one day; take it to 1–7 days or a plan of up to 3 months. */}
       <button className="build-on" onClick={() => setBuild(true)}>
-        <b>＋ Build on this</b><span className="small muted">Next time, this week, or a 4–8 week plan</span>
+        <b>＋ Extend</b><span className="small muted">1, 2, 3, 5 or 7 days, or a plan up to 3 months, week by week</span>
       </button>
-      {build && <BuildOnSheet d={d} w={w} fit={fit} onClose={() => setBuild(false)} />}
+      {build && <ExtendSheet d={d} w={w} fit={fit} onClose={() => setBuild(false)} />}
 
       <section className={`card more-fold ${info ? "" : "closed"}`} style={{ gap: 12 }}>
         <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit" }} onClick={() => setInfo(!info)} aria-expanded={info}>
@@ -255,8 +276,16 @@ function Body({ d }: { d: Data }) {
                 <span className="small muted">More or fewer rounds, and a shorter warm-up and cooldown when time is tight. The minutes on the right are what you get.</span>
               </div>
             )}
-            {sheet === "place" && (
+            {sheet === "place" && d.trainAt && (
               <div className="stack">
+                <TrainAtSwitch d={d} compact />
+                <span className="small muted">Moves that need something you don&apos;t have are swapped for ones you can do.</span>
+                <button className="btn primary" onClick={() => setSheet(null)}>Done</button>
+              </div>
+            )}
+            {sheet === "place" && !d.trainAt && (
+              <div className="stack">
+                <TrainAtSwitch d={d} compact />
                 <div className="stack-sm">
                   <button className={`pick-row ${!place ? "on" : ""}`} onClick={() => setPlace(null)}><b>Any equipment</b><span className="muted">Moves as written</span></button>
                   <button className={`pick-row ${place ? "on" : ""}`} onClick={() => setPlace("mine")}>
@@ -333,6 +362,7 @@ function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch
   );
 }
 
+const LOAD = ["Light", "Moderate", "Heavy"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const firstSentence = (t: string) => (t.match(/^[^.]*\./)?.[0] ?? t);
 /** What a move works, from GIDDIT's exercise list ("Legs", "Back"…); warm-up stretches have none. */

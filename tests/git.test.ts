@@ -271,7 +271,7 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
 // The hub (owner, Dec 12): every style and Women's focus opens a book with workouts and real moves; food books come
 // from the Learn articles with no numbers; Giddit lands food questions on them.
 {
-  for (const c of CATEGORIES) ok(movesIn(inCategory(c.key), null).length + otherMovesIn(inCategory(c.key)).length >= 10, `${c.name} book has moves`);
+  for (const c of CATEGORIES.filter((x) => x.key !== "adaptive" /* paused, owner Dec 15 */)) ok(movesIn(inCategory(c.key), null).length + otherMovesIn(inCategory(c.key)).length >= 10, `${c.name} book has moves`);
   ok(CATEGORIES.every((c) => otherMovesIn(inCategory(c.key)).every((m) => !m.name.startsWith("@"))), "shared moves show by name");
   ok(WHO.women.list().length >= 4 && movesIn(WHO.women.list(), null).length >= 5, "Women's focus has workouts and moves");
   for (const b of EAT_BOOKS) {

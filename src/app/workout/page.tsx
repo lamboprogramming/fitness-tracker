@@ -13,8 +13,9 @@ import { CalendarIcon, SearchIcon } from "@/components/Icons";
 import { LibRow } from "@/components/LibraryCards";
 import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
-import { BodyPartRow, MuscleGroupRow, PlanShelf, ShelfFor, StyleRow } from "@/components/Shelf";
-import { GidAskRow } from "@/components/GidCoach";
+import { TrainAtSwitch } from "@/components/TrainAt";
+import { CURATED } from "@/lib/curated";
+import { CategoryIcon } from "@/components/CategoryIcons";
 import { PlanRow, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
@@ -150,25 +151,22 @@ function Body({ d }: { d: Data }) {
       {/* No "In progress" card here (owner, Dec 12: not redundant): the middle tab button is the way back. */}
       {!text && filter === "all" && <>
         <SentToYou />
-        {/* Restructure (owner, Dec 12): one job here, find a workout at your level, then moves by body part. No
-            Programs grid, Browse tab or category rows: anything else, you tell Giddit. Where you're starting is asked
-            once (3 levels); after that the level chips switch the row. */}
-        {/* Workouts (owner, Dec 12: "way too much going on"): 3 sections, each opens into more when tapped.
-            1. Workouts Giddit would build for your experience. 2. Plans you can change. 3. Body parts & styles (each
-            opens with Workouts | Exercises, the same moves reused). Then "Want something else? Tell Giddit". */}
-        {/* The level switch sits at the top and sets everything below (owner, Dec 12). */}
-        {!d.track ? <StartPick /> : <>
-          <LevelChips d={d} />
-          <ShelfFor k="level" d={d} fit={fit} limit={4} title="Workouts for you" line={LEVEL_LINE[trackLevel(d.track)]} />
-        </>}
-        <PlanShelf level={trackLevel(d.track)} />
-        {/* The hub (owner, Dec 12): body part, then muscle group, then style. Each opens its book: ready-made
-            workouts plus every move. Moves build workouts, workouts build plans. */}
-        <BodyPartRow d={d} />
-        <MuscleGroupRow d={d} />
-        <StyleRow />
-        {giddOn(d) && <GidAskRow title="Want something else?" line="Tell Giddit. He'll build a workout or a plan around you." />}
-        <Link className="link small build-self" href="/workout/new">or build one yourself ›</Link>
+        {/* Curated by Giddit (owner, Dec 15): "Where are you starting?", the level row, plans and the body part,
+            muscle group and style rows are gone ("way too much happening"). One switch for where you train, 6 cards,
+            your own stuff if you have any, and Build my own (body parts and muscle groups live there and in search). */}
+        <TrainAtSwitch d={d} />
+        <CuratedCards />
+        {(routines.length > 0 || (d.myPlans ?? []).length > 0) && (
+          <Link className="build-own" href="/workout?tab=mine">
+            <span className="grow"><b>My workouts &amp; plans</b><span className="small muted" style={{ display: "block" }}>{[routines.length ? `${routines.length} workout${routines.length === 1 ? "" : "s"}` : "", (d.myPlans ?? []).length ? `${d.myPlans!.length} plan${d.myPlans!.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</span></span>
+            <span aria-hidden className="muted">›</span>
+          </Link>
+        )}
+        <Link className="build-own" href="/workout/categories">
+          <span aria-hidden style={{ fontSize: 22 }}>＋</span>
+          <span className="grow"><b>Build my own</b><span className="small muted" style={{ display: "block" }}>Pick a body part or muscle group, add the moves you want.</span></span>
+          <span aria-hidden className="muted">›</span>
+        </Link>
       </>}
 
       {!text && filter === "plan" && <>
@@ -211,6 +209,24 @@ function Body({ d }: { d: Data }) {
   );
 }
 
+/** The 6 Curated by Giddit cards (owner, Dec 15). */
+function CuratedCards() {
+  return (
+    <section className="stack-sm" aria-label="Curated by Giddit">
+      <div className="cur-head"><span className="label">Curated by Giddit</span><h2 className="shelf-title">Find your starting point</h2><span className="small muted">Every category is for everyone. Start where it fits, try the rest any time.</span></div>
+      <div className="cur-grid">
+        {CURATED.map((c) => (
+          <Link key={c.key} href={`/workout/curated/${c.key}`} className="cur-card" style={{ "--from": c.from, "--to": c.to } as React.CSSProperties}>
+            <span className="cur-ic" aria-hidden><CategoryIcon k={c.icon} size={34} /></span>
+            <b>{c.name}</b>
+            <span className="small">{c.line}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Where are you starting? (owner, Dec 12): three levels in plain words, no labels about who you are. Each sets
  *  your level (Beginner / Intermediate / Advanced); change it any time with the chips or in Settings. */
 export const STARTS: { t: "new" | "some" | "exp"; lv: 0 | 1 | 2; title: string; line: string }[] = [
@@ -221,33 +237,6 @@ export const STARTS: { t: "new" | "some" | "exp"; lv: 0 | 1 | 2; title: string; 
 export const trackLevel = (t?: string) => (t === "new" ? 0 : t === "some" ? 1 : 2);
 export function pickStart(t: "new" | "some" | "exp") {
   update((x) => { x.track = t; if (x.profile) x.profile.level = trackLevel(t) as 0 | 1 | 2; });
-}
-
-function StartPick() {
-  return (
-    <section className="card start-pick" aria-label="Where are you starting?">
-      <b>Where are you starting?</b>
-      <div className="start-opts three">
-        {STARTS.map((o) => <button key={o.t} onClick={() => pickStart(o.t)}><b>{o.title}</b><span className="small muted">{o.line}</span></button>)}
-      </div>
-    </section>
-  );
-}
-
-const LV_NAMES = ["Beginner", "Intermediate", "Advanced"];
-const LEVEL_LINE = [
-  "New here? Giddit built these for day one. Try one, or let Giddit make yours.",
-  "Still learning? These build on the basics.",
-  "You know your way around. These bring real work.",
-];
-
-function LevelChips({ d }: { d: Data }) {
-  const lv = d.profile?.level ?? trackLevel(d.track);
-  return (
-    <div className="seg level-seg" role="tablist" aria-label="Level">
-      {LV_NAMES.map((n, i) => <button key={n} role="tab" aria-selected={lv === i} className={lv === i ? "on" : ""} onClick={() => pickStart(STARTS[i].t)}>{n}</button>)}
-    </div>
-  );
 }
 
 /** "Picking a workout for Sat, Dec 12" after + Add → A ready-made workout on Home (owner, Dec 10). */

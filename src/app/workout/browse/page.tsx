@@ -17,7 +17,7 @@ import type { CSSProperties } from "react";
 import { CategoryIcon } from "@/components/CategoryIcons";
 import { allExercises } from "@/lib/workouts";
 import { AREA_TO_PART, PARTS, partInfo, partsIn, workoutsFor } from "@/lib/parts";
-import { CATEGORIES, LIBRARY, category, defaultFit, fitsCategory, inCategory } from "@/lib/library";
+import { CATEGORIES, LIBRARY, SHOWN_CATEGORIES, category, defaultFit, fitsCategory, inCategory } from "@/lib/library";
 import { fitsFirst } from "@/lib/limits";
 import type { Data } from "@/lib/types";
 import { FilterBar, useSavedPick, type Pick as FPick } from "@/components/FilterSheet";
@@ -168,7 +168,7 @@ function PartTabs({ tab, setTab, workouts, exercises }: { tab: "workouts" | "exe
  * (owner, Dec 10: filters work like a sorter, not one-at-a-time). */
 function QuickPick({ pick, onChange }: { pick: FPick; onChange: (p: FPick) => void }) {
   const [by, setBy] = useState<"cats" | "parts">(() => (pick.sel.parts?.length ? "parts" : "cats"));
-  const opts: [string, string][] = by === "cats" ? CATEGORIES.map((c) => [c.key, c.name]) : PARTS.map((p) => [p.part, p.part]);
+  const opts: [string, string][] = by === "cats" ? SHOWN_CATEGORIES().map((c) => [c.key, c.name]) : PARTS.map((p) => [p.part, p.part]);
   const cur = pick.sel[by] ?? [];
   const set = (v: string[]) => onChange({ ...pick, sel: { ...pick.sel, cats: by === "cats" ? v : [], parts: by === "parts" ? v : [] } });
   return (

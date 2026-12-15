@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { PRESETS } from "@/lib/content/programs";
 import type { CSSProperties, ReactNode } from "react";
-import { CATEGORIES, LIBRARY, category, isRebuild, type Fit, type LibWorkout } from "@/lib/library";
+import { CATEGORIES, LIBRARY, SHOWN_CATEGORIES, category, isRebuild, type Fit, type LibWorkout } from "@/lib/library";
 import { fitsFirst, fitsMe, myLimits } from "@/lib/limits";
 import { todayKey } from "@/lib/dates";
 import { ChevronRight } from "./Icons";
@@ -107,7 +107,7 @@ export function CategoryShelf({ limit = 4 }: { limit?: number }) {
 export function CategoryRow() {
   return (
     <Shelf title="Categories" href="/workout/categories">
-      {CATEGORIES.map((c) => <CategoryCard key={c.key} c={c} />)}
+      {SHOWN_CATEGORIES().map((c) => <CategoryCard key={c.key} c={c} />)}
     </Shelf>
   );
 }
@@ -185,7 +185,7 @@ export function MuscleGroupRow({ d }: { d: Data }) {
 
 /** Workout styles (owner, Dec 12): the hub keeps every kind of person in reach, women's focus, adaptive and rehab
  *  included. 8 here, the rest in View all. */
-const STYLE_ROW = ["strength", "hiit", "cardio", "yoga", "pilates", "women", "lowimpact", "adaptive"];
+const STYLE_ROW = ["strength", "hiit", "cardio", "yoga", "pilates", "women", "lowimpact"];
 export function StyleRow() {
   const all = CATEGORIES.length + 1;
   return (
