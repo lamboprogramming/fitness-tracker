@@ -2980,3 +2980,5 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .plan-sum .mb-track { height: 8px; }
 .plan-days-row { border-top: 1px solid var(--divider); padding-top: 10px; }
 .quick-log > * { flex-shrink: 0; } /* long result lists scroll; buttons keep their height */
+.mem-row { display: flex; align-items: center; gap: 8px; }
+.mem-link { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-width: 0; padding: 4px 0; }

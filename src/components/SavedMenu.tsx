@@ -1,5 +1,7 @@
 "use client";
 
+import { shareWithMembers } from "@/lib/members";
+
 // Saved and Made by me (owner, Dec 15): every saved thing gets the same small ⋯. Top: Start, Calendar, Extend.
 // Rows: Edit, Share (a link to that exact workout), Remove with Undo. Tapping the card itself just opens it.
 import Link from "next/link";
@@ -127,6 +129,8 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
     top = [
       { icon: MI.play, label: "Start", close: true, onClick: () => go(`/workout/${startRoutine(id)}`) },
       { icon: MI.calendar, label: "Calendar", close: true, onClick: () => setSched(true) },
+      // Made by members (owner, Dec 15): only when you choose, with your first name, after an admin approves it.
+      ...(mine ? [{ icon: MI.similar, label: "Members", onClick: async () => { const fn = getData().profile?.firstName ?? ""; const err = await shareWithMembers(workoutPayload(r, fn || undefined), r.name, fn); return err || "Sent for a quick check ✓ It shows on Workouts once approved."; } }] : []),
     ];
     rows = [
       { icon: MI.edit, label: "Edit", href: `/workout/new?routine=${id}&edit=1` },

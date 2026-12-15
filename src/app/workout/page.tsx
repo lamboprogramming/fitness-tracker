@@ -17,6 +17,7 @@ import { TrainAtSwitch } from "@/components/TrainAt";
 import { CURATED } from "@/lib/curated";
 import { CategoryIcon } from "@/components/CategoryIcons";
 import { PlanRow, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
+import { MembersShelf } from "@/components/MembersShelf";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
 import { allExercises } from "@/lib/workouts";
@@ -156,6 +157,7 @@ function Body({ d }: { d: Data }) {
             your own stuff if you have any, and Build my own (body parts and muscle groups live there and in search). */}
         <TrainAtSwitch d={d} />
         <CuratedCards />
+        <MembersShelf />
         {(routines.length > 0 || (d.myPlans ?? []).length > 0) && (
           <Link className="build-own" href="/saved?tab=mine">
             <span className="grow"><b>Made by me</b><span className="small muted" style={{ display: "block" }}>{[routines.length ? `${routines.length} workout${routines.length === 1 ? "" : "s"}` : "", (d.myPlans ?? []).length ? `${d.myPlans!.length} plan${d.myPlans!.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</span></span>
