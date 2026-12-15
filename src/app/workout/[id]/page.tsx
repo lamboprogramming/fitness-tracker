@@ -138,6 +138,19 @@ function WorkoutView({ d }: { d: Data }) {
     return () => clearTimeout(t);
   }, [undo]);
 
+  // A just-started workout holds its clock (owner, Dec 15): it opens on the same page with the warm-up, and the clock
+  // waits for Start clock (or the first set). Only for a fresh start: nothing logged, under 5 minutes old.
+  useEffect(() => {
+    update((dd) => {
+      const x = dd.workouts[id];
+      if (!x || x.status !== "in_progress" || x.clockOn || x.waiting || !x.runningSince || x.elapsedMs > 0) return;
+      if (Date.now() - x.runningSince > 5 * 60_000) { x.clockOn = true; return; }
+      if (x.blocks.some((b) => b.exercises.some((e) => e.sets.some((st) => st.done)))) { x.clockOn = true; return; }
+      x.runningSince = undefined;
+      x.waiting = true;
+    });
+  }, [id, w?.status]);
+
   if (!w) {
     return (
       <div className="stack" style={{ paddingTop: 40 }}>
@@ -196,6 +209,7 @@ function WorkoutView({ d }: { d: Data }) {
         const nowDone = forceDone ?? !e.sets[idx].done;
         e.sets[idx].done = nowDone;
         if (nowDone) delete e.sets[idx].skipped;
+        if (nowDone && x.waiting) { x.runningSince = Date.now(); x.waiting = false; x.clockOn = true; }
         if (nowDone && x.status === "in_progress") {
           const next = nextAfter(euid, idx, x);
           // Supersets: rest after the last exercise of the pair, not between them.
@@ -257,7 +271,10 @@ function WorkoutView({ d }: { d: Data }) {
   const start = () => mutate((x) => { x.status = "in_progress"; x.startedAt ??= Date.now(); x.runningSince = Date.now(); });
   const stopClock = (x: Workout) => { if (x.runningSince) { x.elapsedMs += Date.now() - x.runningSince; x.runningSince = undefined; } };
   const pause = () => mutate((x) => { stopClock(x); x.status = "paused"; });
-  const resume = () => mutate((x) => { x.status = "in_progress"; x.runningSince = Date.now(); });
+  const resume = () => mutate((x) => { x.status = "in_progress"; x.runningSince = Date.now(); x.waiting = false; x.clockOn = true; });
+  // You decide when the clock starts (owner, Dec 15): warm up first, then press Start clock. Checking your first set
+  // starts it too, so nobody forgets.
+  const startClock = () => mutate((x) => { x.runningSince = Date.now(); x.waiting = false; x.clockOn = true; });
   const finish = () => {
     update((dd) => {
       const x = dd.workouts[id];
@@ -297,7 +314,7 @@ function WorkoutView({ d }: { d: Data }) {
         {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
         <Cockpit d={d} w={w} now={now} timer={timer} setTimer={setTimer} mutate={mutate} toggleSet={toggleSet}
           onSwap={(u) => setSwapFor(u)} onMinimize={() => router.push("/")} onEnd={() => setConfirm("finish")}
-          onPause={pause} onResume={resume} onList={() => setListView(true)} />
+          onPause={pause} onResume={resume} onList={() => setListView(true)} onStartClock={startClock} />
         {confirm === "finish" && (
           <div className="sheet-back" onClick={() => setConfirm(null)}>
             <div className="sheet" role="dialog" aria-modal="true" aria-label="End workout" onClick={(ev) => ev.stopPropagation()}>
@@ -371,6 +388,7 @@ function WorkoutView({ d }: { d: Data }) {
             <b>{status === "paused" ? "Paused · " : ""}{banner.line.split(" · ")[0]}</b>
             {banner.line.includes(" · ") && <span>{banner.line.split(" · ").slice(1).join(" · ").replace(/^about /, "~")}</span>}
           </span>
+          {w.waiting && status === "in_progress" && <button className="ck-start" onClick={startClock}><PlayIcon size={14} />Start clock</button>}
           {!editing && <button className="live-more" aria-label="More" aria-expanded={more} onClick={() => setMore(!more)}><DotsIcon size={20} /></button>}
           <button className="live-pause" onClick={status === "paused" ? resume : pause} aria-label={status === "paused" ? "Resume" : "Pause"}>
             {status === "paused" ? <PlayIcon size={22} /> : <PauseIcon size={22} />}
@@ -485,7 +503,7 @@ function WorkoutView({ d }: { d: Data }) {
         const flip = () => folds.toggle("warmup");
         return (
           <>
-            <ExtrasCard n={1} canSkip={canCheck} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
+            <ExtrasCard n={1} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
               skipped={!!w.noWarmup} onSkip={(skip) => mutate((x) => { x.noWarmup = skip; })}
               onSwapAll={() => mutate((x) => swapExtras(x, "warmup"))} onRemoveAll={() => { keepUndo("Warm-up removed"); mutate((x) => removeExtras(x, "warmup")); }} />
           </>
@@ -642,7 +660,7 @@ function WorkoutView({ d }: { d: Data }) {
         </button>
       ) : (
         <>
-        <ExtrasCard canSkip={canCheck} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
+        <ExtrasCard canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
           onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />
 
         {(() => {

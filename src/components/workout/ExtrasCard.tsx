@@ -13,6 +13,14 @@ function split(details: string): { amt: string; note: string } {
   return /^\d/.test(first ?? "") ? { amt: first, note: rest.join(" · ") } : { amt: "", note: details };
 }
 
+/** Seconds for a timed warm-up or cool-down line: "5 min", "5–10 min" (the first number), "30s", "30 sec". */
+export function secsOf(details: string): number {
+  const m = /(\d+)(?:\s*[–-]\s*\d+)?\s*(min|m\b|s\b|sec)/i.exec(details || "");
+  if (!m) return 0;
+  const n = Number(m[1]);
+  return /^m/i.test(m[2]) ? n * 60 : n;
+}
+
 const QUICK: Record<Extra["where"], { name: string; details: string }[]> = {
   warmup: WARMUPS,
   after: [
@@ -23,9 +31,13 @@ const QUICK: Record<Extra["where"], { name: string; details: string }[]> = {
   ],
 };
 
+export function TimerIcon({ size = 18 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg>;
+}
+
 /** Warm-up and After the workout cards (3.10): add anything, check off, edit, move, remove. */
 export function ExtrasCard({
-  where, extras, canCheck, canEdit, onChange, skipped, onSkip, n, open = true, onToggle, canSkip = false, onSwapAll, onRemoveAll,
+  where, extras, canCheck, canEdit, onChange, skipped, onSkip, n, open = true, onToggle, canSkip = false, onSwapAll, onRemoveAll, onTimer,
 }: {
   where: Extra["where"];
   extras: Extra[];
@@ -42,6 +54,8 @@ export function ExtrasCard({
   /** The whole section (owner, Dec 12): swap it for another, or take it out. */
   onSwapAll?: () => void;
   onRemoveAll?: () => void;
+  /** Optional ⏱ on timed lines (owner, Dec 15): starts the workout's one timer. */
+  onTimer?: (secs: number, name: string) => void;
 }) {
   const mine = extras.filter((x) => x.where === where);
   const [text, setText] = useState("");
@@ -122,6 +136,7 @@ export function ExtrasCard({
                       </span>
                     )}
                   </span>
+                  {onTimer && canCheck && !x.done && secsOf(x.details) > 0 && <button className="icon-btn sm plain" aria-label={`Time ${x.name}`} onClick={() => onTimer(secsOf(x.details), x.name)}><TimerIcon /></button>}
                   {canEdit && <button className="icon-btn sm plain" aria-label={`More for ${x.name}`} aria-expanded={menu === x.uid} onClick={() => setMenu(menu === x.uid ? null : x.uid)}><DotsIcon size={18} /></button>}
                   <button className={`check ${x.done ? "on" : ""}`} disabled={!canCheck} aria-pressed={x.done} aria-label={`${x.name} done`} onClick={() => set(x.uid, { done: !x.done, skipped: undefined })}>
                     {x.done && <CheckIcon size={18} />}

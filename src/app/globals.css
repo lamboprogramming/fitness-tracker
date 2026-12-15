@@ -2658,3 +2658,19 @@ html[data-partlook] .part-word { color: #fff; }
 .dots-btn { width: 44px; height: 44px; margin-left: 6px; margin-right: -10px; border-radius: 12px; opacity: .9; }
 .dots-btn:active { background: var(--surface-2, rgba(127,127,127,.12)); }
 .list-item .li-add + .dots-btn { margin-left: 10px; }
+
+/* Warm-up and cool-down on the workout page (owner, Dec 15): a fold above and below the move, checkboxes, optional ⏱. */
+.ck-fold { padding: 12px 14px; gap: 10px; display: flex; flex-direction: column; }
+.ck-fold-head { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 2px 0; color: var(--text); text-align: left; width: 100%; }
+.ck-fold-head b { font-size: 16px; }
+.ck-machine { display: flex; flex-direction: column; gap: 6px; }
+.ck-machine .chip { height: 32px; }
+.ck-machine .chip.on { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.ck-warm-row.skipped b { opacity: .5; }
+.ck-ic.sm { width: 34px; height: 34px; }
+.ck-start { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--accent-fill); color: var(--on-accent); font-weight: 700; font-size: 14px; flex: none; }
+.ck-machine .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+.ck-machine .chips::-webkit-scrollbar { display: none; }
+.ck-machine .chip { flex: none; }
+.ck-fold .ck-warm-row { padding: 10px 12px; }
+.ck-fold .ck-warm-row .ck-check { width: 44px; height: 44px; }

@@ -21,7 +21,9 @@ import type { Line } from "@/lib/library";
 import { WatchMoves } from "../WatchMoves";
 import { MoveInfo } from "../MoveInfo";
 import { countDown, nudge, timerMs, type Timer } from "./timer";
-import { XIcon } from "../Icons";
+import { PlayIcon, XIcon } from "../Icons";
+import { FoldChevron } from "../Fold";
+import { TimerIcon, secsOf } from "./ExtrasCard";
 
 type Props = {
   d: Data;
@@ -37,6 +39,7 @@ type Props = {
   onPause: () => void;
   onResume: () => void;
   onList: () => void;
+  onStartClock: () => void;
 };
 
 const PLATES = [45, 35, 25, 10, 5, 2.5];
@@ -68,7 +71,7 @@ function Plates({ total }: { total: number }) {
 
 const MACHINES = ["Bike", "Treadmill", "Stairs", "Rower", "Elliptical"];
 
-export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap, onEnd, onPause, onResume, onList }: Props) {
+export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap, onEnd, onPause, onResume, onList, onStartClock }: Props) {
   const list = useMemo(() => w.blocks.flatMap((b) => b.exercises.map((e) => ({ e, b }))), [w]);
   const firstOpen = Math.max(0, list.findIndex(({ e }) => e.sets.some((s) => !s.done && !s.skipped)));
   const [i, setI] = useState(firstOpen);
@@ -82,13 +85,22 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
   useEffect(() => { if (i >= list.length) setI(Math.max(0, list.length - 1)); }, [i, list.length]);
   useEffect(() => { setPlateFor(null); setInfo(false); }, [i]);
 
-  // Warm-up first (owner, Dec 15): at the gym you walk in and see what's free. Pick a machine (or none) and how long,
-  // use the machine's own timer, and just check it off. Then the warm-up moves, then the workout.
+  // Warm-up on the same page as the workout (owner, Dec 15, later): no separate screen first. The warm-up folds open
+  // above the first move until it's checked off; the cool-down folds below. A machine (or none) and its minutes,
+  // checkboxes, and an optional ⏱ on anything timed. The workout clock waits until you press Start clock.
   const warm = w.extras.filter((x) => x.where === "warmup");
+  const cool = w.extras.filter((x) => x.where === "after");
   const anySet = w.blocks.some((b) => b.exercises.some((e) => e.sets.some((s) => s.done)));
-  const [warmView, setWarmView] = useState(() => warm.some((x) => !x.done && !x.skipped) && !anySet);
+  const warmLeft = warm.some((x) => !x.done && !x.skipped);
+  const allSets = w.blocks.every((b) => b.exercises.every((e) => e.sets.every((s) => s.done || s.skipped)));
+  const [warmOpen, setWarmOpen] = useState(() => warmLeft && !anySet);
+  const [coolOpen, setCoolOpen] = useState(false);
+  useEffect(() => { if (!warmLeft) setWarmOpen(false); }, [warmLeft]);
+  useEffect(() => { if (allSets && cool.length) setCoolOpen(true); }, [allSets, cool.length]);
   const [machine, setMachine] = useState<string | null>(null);
   const setWarm = (fn: (all: Extra[]) => Extra[]) => mutate((x) => { x.extras = fn(x.extras); });
+  const timerOn = (name: string) => !!timer && timer.label === `Go · ${name}`;
+  const timerHere = (items: Extra[]) => items.some((x) => timerOn(x.name));
 
   const cur = list[Math.min(i, list.length - 1)];
   const paused = w.status === "paused";
@@ -143,17 +155,66 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
     </div>
   );
 
+  const fold = (where: Extra["where"], items: Extra[], open: boolean, setOpen: (v: boolean) => void) => {
+    if (!items.length) return null;
+    const done = items.filter((x) => x.done).length;
+    const left = items.some((x) => !x.done && !x.skipped);
+    const title = where === "warmup" ? "Warm-up" : "Cool-down";
+    return (
+      <section className={`card ck-fold ${open ? "open" : ""}`} aria-label={title}>
+        <button className="ck-fold-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <b>{title}</b>
+          <span className="small muted num grow">{done === items.length ? "Done" : !left ? "Skipped" : `${done} of ${items.length} done`}</span>
+          <FoldChevron open={open} />
+        </button>
+        {open && (
+          <>
+            {where === "warmup" && (
+              <div className="ck-machine">
+                <span className="small muted">On a machine?</span>
+                <div className="chips">
+                  {(machine ? [machine] : MACHINES).map((m) => <button key={m} className={`chip ${machine === m ? "on" : ""}`} onClick={() => setMachine(machine === m ? null : m)}>{m}</button>)}
+                  {machine && [5, 10, 15].map((min) => (
+                    <button key={min} className="chip" onClick={() => { setWarm((all) => [{ uid: uid(), name: machine, details: `${min} min`, where: "warmup", done: false }, ...all]); setMachine(null); }}>+ {min} min</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {timer && timerHere(items) && restRow}
+            <div className="ck-warm-list">
+              {items.map((x) => {
+                const secs = secsOf(x.details);
+                return (
+                  <div key={x.uid} className={`ck-warm-row ${x.done ? "done" : ""} ${x.skipped && !x.done ? "skipped" : ""}`}>
+                    <span className="grow"><b>{x.name}</b>{x.details && <small>{x.details}</small>}</span>
+                    {secs > 0 && !x.done && !timerOn(x.name) && <button className="ck-ic sm" aria-label={`Time ${x.name}`} onClick={() => setTimer(countDown(secs, `Go · ${x.name}`))}><TimerIcon size={16} /></button>}
+                    <button className={`ck-check ${x.done ? "on" : ""}`} aria-pressed={x.done} aria-label={`${x.name} ${x.done ? "done, tap to undo" : "done"}`}
+                      onClick={() => { if (timerOn(x.name)) setTimer(null); setWarm((all) => all.map((y) => (y.uid === x.uid ? { ...y, done: !y.done, skipped: undefined } : y))); }}>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            {left && <button className="link small" style={{ alignSelf: "center" }} onClick={() => setWarm((all) => all.map((y) => (y.where === where && !y.done ? { ...y, skipped: true } : y)))}>Skip the {title.toLowerCase()}</button>}
+          </>
+        )}
+      </section>
+    );
+  };
+
   return (
     <div className="cockpit">
       {/* One place for the clock (owner, Dec 15): the dark top bar is gone. The running time lives on the Live button
           in the tab bar, which pulses while you train. Up here: the workout's name, Giddit, and ⋯ for Pause and End. */}
       <div className="ck-head-row">
         <b className="ck-head-name">{w.name}{paused && <span className="muted"> · Paused</span>}</b>
+        {w.waiting && !paused && <button className="ck-start" onClick={onStartClock}><PlayIcon size={14} />Start clock</button>}
         {giddOn(d) && <button className="ck-ic" onClick={() => openAssistant()} aria-label="Ask Giddit, your trainer"><Sparkle size={17} /></button>}
         <button className="ck-ic" aria-label="Workout options" aria-expanded={opts} onClick={() => setOpts(!opts)}>⋯</button>
         {opts && (
           <div className="pop-menu" role="menu">
-            <button role="menuitem" onClick={() => { setOpts(false); if (paused) onResume(); else onPause(); }}>{paused ? "Resume the clock" : "Pause the clock"}</button>
+            {!w.waiting && <button role="menuitem" onClick={() => { setOpts(false); if (paused) onResume(); else onPause(); }}>{paused ? "Resume the clock" : "Pause the clock"}</button>}
             <button role="menuitem" className="danger" onClick={() => { setOpts(false); onEnd(); }}>End workout</button>
           </div>
         )}
@@ -195,33 +256,8 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
       )}
 
 
-      {warmView ? (
-        <section className="card ck-ex ck-warm" aria-label="Warm-up">
-          <span className="ck-head">Warm-up · first</span>
-          <h2 className="ck-name-h">Start on a machine?</h2>
-          <span className="small muted">See what&apos;s free and use its own timer, then check it off. Nothing free? The moves below warm you up just as well.</span>
-          <div className="chips">
-            {MACHINES.map((m) => <button key={m} className={`chip ${machine === m ? "on" : ""}`} onClick={() => setMachine(machine === m ? null : m)}>{m}</button>)}
-          </div>
-          {machine && (
-            <div className="chips">
-              {[5, 10, 15].map((min) => (
-                <button key={min} className="chip" onClick={() => { setWarm((all) => [{ uid: uid(), name: machine, details: `${min} min · on the machine's timer`, where: "warmup", done: false }, ...all]); setMachine(null); }}>+ {min} min</button>
-              ))}
-            </div>
-          )}
-          <div className="ck-warm-list">
-            {warm.map((x) => (
-              <button key={x.uid} className={`ck-warm-row ${x.done ? "done" : ""}`} aria-pressed={x.done} onClick={() => setWarm((all) => all.map((y) => (y.uid === x.uid ? { ...y, done: !y.done, skipped: undefined } : y)))}>
-                <span className="grow"><b>{x.name}</b>{x.details && <small>{x.details}</small>}</span>
-                <span className={`ck-check ${x.done ? "on" : ""}`} aria-hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-              </button>
-            ))}
-          </div>
-          <button className="btn primary block" onClick={() => setWarmView(false)}>{warm.every((x) => x.done) ? "Warmed up. Let's go" : "On to the workout"}</button>
-          <button className="link small" style={{ alignSelf: "center" }} onClick={() => { setWarm((all) => all.map((y) => (y.where === "warmup" && !y.done ? { ...y, skipped: true } : y))); setWarmView(false); }}>Skip the warm-up</button>
-        </section>
-      ) : (
+      {fold("warmup", warm, warmOpen, setWarmOpen)}
+      {(
       <section className="card ck-ex" aria-label={e.name}
         // Swipe left on the move to swap it for a similar one (owner, Dec 12). The Swap button does the same.
         onTouchStart={(ev) => { const t = ev.touches[0]; setSwipe({ x: t.clientX, y: t.clientY }); }}
@@ -247,7 +283,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         </div>
 
         <div className="ck-sets">
-          {timer && restRow}
+          {timer && !timerHere([...warm, ...cool]) && restRow}
           {e.sets.map((s, k) => {
             const ps = side === "partner" && pSets ? pSets[k] : null;
             const row = ps ?? s;
@@ -299,7 +335,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         </div>
       </section>
       )}
-      {!warmView && warm.length > 0 && i === 0 && <button className="link small" style={{ alignSelf: "center" }} onClick={() => setWarmView(true)}>‹ Back to the warm-up</button>}
+      {fold("after", cool, coolOpen, setCoolOpen)}
       <button className="link small" style={{ alignSelf: "center" }} onClick={onList}>See all exercises ›</button>
       {info && <MoveLayer d={d} title={w.name} list={list.map((x) => x.e)} at={i} onClose={() => setInfo(false)} />}
     </div>

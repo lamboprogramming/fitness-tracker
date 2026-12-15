@@ -84,6 +84,8 @@ export type Workout = {
   finishedAt?: number;
   elapsedMs: number; // time already counted (pauses excluded)
   runningSince?: number; // set while the clock runs
+  waiting?: boolean; // started but the clock isn't on yet (owner, Dec 15): warm up first, press Start clock when ready
+  clockOn?: boolean; // the clock has been started at least once
   blocks: Block[];
   extras: Extra[];
   noWarmup?: boolean; // "No warm-up today": the warm-up card folds to one line

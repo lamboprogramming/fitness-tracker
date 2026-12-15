@@ -91,7 +91,7 @@ function LiveTab({ w, here }: { w: Workout; here: boolean }) {
   return (
     <>
       <span className="train-ic"><span className="live-dot" aria-hidden /><span className="live-clock">{resting ? (left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Go") : run}</span></span>
-      <span className="train-label">{resting ? "Rest" : w.status === "paused" ? "Paused" : "Live"}</span>
+      <span className="train-label">{resting ? "Rest" : w.status === "paused" ? "Paused" : w.waiting ? "Ready" : "Live"}</span>
     </>
   );
 }
