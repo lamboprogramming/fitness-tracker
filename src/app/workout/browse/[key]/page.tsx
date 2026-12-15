@@ -108,8 +108,8 @@ function Body({ d }: { d: Data }) {
 
   return (
     <>
-      <div className="cat-card cat-hero cat-look" style={{ "--from": c.from, "--to": c.to, "--c": c.color, height: 150 } as React.CSSProperties}>
-        <span className="cat-emblem mid" aria-hidden><CategoryIcon k={w.cat} size={48} /></span>
+      <div className="cat-card cat-hero cat-look" style={{ "--from": c.from, "--to": c.to, "--c": c.color, height: 92 } as React.CSSProperties}>
+        <span className="cat-emblem mid" aria-hidden><CategoryIcon k={w.cat} size={36} /></span>
       </div>
       <div className="float-top" style={{ right: 14, display: "flex", justifyContent: "space-between" }}>
         <BackButton />

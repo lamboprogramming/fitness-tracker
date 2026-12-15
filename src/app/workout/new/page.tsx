@@ -74,6 +74,8 @@ function Builder({ d }: { d: Data }) {
   const [savingRoutine, setSavingRoutine] = useState(!!editId);
   const [kept, setKept] = useState<string | null>(null); // saved with the bookmark (owner, Dec 15)
   const [picking, setPicking] = useState(false);
+  // Came in with moves already (the bag, a routine, a repeat): step 1 asked nothing new, so it hides (owner, Dec 15).
+  const [cameWithMoves] = useState(() => blocks.some((b) => b.exercises.length > 0));
   // Step 1 (owner, Dec 12): what you're working on and how you count it, set once; every move you pick starts there.
   const [focus, setFocus] = useState<BlockPart | "">(() => (blocks[0]?.part ?? ""));
   const [style, setStyleState] = useState<Style>(() => (typeof window !== "undefined" && (localStorage.getItem("giddit:build-style") as Style)) || "muscle");
@@ -221,9 +223,15 @@ function Builder({ d }: { d: Data }) {
     const left = ex.filter((x) => x.superset === e.superset);
     return { ...b, exercises: left.length === 1 ? ex.map((x) => (x.uid === left[0].uid ? { ...x, superset: undefined } : x)) : ex };
   });
-  const [dayPlan, setDayPlan] = useState<DayPlan>({});
-  // "Extend / Add to calendar" in the bag opens here with the extend card open (owner, Dec 15).
-  const [moreOpen, setMoreOpen] = useState(params.get("extend") === "1");
+  // One day picker (owner, Dec 15 walkthrough): the week strip, with the day it's for already ticked. Tap more days
+  // to extend it; the first workout day ticked is when it starts.
+  const [dayPlan, setDayPlan] = useState<DayPlan>(() => ({ [date]: "this" }));
+  const [laterPick, setLaterPick] = useState(false);
+  const pickDays = (p: DayPlan) => {
+    setDayPlan(p);
+    const first = Object.keys(p).filter((k) => p[k] === "this").sort()[0];
+    if (first) setDate(first);
+  };
   useEffect(() => { if (params.get("extend") === "1") setTimeout(() => document.getElementById("extend")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400); }, [params]);
   const [undoBlocks, setUndoBlocks] = useState<{ text: string; blocks: Block[] } | null>(null);
   useEffect(() => {
@@ -235,7 +243,13 @@ function Builder({ d }: { d: Data }) {
   const nEx = countExercises(draft);
   const nSets = countSets(draft);
   const est = estimateSeconds(blocks);
-  const later = Object.fromEntries(Object.entries(dayPlan).filter(([k]) => k > date)) as DayPlan;
+  const later = Object.fromEntries(Object.entries(dayPlan).filter(([k]) => k !== date)) as DayPlan;
+  const stripDays = (() => {
+    const t = todayKey();
+    const ks = Array.from({ length: 7 }, (_, i) => addDays(t, i));
+    for (const k of [date, ...Object.keys(dayPlan)]) if (k >= t && !ks.includes(k)) ks.push(k);
+    return ks.sort();
+  })();
   const nMore = Object.keys(later).length;
 
   const save = (start: boolean, day = date) => {
@@ -247,7 +261,7 @@ function Builder({ d }: { d: Data }) {
         blocks: blocks.filter((b) => b.exercises.length).map((b) => (buddy ? { ...b, partner: newPartner(b, buddy) } : b)), extras, note: "",
         withFriend: buddy,
       };
-      const later = Object.fromEntries(Object.entries(dayPlan).filter(([k]) => k > day));
+      const later = Object.fromEntries(Object.entries(dayPlan).filter(([k]) => k !== day));
       if (Object.keys(later).length) applyPlan(dd, { ...dd.workouts[id], status: "planned" }, later, "same", defaultFit(dd));
       delete dd.draft;
       dd.picks = [];
@@ -276,6 +290,7 @@ function Builder({ d }: { d: Data }) {
 
       {/* Build in 3 steps (owner, Dec 12): what you're working on, pick the moves, then set them. Nothing extra
           shows until you tap it, and Giddit can help from the header at any point. */}
+      {!cameWithMoves && (
       <section className="card plan-step">
         <span className="plan-n">1</span>
         <b>What are you working on?</b>
@@ -294,10 +309,16 @@ function Builder({ d }: { d: Data }) {
           </>
         )}
       </section>
+      )}
 
       <section className="card plan-step">
-        <span className="plan-n">2</span>
+        <span className="plan-n">{cameWithMoves ? 1 : 2}</span>
         <b>Pick your moves</b>
+        {cameWithMoves && (
+          <div className="seg plan-seg sm" role="group" aria-label="Count new moves">
+            {STYLES.map((x) => <button key={x.id} className={style === x.id ? "on" : ""} aria-pressed={style === x.id} onClick={() => setStyle(x.id)}>{x.label}</button>)}
+          </div>
+        )}
         <button className="btn primary" onClick={() => setPicking(true)}>+ {nEx ? "Add more moves" : focus ? `Pick ${focus.toLowerCase()} moves` : "Pick moves"}</button>
         <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from a past workout or one of yours</button>
       </section>
@@ -305,7 +326,7 @@ function Builder({ d }: { d: Data }) {
       {nEx > 0 && (
         <div className="build-step3">
           <div className="row" style={{ gap: 10, alignItems: "center" }}>
-            <span className="plan-n static">3</span>
+            <span className="plan-n static">{cameWithMoves ? 2 : 3}</span>
             <b className="grow">Set it</b>
             {nEx > 1 && <button className={`btn tiny ${pairing !== false ? "primary" : ""}`} aria-pressed={pairing !== false} onClick={() => setPairing(pairing === false ? null : false)}>⛓ Superset</button>}
           </div>
@@ -406,31 +427,14 @@ function Builder({ d }: { d: Data }) {
         </div>
       )}
 
-      {/* When is it for? (owner, Dec 11): the end of the queue is where you pick today or another day. */}
-      <div className="field">
-        <span className="label">When is it for?</span>
-        <div className="seg full" role="group" aria-label="Day">
-          <button className={date === today ? "on" : ""} aria-pressed={date === today} onClick={() => setDate(today)}>Today</button>
-          <button className={date === addDays(today, 1) ? "on" : ""} aria-pressed={date === addDays(today, 1)} onClick={() => setDate(addDays(today, 1))}>Tomorrow</button>
-          <button className={date !== today && date !== addDays(today, 1) ? "on" : ""} aria-pressed={date !== today && date !== addDays(today, 1)} onClick={() => { if (date === today || date === addDays(today, 1)) setDate(addDays(today, 2)); }}>Other day</button>
-        </div>
-        {date !== today && date !== addDays(today, 1) && (
-          <input className="input" type="date" value={date} min={today} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Pick a day" style={{ marginTop: 8 }} />
-        )}
-      </div>
-
-      {nEx > 0 && !buddy && (
+      {nEx > 0 && (
         <section className="card" id="extend" style={{ gap: 10, scrollMarginTop: 16 }}>
-          <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit", textAlign: "left" }} onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
-            <span><b>Want to extend?</b><span className="small muted" style={{ display: "block" }}>{nMore ? `Also on ${nMore} more day${nMore === 1 ? "" : "s"}. Each one is its own copy you can change.` : "Put it on more days this week, with a stretch or easy cardio in between. You can also do it after you finish."}</span></span>
-            <span className="link">{moreOpen ? "Hide" : nMore ? "Change" : "Pick"}</span>
-          </button>
-          {moreOpen && (
-            <>
-              <DayPlanner d={d} from={date} days={repeatDays({ date })} name={name.trim() || finalKind || "This workout"} plan={later} onChange={setDayPlan} fit={defaultFit(d)} />
-              <RestWarning w={{ date, blocks }} plan={later} />
-            </>
-          )}
+          <span><b>Which days?</b><span className="small muted" style={{ display: "block" }}>{nMore ? `${shortDate(date)}, then ${nMore} more day${nMore === 1 ? "" : "s"}. Each one is its own copy you can change.` : `${date === today ? "Today" : shortDate(date)} is ticked. Want to extend? Tap more days, with a stretch or easy cardio in between.`}</span></span>
+          <DayPlanner d={d} from={today} days={stripDays} name={name.trim() || finalKind || "This workout"} plan={dayPlan} onChange={pickDays} fit={defaultFit(d)} />
+          {laterPick
+            ? <input className="input" type="date" min={today} onChange={(e) => { const k = e.target.value; if (k) { pickDays({ ...dayPlan, [k]: "this" }); setLaterPick(false); } }} aria-label="Pick a later day" />
+            : <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setLaterPick(true)}>A later date…</button>}
+          <RestWarning w={{ date, blocks }} plan={later} />
         </section>
       )}
 

@@ -15,7 +15,7 @@ export const HOME_LIST = ["dumbbells", "kettlebells", "bench", "dipbars", "pullu
 
 export function TrainAtSwitch({ d, compact }: { d: Data; compact?: boolean }) {
   const [gear, setGear] = useState(false);
-  const at = d.trainAt;
+  const at = d.trainAt ?? "gym"; // Gym shows as picked until you choose (owner, Dec 15): moves as written are gym moves
   const pick = (k: "gym" | "home" | "none") => {
     update((x) => { x.trainAt = k; });
     if (k === "home" && !d.homeGear) setGear(true);
@@ -36,7 +36,6 @@ export function TrainAtSwitch({ d, compact }: { d: Data; compact?: boolean }) {
           {names.length ? `You have: ${names.length > 4 ? `${names.slice(0, 4).join(", ")} +${names.length - 4}` : names.join(", ")}` : "Nothing ticked yet"} · Change ›
         </button>
       )}
-      {!at && !compact && <span className="small muted">Pick one and every workout fits where you are.</span>}
       {gear && <HomeGearSheet d={d} onClose={() => setGear(false)} />}
     </section>
   );

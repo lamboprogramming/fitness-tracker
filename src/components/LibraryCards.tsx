@@ -93,11 +93,11 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
   const hit = clashes(d, w);
   return (
     <div className="list-item">
-      <Link href={`/workout/browse/${w.key}`} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={wash(c)}><MinArt w={w} /></Link>
+      <Link href={`/workout/browse/${w.key}`} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={wash(c)}><span className="min-art"><CategoryIcon k={w.cat} size={30} /></span></Link>
       <Link href={`/workout/browse/${w.key}`} className="li-txt">
         <b>{w.name}{saved && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
-        <span className="num">{[levelWord(fit), gear, w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
-        <span className="li-details">{detailsOf(w).filter((t) => !(t === "Cardio" && w.cat === "cardio")).map((t, i) => <span key={t} style={{ "--c": i === 0 ? partColor(t.split(",")[0]) : t === "Cardio" ? category("cardio")!.color : undefined } as CSSProperties}>{t}</span>)}</span>
+        {/* One line (owner, Dec 15 walkthrough): minutes · where · what it works. Level, reps and rest show once opened. */}
+        <span className="num">{[`${plan(w, fit).minutes} min`, gear, detailsOf(w)[0], w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
         {hit.length > 0 && <span className="li-limit">⚠ {clashLine(hit)}</span>}
       </Link>
       <WorkoutMenu d={d} w={w} />

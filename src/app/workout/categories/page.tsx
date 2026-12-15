@@ -51,7 +51,7 @@ function sortArea(list: Exercise[], n: string): Exercise[] {
 function areaFor(n: string): Area | undefined {
   const m = muscle(n);
   if (m) return { name: m.name, line: m.line, has: m.has, up: m.part === "Arms" ? "Arms" : "Lower body" };
-  if (n === "Upper body" || n === "Lower body" || n === "Arms") return { name: `All ${n.toLowerCase()}`, line: `Every ${n.toLowerCase()} move in one list.`, has: (e) => (partsIn(n as PartName) as readonly string[]).includes(e.body_part), up: n === "Arms" ? "Arms" : n };
+  if (n === "Upper body" || n === "Lower body" || n === "Arms") return { name: `All ${n.toLowerCase()}`, line: `The best moves for each area. Search for the rest.`, has: (e) => (partsIn(n as PartName) as readonly string[]).includes(e.body_part), up: n === "Arms" ? "Arms" : n };
   const p = partInfo(n);
   if (!p || !["Chest", "Back", "Shoulders", "Core"].includes(n)) return undefined;
   return { name: label(n), line: LINE[n] ?? p.line, has: (e) => e.body_part === n, up: UPPER.has(n) ? "Upper body" : "" };
@@ -110,7 +110,11 @@ function Body({ d }: { d: Data }) {
         <>
           <span className="bt-hero"><Fig part={figOf(sp.get("m")!)} h={150} fem={fem} /></span>
           <p className="small muted" style={{ margin: 0 }}>{m.line} Tap + on the moves you want.</p>
-          <MoveBook d={d} pool={sortArea(allExercises(d).filter(m.has), sp.get("m")!)} label={m.name} />
+          <MoveBook d={d} pool={sortArea(allExercises(d).filter(m.has), sp.get("m")!)} label={m.name}
+            groups={INSIDE[sp.get("m")!] ? INSIDE[sp.get("m")!].flatMap((a) => (a === "Arms" ? INSIDE.Arms : [a])).map((a) => {
+              const am = areaFor(a);
+              return { label: label(a), pool: am ? sortArea(allExercises(d).filter(am.has), a) : [], href: hrefOf(a, sp.get("m")!) };
+            }).filter((x) => x.pool.length) : undefined} />
         </>
       ) : (
         <>

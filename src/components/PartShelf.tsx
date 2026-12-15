@@ -57,7 +57,9 @@ export function PartExercises({ d, p, workouts, onPage = false }: { d: Data; p: 
 
 /** The moves half of a category's "book" (owner, Dec 12): search, equipment taps, then each move with + to add it
  *  to the workout you're building. Same for a body part, a muscle group, a style or Women's focus. */
-export function MoveBook({ d, pool, label, hint, named = [], children }: { d: Data; pool: Exercise[]; label: string; hint?: string | null; named?: { id: string; name: string }[]; children?: ReactNode }) {
+export function MoveBook({ d, pool, label, hint, named = [], children, groups }: { d: Data; pool: Exercise[]; label: string; hint?: string | null; named?: { id: string; name: string }[]; children?: ReactNode;
+  /** "All upper body" and the like (owner, Dec 15 walkthrough): the 6 best per area under its name, search for the rest. */
+  groups?: { label: string; pool: Exercise[]; href: string }[] }) {
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
   const p = { part: label };
@@ -91,7 +93,17 @@ export function MoveBook({ d, pool, label, hint, named = [], children }: { d: Da
       </div>
       {hint && <span className="small" style={{ color: "var(--warn, #f0a830)" }}>Queue so far: {hint}.</span>}
 
-      {shown.map((e) => (
+      {groups && !q ? groups.map((g) => (
+        <Fragment key={g.label}>
+          <div className="between mb-group"><b>{g.label}</b>{g.pool.length > 6 && <Link className="link small" href={g.href}>All {g.pool.length} ›</Link>}</div>
+          {g.pool.slice(0, 6).map((e) => (
+            <Fragment key={e.id}>
+              <MoveRow d={d} e={e} />
+              {e.id === anchor && <PairCard d={d} e={e} onClose={() => setHidden((h) => [...h, e.id])} />}
+            </Fragment>
+          ))}
+        </Fragment>
+      )) : shown.map((e) => (
         <Fragment key={e.id}>
           <MoveRow d={d} e={e} />
           {e.id === anchor && <PairCard d={d} e={e} onClose={() => setHidden((h) => [...h, e.id])} />}
@@ -99,7 +111,7 @@ export function MoveBook({ d, pool, label, hint, named = [], children }: { d: Da
       ))}
       {(all || q || list.length <= 6) && named.filter((m) => !q || m.name.toLowerCase().includes(q.toLowerCase())).map((m) => <NamedMoveRow key={m.id} d={d} id={m.id} name={m.name} />)}
       {list.length === 0 && !named.length && <span className="small muted">Nothing for “{q}” in {p.part.toLowerCase()}. Try another word, or <button className="link" onClick={() => setQ("")}>clear</button>.</span>}
-      {!q && !all && list.length > 6 && <button className="btn small" onClick={() => setAll(true)}>Show all {list.length + named.length} {p.part.toLowerCase()} exercises</button>}
+      {!q && !all && !groups && list.length > 6 && <button className="btn small" onClick={() => setAll(true)}>Show all {list.length + named.length} {p.part.toLowerCase()} exercises</button>}
       {children}
     </div>
   );

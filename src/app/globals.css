@@ -2674,3 +2674,6 @@ html[data-partlook] .part-word { color: #fff; }
 .ck-machine .chip { flex: none; }
 .ck-fold .ck-warm-row { padding: 10px 12px; }
 .ck-fold .ck-warm-row .ck-check { width: 44px; height: 44px; }
+.plan-seg.sm button { height: 34px; font-size: 13px; }
+.mb-group { margin-top: 10px; padding-top: 4px; }
+.mb-group b { font-size: 16px; }

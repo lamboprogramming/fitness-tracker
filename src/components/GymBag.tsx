@@ -66,7 +66,8 @@ export function GymBag({ d }: { d: Data }) {
             <span className="small muted num">~{s.minutes} min{s.balance ? ` · ${s.balance}` : ""}</span>
           </span>
         </button>
-        <Link className="queue-go" href="/workout/new">Review &amp; Go →</Link>
+        {/* One way to start (owner, Dec 15): the bar opens the bag, and Start lives in the bag. */}
+        <button className="queue-go" onClick={() => { setSure(false); setOpen(true); }} aria-hidden tabIndex={-1}>Open ›</button>
       </div>
       {open && (
         <div className="sheet-back" onClick={() => setOpen(false)}>

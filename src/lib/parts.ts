@@ -37,8 +37,16 @@ export const partInfo = (p: string) => [...PARTS, ...GROUP_INFO].find((x) => x.p
 export function partColor(part: string, from?: string): string {
   if (from === "Run") return RUN_COLOR;
   if (part === "HIIT") return HIIT_COLOR;
-  return partInfo(part)?.color ?? "#B7F43C";
+  // Colours mean groups everywhere (owner, Dec 15): upper body red-orange, abs & core gold, lower body blue, full
+  // body lime (same as BodyFigure TONES), so section stripes match the body figures and move tiles.
+  const g = GROUP_COLOR[part];
+  return g ?? partInfo(part)?.color ?? "#B7F43C";
 }
+const UPPER_C = "#FF8A5C", CORE_C = "#FFD84D", LOWER_C = "#7FB2FF", FULL_C = "#B8F227";
+const GROUP_COLOR: Record<string, string> = {
+  Chest: UPPER_C, Back: UPPER_C, Shoulders: UPPER_C, Arms: UPPER_C, Biceps: UPPER_C, Triceps: UPPER_C, Forearms: UPPER_C, "Upper body": UPPER_C,
+  Core: CORE_C, Legs: LOWER_C, Glutes: LOWER_C, Quads: LOWER_C, Hamstrings: LOWER_C, Calves: LOWER_C, "Lower body": LOWER_C, "Full body": FULL_C,
+};
 export const blockTint = (b: Pick<Block, "part" | "from">) => partColor(b.part, b.from);
 
 /** Ready-made workouts for this part, best first: ones tagged for it (`parts`), then by how many moves work it.
