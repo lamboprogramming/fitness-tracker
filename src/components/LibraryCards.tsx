@@ -3,7 +3,7 @@
 // Ready-made workout pieces (3.4, Dec 9): big category cards, workout rows with a thumbnail, the bookmark.
 import { detailsOf } from "@/lib/tags";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { clashLine, clashes } from "@/lib/limits";
 import { AREAS, CATEGORIES, category, inCategory, plan, type Fit, type LibWorkout } from "@/lib/library";
 import { isSaved, toggleSaved } from "@/lib/routines";
@@ -90,7 +90,7 @@ export function levelWord(fit: Fit) {
 
 /** A ready-made workout, music-list style (owner, Dec 10): square picture, name, grey line, ⋯ for Start, Save,
  * Share, Add its moves to my workout, Plan it, See the plan, More like this. */
-export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; fit: Fit; showCat?: boolean }) {
+export function LibRow({ d, w, fit, showCat = true, menu }: { d: Data; w: LibWorkout; fit: Fit; showCat?: boolean; /** a different ⋯ (Saved) */ menu?: ReactNode }) {
   const c = category(w.cat)!;
   const gear = w.gear === "none" ? "No equipment" : w.gear === "gym" ? "Full gym" : w.equipment.split(",")[0];
   const saved = isSaved(d, `l:${w.key}`);
@@ -104,7 +104,7 @@ export function LibRow({ d, w, fit, showCat = true }: { d: Data; w: LibWorkout; 
         <span className="num">{[`${plan(w, fit).minutes} min`, gear, detailsOf(w)[0], w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
         {hit.length > 0 && <span className="li-limit">⚠ {clashLine(hit)}</span>}
       </Link>
-      <WorkoutMenu d={d} w={w} />
+      {menu ?? <WorkoutMenu d={d} w={w} />}
     </div>
   );
 }

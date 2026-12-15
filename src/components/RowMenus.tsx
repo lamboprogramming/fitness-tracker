@@ -122,7 +122,7 @@ export function editLabel(e?: { kind?: string; equipment?: string; secs?: number
 }
 
 /** A move's ⋯ inside a section: Swap, How-to, YouTube on top; then edit and remove where the page allows. */
-export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove, edit }: { name: string; onSwap?: () => unknown; onHowto?: () => unknown; onEdit?: () => unknown; onRemove?: () => unknown; edit?: string }) {
+export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove, edit, onAddToMine, inMine }: { name: string; onSwap?: () => unknown; onHowto?: () => unknown; onEdit?: () => unknown; onRemove?: () => unknown; edit?: string; onAddToMine?: () => unknown; inMine?: boolean }) {
   return (
     <ActionMenu label={name}
       top={[
@@ -131,6 +131,8 @@ export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove, edit }: { na
         { icon: MI.play, label: "YouTube", onClick: () => { window.open(videoUrl(name), "_blank", "noopener"); }, close: true },
       ]}
       groups={[[
+        // Borrow it (owner, Dec 15): any move can go into the workout you're building, grouped by body part there.
+        ...(onAddToMine ? [{ icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add to my workout", sub: inMine ? "Tap to take it out" : "Mix it with your own moves", onClick: onAddToMine }] : []),
         ...(onEdit ? [{ icon: MI.edit, label: edit ?? "Edit sets & weight", onClick: onEdit }] : []),
         ...(onRemove ? [{ icon: MI.remove, label: "Remove move", onClick: onRemove }] : []),
       ]]} />

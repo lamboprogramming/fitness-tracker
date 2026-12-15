@@ -9,6 +9,8 @@ import { SIDE_TEXT, sideCue, weightText } from "@/lib/workouts";
 import { ExerciseControls, REST_OPTIONS, restText, weightRange } from "../ExerciseControls";
 import { ExerciseThumb } from "../ExerciseFigure";
 import { CheckIcon, PlayIcon } from "../Icons";
+import { TimerIcon } from "./ExtrasCard";
+import { isBarbell, Plates } from "./Plates";
 import { ActionMenu, MI } from "../ActionMenu";
 import { editLabel } from "../RowMenus";
 import { videoUrl } from "@/lib/content/howto";
@@ -20,8 +22,9 @@ export type SetRun = { euid: string; idx: number; endsAt: number };
 /** One exercise in a workout (3.10): set rows with checks, timed sets, + Add set, and the ⋯ menu. */
 export function ExerciseCard({
   e, hiit, others, last, canCheck, canEdit, run, now, suggestion,
-  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media,
+  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media, live = false,
 }: {
+  live?: boolean; // mid-workout (owner, Dec 15): steppers on every set, Remove Set / Add Set, ⏱ starts rest on a tap
   media?: (tools: React.ReactNode[], shoot: number) => React.ReactNode; // photos of this exercise (Dec 9); shoot bumps open the picker
   suggestion?: { line: string; short: string; weight: string | null } | null;
   onSwap?: () => void;
@@ -41,6 +44,7 @@ export function ExerciseCard({
   onAddAfter: (name: string) => void;
 }) {
   const [menu, setMenu] = useState<null | "edit" | "after" | "rest">(null);
+  const [plateFor, setPlateFor] = useState<number | null>(null);
   const [shoot, setShoot] = useState(0);
   const [afterText, setAfterText] = useState("");
   const [why, setWhy] = useState(false); // ⓘ on the last-time line shows the full sentence
@@ -79,9 +83,10 @@ export function ExerciseCard({
           </div>
           {/* One short line under the name (owner, Dec 10): the set rows already show reps and weight. */}
           <div className="row wrap ex-meta">
+            {/* Suggested rest, quiet (owner, Dec 15): tap ⏱ to time it, or rest as long as you like. */}
             {onTimer && !hiit ? (
-              <button className={`rest-chip ${menu === "rest" ? "on" : ""}`} aria-expanded={menu === "rest"} aria-label={`Rest ${clock(e.rest > 0 ? e.rest : 60)}: change or start the timer`} onClick={() => setMenu(menu === "rest" ? null : "rest")}>⏱ {clock(e.rest > 0 ? e.rest : 60)}</button>
-            ) : e.rest > 0 && !hiit ? <span className="small muted">Rest {clock(e.rest)}</span> : null}
+              <button className="rest-chip" aria-label={`Start a ${clock(e.rest > 0 ? e.rest : 60)} rest timer`} onClick={onTimer}>Rest ~{clock(e.rest > 0 ? e.rest : 60)} <TimerIcon size={15} /></button>
+            ) : e.rest > 0 && !hiit ? <span className="small muted">Rest ~{clock(e.rest)}</span> : null}
             {timed && <span className="tag blue">Timed</span>}
             {e.superset && <span className="tag pink">Superset {e.superset}{partner ? ` · ${partner.name}` : ""}</span>}
             {!onTimer && <span className="small muted">{summary}</span>}
@@ -119,22 +124,6 @@ export function ExerciseCard({
         </div>
       )}
       {media ? media([], shoot) : null}
-      {menu === "rest" && onTimer && (
-        // Tap ⏱ (owner, Dec 10): change the rest, nudge it, and start it, all in one place.
-        <div className="panel rest-panel">
-          <div className="rest-presets" role="group" aria-label="Rest between sets">
-            {[30, 45, 60, 90, 120, 180].map((sec) => (
-              <button key={sec} className={(e.rest > 0 ? e.rest : 60) === sec ? "on" : ""} aria-pressed={(e.rest > 0 ? e.rest : 60) === sec} onClick={() => onChange((x) => ({ ...x, rest: sec }))}>{clock(sec)}</button>
-            ))}
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <button className="btn small" aria-label="15 seconds less rest" onClick={() => onChange((x) => ({ ...x, rest: Math.max(15, (x.rest > 0 ? x.rest : 60) - 15) }))}>−15</button>
-            <button className="btn small" aria-label="15 seconds more rest" onClick={() => onChange((x) => ({ ...x, rest: Math.min(600, (x.rest > 0 ? x.rest : 60) + 15) }))}>+15</button>
-            <button className="btn small primary grow" onClick={() => { onTimer(); setMenu(null); }}>Start {clock(e.rest > 0 ? e.rest : 60)} now</button>
-          </div>
-          <span className="small muted">Starts by itself after each set you check off.</span>
-        </div>
-      )}
       {menu === "after" && (
         <div className="panel">
           <span className="small">Add a move right after {e.name}</span>
@@ -175,6 +164,55 @@ export function ExerciseCard({
         </div>
       )}
 
+      {live ? (
+        <>
+          <div className="ck-sets">
+            {e.sets.map((s, k) => {
+              const lastW = ((ls) => (ls[k] ?? ls[ls.length - 1])?.weight ?? "")(last?.sets.filter((x) => x.done) ?? []);
+              const shown = s.weight || lastW || (k > 0 ? e.sets[k - 1]?.weight ?? "" : "");
+              const body = !s.weight && !lastW && /bodyweight|band/i.test(e.equipment);
+              const upd = (fn: (x: WorkoutExercise["sets"][number]) => void) => onChange((x) => ({ ...x, sets: x.sets.map((ss, j) => { if (j !== k) return ss; const c = { ...ss }; fn(c); return c; }) }));
+              const running = run && run.euid === e.uid && run.idx === k;
+              return (
+                <div key={k} className={`ck-set ${s.done ? "done" : ""}`}>
+                  <span className="ck-s num">S{k + 1}</span>
+                  {body ? <span className="ck-step body">Body</span> : (
+                    <span className="ck-step">
+                      <button aria-label={`Set ${k + 1}: 5 lb less`} onClick={() => upd((x) => { x.weight = String(Math.max(0, (Number(x.weight || shown) || 0) - 5)); })}>−</button>
+                      {isBarbell(e)
+                        ? <button className="ck-val u num" onClick={() => setPlateFor(plateFor === k ? null : k)} aria-label={`Plates for ${shown || 0} lb`}>{shown || 0}<small> lb</small></button>
+                        : <span className="ck-val num">{shown || 0}<small> lb</small></span>}
+                      <button aria-label={`Set ${k + 1}: 5 lb more`} onClick={() => upd((x) => { x.weight = String((Number(x.weight || shown) || 0) + 5); })}>+</button>
+                    </span>
+                  )}
+                  {running ? <span className="ck-step"><b className="ck-val accent num">{clock(Math.max(0, Math.ceil((run.endsAt - now) / 1000)))}</b></span> : (
+                    <span className="ck-step">
+                      <button aria-label={`Set ${k + 1}: one ${timed ? "second" : "rep"} less`} onClick={() => upd((x) => { x.target = Math.max(1, x.target - (timed ? 5 : 1)); })}>−</button>
+                      <span className="ck-val num">{s.target}<small>{timed ? "s" : " rep"}</small></span>
+                      <button aria-label={`Set ${k + 1}: one ${timed ? "second" : "rep"} more`} onClick={() => upd((x) => { x.target += timed ? 5 : 1; })}>+</button>
+                    </span>
+                  )}
+                  {timed && !s.done && !running ? (
+                    <button className="ck-check" aria-label={`Start set ${k + 1} timer`} onClick={() => onRunSet(k)}><PlayIcon size={16} /></button>
+                  ) : (
+                    <button className={`ck-check ${s.done ? "on" : ""}`} aria-label={`Set ${k + 1} ${s.done ? "done, tap to undo" : "done"}`} aria-pressed={s.done}
+                      onClick={() => { if (!s.weight && shown && !s.done) upd((x) => { x.weight = shown; }); onToggleSet(k); }}>
+                      <CheckIcon size={20} />
+                    </button>
+                  )}
+                  {plateFor === k && <div className="ck-plates"><Plates total={Number(shown) || 45} /></div>}
+                </div>
+              );
+            })}
+          </div>
+          {/* Sets you can take away too (owner, Dec 15): − drops the last set you haven't done, down to one. */}
+          <div className="ck-addrow">
+            <button className="ck-add" disabled={e.sets.length <= 1 || !e.sets.some((x) => !x.done)} aria-label="Remove a set"
+              onClick={() => onChange((x) => { let j = -1; x.sets.forEach((ss, k) => { if (!ss.done) j = k; }); return j >= 0 && x.sets.length > 1 ? { ...x, sets: x.sets.filter((_, k) => k !== j) } : x; })}>− Remove Set</button>
+            <button className="ck-add" disabled={e.sets.length >= 10} onClick={() => onChange((x) => { const l = x.sets[x.sets.length - 1]; return { ...x, sets: [...x.sets, { done: false, target: l?.target ?? 10, weight: l?.weight ?? "" }] }; })}>+ Add Set</button>
+          </div>
+        </>
+      ) : (<>
       <div className="stack-sm" style={{ gap: 2 }}>
         {e.sets.map((s, i) => {
           const running = run && run.euid === e.uid && run.idx === i;
@@ -222,6 +260,7 @@ export function ExerciseCard({
           + Add set
         </button>
       )}
+      </>)}
     </article>
   );
 }

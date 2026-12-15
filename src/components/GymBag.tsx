@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { bagBlocks, bagItems, clearBag, queueSummary, removeFromBag } from "@/lib/queue";
 import { autoCooldown, autoWarmup } from "@/lib/sections";
-import { keepWorkout } from "@/lib/mine";
+import { keepNamed, NameSheet } from "./SavedMenu";
 import { uid, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
 import { BookmarkIcon } from "./LibraryCards";
@@ -41,7 +41,8 @@ export function GymBag({ d }: { d: Data }) {
     const c = own.find((x) => x.where === "after") ?? (d.draft?.noCooldown ? null : { uid: uid(), ...autoCooldown(ps), where: "after" as const, done: false });
     return [w, c].filter((x): x is Extra => !!x);
   };
-  const keep = () => setKept(keepWorkout({ name: nameOf(), kind: "", blocks: bagBlocks(d), extras: extrasOf() }));
+  const [naming, setNaming] = useState(false);
+  const keep = (name: string, col?: string) => { setKept(keepNamed({ name, kind: "", blocks: bagBlocks(d), extras: extrasOf() }, name, col)); setNaming(false); };
   const [sched, setSched] = useState(false);
   const schedule = (day: string) => {
     const id = uid();
@@ -128,14 +129,15 @@ export function GymBag({ d }: { d: Data }) {
             {/* Bottom (owner, Dec 15): keep it for later, or extend it and put it on the calendar. */}
             {!onBuilder && (
               <div className="row" style={{ gap: 10 }}>
-                <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to My workouts" : "Save for later"} onClick={keep}><BookmarkIcon on={!!kept} size={22} /></button>
+                <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to Made by me" : "Save for later"} onClick={() => setNaming(true)}><BookmarkIcon on={!!kept} size={22} /></button>
                 {/* Calendar = one day; Extend = several days or weeks (owner, Dec 15). */}
                 <button className="icon-btn kept-btn" aria-label="Add to calendar" onClick={() => setSched(true)}>{MI.calendar}</button>
                 <Link className="btn grow" href="/workout/new?extend=1">Want to extend?</Link>
               </div>
             )}
             {sched && <ScheduleSheet name={nameOf()} onClose={() => setSched(false)} onPick={schedule} />}
-            {kept && <Link className="small accent" href="/workout?tab=mine">Saved to My workouts. Open it to change it, start it or plan it ›</Link>}
+            {naming && <NameSheet d={d} suggest={d.draft?.name?.trim() || nameOf()} onClose={() => setNaming(false)} onSave={keep} />}
+            {kept && <Link className="small accent" href="/saved?tab=mine">Saved to Made by me. Open it to change it, start it or plan it ›</Link>}
           </div>
         </div>
       )}

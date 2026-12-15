@@ -9,6 +9,8 @@ export const COOLDOWNS: { name: string; details: string }[] = [
   { name: "Stretching", details: "5–10 min · legs, hips, chest, shoulders" },
   { name: "Easy walk", details: "5 min" },
   { name: "Foam roll", details: "5 min" },
+  { name: "Leg stretches", details: "5 min · quads, hamstrings, glutes, calves" },
+  { name: "Upper-body stretches", details: "5 min · chest, lats, shoulders, arms" },
 ];
 export const CARDIO = [
   { name: "Run", secs: 600, label: "10-min run" },
@@ -105,9 +107,30 @@ export function removeExtras(w: Workout, where: Extra["where"]): void {
   w.extras = w.extras.filter((x) => x.where !== where);
   if (where === "warmup") w.noWarmup = true;
 }
-/** Swap the warm-up or cool-down for the next one on the list. */
+type Area = "lower" | "upper" | "mixed";
+const areaOf = (parts: string[]): Area => {
+  const lower = parts.some((p) => p === "Legs" || p === "Glutes"), upper = parts.some((p) => ["Chest", "Back", "Shoulders", "Arms"].includes(p));
+  return lower && !upper ? "lower" : upper && !lower ? "upper" : "mixed";
+};
+const named = (list: { name: string; details: string }[], names: string[]) => names.map((n) => list.find((x) => x.name === n)).filter((x): x is { name: string; details: string } => !!x);
+
+/** Warm-ups that fit the body parts you train (owner, Dec 15: "a lower-body warm-up for legs"), best first. */
+export function warmupsFor(parts: string[]): { name: string; details: string }[] {
+  const a = areaOf(parts);
+  return named(WARMUPS, a === "lower" ? ["Bike", "Leg swings & squats", "Stairs"] : a === "upper" ? ["Dynamic stretches", "Band pull-aparts & push-ups", "Rowing machine"] : ["Treadmill", "Dynamic stretches", "Jump rope", "Rowing machine"]);
+}
+/** Cool-downs that fit the body parts you trained, best first. The first names what you trained. */
+export function cooldownsFor(parts: string[]): { name: string; details: string }[] {
+  const a = areaOf(parts);
+  const list = [...new Set(parts.filter((p) => p !== "HIIT" && p !== "Full body"))].map((p) => p.toLowerCase());
+  const own = { name: "Stretching", details: `5 min · ${list.length ? list.join(", ") : "legs, hips, chest, shoulders"}` };
+  return [own, ...named(COOLDOWNS, a === "lower" ? ["Foam roll", "Easy walk"] : a === "upper" ? ["Foam roll", "Easy walk"] : ["Foam roll", "Easy walk"])];
+}
+
+/** Swap the warm-up or cool-down for the next one that fits the same body parts. */
 export function swapExtras(w: Workout, where: Extra["where"]): void {
-  const list = where === "warmup" ? WARMUPS : COOLDOWNS;
+  const parts = w.blocks.map((b) => b.part as string);
+  const list = where === "warmup" ? warmupsFor(parts) : cooldownsFor(parts);
   const cur = ofWhere(w, where)[0]?.name;
   const i = list.findIndex((x) => x.name === cur);
   setExtras(w, where, [list[(i + 1) % list.length]]);
@@ -116,12 +139,9 @@ export function swapExtras(w: Workout, where: Extra["where"]): void {
 /** A warm-up that fits the day (owner, Dec 15: Build my own adds one for you, swap or remove it). Leg days get the
  *  bike, upper days dynamic stretches, mixed days a brisk treadmill walk. */
 export function autoWarmup(parts: string[]): { name: string; details: string } {
-  const lower = parts.filter((p) => p === "Legs" || p === "Glutes").length, upper = parts.filter((p) => ["Chest", "Back", "Shoulders", "Arms"].includes(p)).length;
-  const name = lower && !upper ? "Bike" : upper && !lower ? "Dynamic stretches" : "Treadmill";
-  return WARMUPS.find((w) => w.name === name) ?? WARMUPS[0];
+  return warmupsFor(parts)[0] ?? WARMUPS[0];
 }
 /** A cool-down that names what you trained: "Stretching · 5 min · chest, arms". */
 export function autoCooldown(parts: string[]): { name: string; details: string } {
-  const list = [...new Set(parts.filter((p) => p !== "HIIT" && p !== "Full body"))].map((p) => p.toLowerCase());
-  return { name: "Stretching", details: `5 min · ${list.length ? list.join(", ") : "legs, hips, chest, shoulders"}` };
+  return cooldownsFor(parts)[0];
 }

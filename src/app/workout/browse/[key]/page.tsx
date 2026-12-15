@@ -2,6 +2,7 @@
 
 import { ENVS, POPS, envOf, popsOf } from "@/lib/tags";
 import { clashLine, clashes, insteadFor } from "@/lib/limits";
+import { inQueue, toggleNamedMove } from "@/lib/queue";
 
 // A ready-made workout (3.4, Dec 9): title, time / focus / equipment / format, what it's for, then every section
 // (Prep, the circuits with their rounds, Cooldown). Chips fit it to you: Load, Time, Place.
@@ -14,7 +15,7 @@ import { useEffect, useState } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
 import { SaveButton } from "@/components/LibraryCards";
 import { shortDate, todayKey } from "@/lib/dates";
-import { addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, TRAIN_AT, withTrainAt, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
+import { planMove, addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, TRAIN_AT, withTrainAt, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
 import { update } from "@/lib/store";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
 import { howtoHref, matchExercise } from "@/lib/moves";
@@ -186,7 +187,8 @@ function Body({ d }: { d: Data }) {
                   <div key={j} className="pp-line">
                     <Link className="grow" href={howtoHref(l.name)} style={{ color: "inherit", minWidth: 0 }}>{l.name}{l.was && <span className="small faint"> · instead of {l.was}</span>}{worksOf(l.name) && <span className="pp-works">{worksOf(l.name)}</span>}</Link>
                     <span className="pp-amt">{plainAmt(l)}</span>
-                    <MoveMenu name={l.name} onSwap={ok ? () => setSwapAt([bi, j]) : undefined} onHowto={() => router.push(howtoHref(l.name))} onEdit={editCopy} edit={l.secs ? "Edit sets & time" : undefined} />
+                    <MoveMenu name={l.name} onSwap={ok ? () => setSwapAt([bi, j]) : undefined} onHowto={() => router.push(howtoHref(l.name))} onEdit={editCopy} edit={l.secs ? "Edit sets & time" : undefined}
+                      {...(() => { const m = ok ? planMove(w, fit, bi, l.name, j) : null; return m ? { onAddToMine: () => toggleNamedMove(m.e.exerciseId, m.e.name, m.part), inMine: inQueue(d, m.e.exerciseId) } : {}; })()} />
                   </div>
                 );
               })}

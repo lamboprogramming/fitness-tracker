@@ -37,7 +37,7 @@ export function SaveRoutine({ name, kind, blocks, onClose, editId }: { name: str
         <span className="small">{saved}</span>
         <div className="row">
           <button className="btn small grow" onClick={onClose}>Keep building</button>
-          <Link className="btn small primary grow" href="/workout?tab=mine">See my workouts</Link>
+          <Link className="btn small primary grow" href="/saved?tab=mine">See it in Made by me</Link>
         </div>
       </div>
     );

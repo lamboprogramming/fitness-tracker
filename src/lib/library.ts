@@ -516,3 +516,14 @@ export const GOAL_FILTERS: { key: string; label: string; cats: CategoryKey[] }[]
 export const OLD_GOAL: Record<string, string> = { strong: "muscle", tone: "muscle", move: "mobility" };
 /** Physio-style comeback plans (Rebuild: Knee…), not everyday workouts. */
 export const isRebuild = (w: LibWorkout) => w.key.startsWith("rehab-");
+
+/** One move of a ready-made workout, as it would land in your workout (owner, Dec 15: "Add to my workout" on any move). */
+export function planMove(w: LibWorkout, fit: Fit, bi: number, name: string, j: number): { e: Block["exercises"][number]; part: Block["part"] } | null {
+  const p = plan(w, fit);
+  const sec = p.blocks[bi];
+  if (!sec) return null;
+  const b = buildBlocks({ ...p, blocks: [sec] })[0];
+  if (!b) return null;
+  const e = b.exercises.find((x) => x.name === name) ?? b.exercises[j];
+  return e ? { e, part: b.part } : null;
+}

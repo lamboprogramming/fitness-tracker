@@ -15,10 +15,9 @@ import { SaveRoutine } from "@/components/SaveRoutine";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { getData, uid, update } from "@/lib/store";
 import { BAG_EVENT, bagBlocks } from "@/lib/queue";
-import { keepWorkout } from "@/lib/mine";
+import { keepNamed, NameSheet } from "@/components/SavedMenu";
 import { BookmarkIcon } from "@/components/LibraryCards";
-import { COOLDOWNS, autoCooldown, autoWarmup } from "@/lib/sections";
-import { WARMUPS } from "@/lib/workouts";
+import { autoCooldown, autoWarmup, cooldownsFor, warmupsFor } from "@/lib/sections";
 import { BODY_PARTS, KINDS_OF_DAY, type Block, type BlockPart, type Data, type Extra, type Workout, type WorkoutExercise } from "@/lib/types";
 import { FoldChevron, useFolds } from "@/components/Fold";
 import { RepeatTimes } from "@/components/Icons";
@@ -76,6 +75,7 @@ function Builder({ d }: { d: Data }) {
   const editId = params.get("edit") && baseRoutine ? baseRoutine.id : undefined; // changing one of your workouts
   const [savingRoutine, setSavingRoutine] = useState(!!editId);
   const [kept, setKept] = useState<string | null>(null); // saved with the bookmark (owner, Dec 15)
+  const [naming, setNaming] = useState(false); // saving asks for a name (owner, Dec 15)
   const [picking, setPicking] = useState(false);
   // Came in with moves already (the bag, a routine, a repeat): step 1 asked nothing new, so it hides (owner, Dec 15).
   const [cameWithMoves] = useState(() => blocks.some((b) => b.exercises.length > 0));
@@ -135,7 +135,7 @@ function Builder({ d }: { d: Data }) {
     const word = where === "warmup" ? "Warm-up" : "Cool-down";
     if (!parts.length) return null;
     if (!x || off) return <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setOff(false)}>+ Add a {word.toLowerCase()}</button>;
-    const list = where === "warmup" ? WARMUPS : [autoCooldown(parts), ...COOLDOWNS.filter((c) => c.name !== "Stretching")];
+    const list = where === "warmup" ? warmupsFor(parts) : cooldownsFor(parts); // matched to the body parts (owner, Dec 15)
     const next = list[(list.findIndex((l) => l.name === x.name) + 1) % list.length];
     return (
       <div className="panel small extra-row" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -465,9 +465,11 @@ function Builder({ d }: { d: Data }) {
       ) : (
         <button className="btn block" onClick={() => setSavingRoutine(true)}>Save changes</button>
       ))}
+      {naming && <NameSheet d={d} suggest={name.trim() || finalKind || "My workout"} onClose={() => setNaming(false)}
+        onSave={(nm, col) => { setName(nm); setKept(keepNamed({ name: nm, kind: finalKind, blocks, extras }, nm, col)); setNaming(false); }} />}
       {kept && (
-        <Link className="panel small kept-note" href="/workout?tab=mine">
-          <BookmarkIcon on size={16} /><span className="grow">Saved to My workouts. Open it any time to change it, start it or put it on your calendar.</span><span className="link">›</span>
+        <Link className="panel small kept-note" href="/saved?tab=mine">
+          <BookmarkIcon on size={16} /><span className="grow">Saved to Made by me. Open it any time to change it, start it or put it on your calendar.</span><span className="link">›</span>
         </Link>
       )}
 
@@ -481,8 +483,8 @@ function Builder({ d }: { d: Data }) {
           {date === today ? (
             <>
               {/* Bookmark (owner, Dec 15): keep it for later, then open it to change, start or put it on the calendar. */}
-              <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!nEx || !!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to My workouts" : "Save for later"}
-                onClick={() => setKept(keepWorkout({ name: name.trim() || finalKind || "My workout", kind: finalKind, blocks, extras }))}><BookmarkIcon on={!!kept} size={22} /></button>
+              <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!nEx || !!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to Made by me" : "Save for later"}
+                onClick={() => setNaming(true)}><BookmarkIcon on={!!kept} size={22} /></button>
               <button className="btn primary grow" disabled={!nEx} onClick={() => save(true)}>Start</button>
             </>
           ) : (

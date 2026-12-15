@@ -3,7 +3,7 @@
 // ~21 min · 1 Arms · 1 Legs · 1 Core" with Review & Go; the queue sheet starts it, plans it for a day, saves it as a
 // routine, or opens it in the builder to fine-tune. One list, so every screen agrees.
 import { uid, update } from "./store";
-import { BODY_PARTS, type Block, type BodyPart, type Data, type Exercise } from "./types";
+import { BODY_PARTS, type Block, type BlockPart, type BodyPart, type Data, type Exercise } from "./types";
 import { estimateSeconds, findExercise, newWorkoutExercise, weightText } from "./workouts";
 import { FOCUSES, focusOf } from "./coach";
 import { barFor } from "./places";
@@ -229,7 +229,7 @@ export function clearBag() {
 /** Add any named move to the workout being built (owner, Dec 12, round 24: "go to one section, add stuff, go to a
  * completely different section, add something, and make a complete workout"). Library moves join the picks; moves
  * that only live in workouts (yoga poses, stretches, drills) go straight into the draft as 3 × 30 s holds. */
-export function toggleNamedMove(id: string, name: string, part: BodyPart) {
+export function toggleNamedMove(id: string, name: string, part: BlockPart) {
   if (!id.startsWith("move:")) return toggleQueue(id);
   update((d) => {
     if (inDraft(d, id)) {

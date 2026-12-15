@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
 import { shortDate, todayKey } from "@/lib/dates";
-import { DAY_SHORT, savePlanFrom } from "@/lib/mine";
+import { editCollection, newCollection } from "@/lib/collections";
+import { DAY_SHORT, keepWorkout, savePlanFrom } from "@/lib/mine";
 import { nextMonday, programWorkouts } from "@/lib/programs";
 import { readShared, sharedBlocks, type Shared } from "@/lib/share";
 import { uid, update } from "@/lib/store";
@@ -81,6 +82,31 @@ function Body({ d }: { d: Data }) {
     );
   }
 
+  if (o.t === "c") {
+    const save = () => {
+      const ids = o.ws.map((w) => keepWorkout({ name: w.name, kind: w.kind, blocks: sharedBlocks(w, uid) }));
+      const id = newCollection(o.name, ids);
+      editCollection(id, (c) => { c.tint = o.tint; });
+      router.push(`/saved/collection?id=${id}`);
+    };
+    return (
+      <>
+        <div className="head"><BackButton href="/" /><div className="grow"><span className="label">A collection{o.from ? ` from ${o.from}` : ""}</span><h1 className="title">{o.name}</h1></div></div>
+        <section className="card" style={{ gap: 6 }}>
+          <span className="small muted">{o.ws.length} workout{o.ws.length === 1 ? "" : "s"}</span>
+          {o.ws.map((w, i) => (
+            <div key={i} className="between small">
+              <span>{w.name}</span>
+              <span className="muted">{w.blocks.reduce((n, b) => n + b.x.length, 0)} moves</span>
+            </div>
+          ))}
+        </section>
+        <span className="small muted">It goes in Saved, under Made by me. Change any workout once it&apos;s yours.</span>
+        <button className="btn primary block big" onClick={save}>Save to Made by me</button>
+      </>
+    );
+  }
+
   const blocks = sharedBlocks(o, uid);
   const sets = blocks.reduce((n, b) => n + b.exercises.reduce((m, e) => m + e.sets.length, 0), 0);
   const make = (status: Workout["status"], day: string): Workout => ({
@@ -89,8 +115,8 @@ function Body({ d }: { d: Data }) {
     blocks: sharedBlocks(o, uid), extras: [], note: "",
   });
   const save = () => {
-    update((dd) => { const id = uid(); dd.routines[id] = { id, name: o.name, kind: o.kind, blocks: sharedBlocks(o, uid), createdAt: Date.now(), timesUsed: 0 }; });
-    setMsg("Saved ✓ in My workouts & plans");
+    keepWorkout({ name: o.name, kind: o.kind, blocks: sharedBlocks(o, uid) });
+    setMsg("Saved ✓ in Saved › Made by me");
   };
   const put = (status: Workout["status"]) => {
     const w = make(status, status === "in_progress" ? todayKey() : date);

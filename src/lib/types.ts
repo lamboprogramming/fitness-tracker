@@ -256,6 +256,9 @@ export type Data = {
   weightGoal?: WeightGoal;
   programs: ProgramRun[];
   myPlans?: MyPlan[]; // your own named plans (lib/mine.ts)
+  autoRest?: boolean; // Auto-start rest after every checked set (owner, Dec 15: off by default; timed workouts always do)
+  restTipSeen?: boolean; // the one-time "Want rest to start on its own?" tip was shown
+  collections?: Collection[]; // Saved > Made by me: your own named groups of your workouts (lib/collections.ts)
   learn: LearnState;
   ownGoals: { id: string; text: string; done?: string }[]; // Achievements: My own goals (3.20)
   theme?: Theme;
@@ -337,4 +340,11 @@ export type RunPoint = [number, number, number, number?];
 export type Run = {
   id: string; kind: "outdoor" | "treadmill"; startedAt: number; ms: number; miles: number; kcal: number; name: string;
   laps: { ms: number; miles: number }[]; points?: RunPoint[]; elevFt?: number; mph?: number; incline?: number; note?: string;
+};
+
+/** A named group of your own workouts (owner, Dec 15): Saved > Made by me, looks like a Curated card.
+ *  author / visibility are shaped for a later "Made by members" shelf (not built): only what the author publishes. */
+export type Collection = {
+  id: string; name: string; tint: number; routineIds: string[]; createdAt: number;
+  author?: string; visibility: "private" | "link" | "members";
 };
