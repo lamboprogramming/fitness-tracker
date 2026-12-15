@@ -291,17 +291,24 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
       )}
       {!warmView && warm.length > 0 && i === 0 && <button className="link small" style={{ alignSelf: "center" }} onClick={() => setWarmView(true)}>‹ Back to the warm-up</button>}
       <button className="link small" style={{ alignSelf: "center" }} onClick={onList}>See all exercises ›</button>
-      {info && <HowToSheet d={d} name={e.name} exerciseId={e.exerciseId} list={list.map((x) => x.e.name)} at={i} onPick={(k) => { setI(k); }} onClose={() => setInfo(false)} />}
+      {info && <HowToSheet d={d} name={e.name} exerciseId={e.exerciseId} list={list.map((x) => ({ name: x.e.name, id: x.e.exerciseId, part: w.blocks.indexOf(x.b) + 1, area: x.b.part }))} at={i} onPick={(k) => { setI(k); }} onClose={() => setInfo(false)} />}
     </div>
   );
 }
 
 /** ⓘ during a workout (owner, Dec 15: "way too much going on"): just how to do it and a YouTube button, a back
  *  button to the workout, and the other moves in this workout to hop to. Nothing else. */
-function HowToSheet({ d, name, exerciseId, list, at, onPick, onClose }: { d: Data; name: string; exerciseId: string; list: string[]; at: number; onPick: (i: number) => void; onClose: () => void }) {
+function steps(d: Data, name: string, id: string) {
   const h = howtoFor(name);
-  const ex = allExercises(d).find((x) => x.id === exerciseId);
-  const steps = (ex?.steps?.length ? ex.steps : h?.steps) ?? [];
+  const ex = allExercises(d).find((x) => x.id === id);
+  return { h, steps: (ex?.steps?.length ? ex.steps : h?.steps) ?? [] };
+}
+
+function HowToSheet({ d, name, exerciseId, list, at, onPick, onClose }: { d: Data; name: string; exerciseId: string; list: { name: string; id: string; part: number; area: string }[]; at: number; onPick: (i: number) => void; onClose: () => void }) {
+  const { h, steps: st } = steps(d, name, exerciseId);
+  // The other moves (owner, Dec 15): small rows by part, closed; open one at a time for its steps and video.
+  const [open, setOpen] = useState<number | null>(null);
+  const parts = [...new Set(list.filter((_, k) => k !== at).map((x) => x.part))];
   return (
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet howto-sheet" role="dialog" aria-modal="true" aria-label={`How to do ${name}`} onClick={(ev) => ev.stopPropagation()}>
@@ -311,8 +318,8 @@ function HowToSheet({ d, name, exerciseId, list, at, onPick, onClose }: { d: Dat
           <span className="howto-tab on">How to do it</span>
           <a className="howto-tab yt" href={videoUrl(name, h)} target="_blank" rel="noopener noreferrer">▶ YouTube</a>
         </div>
-        {steps.length === 0 && <span className="small muted">No written steps for this one yet. The video shows how it&apos;s done.</span>}
-        {steps.map((t, k) => (
+        {st.length === 0 && <span className="small muted">No written steps for this one yet. The video shows how it&apos;s done.</span>}
+        {st.map((t, k) => (
           <div key={k} className="row" style={{ alignItems: "flex-start" }}><span className="step-n">{k + 1}</span><span style={{ color: "var(--text-2)" }}>{t}</span></div>
         ))}
         {(h?.feel || h?.avoid) && (
@@ -322,15 +329,31 @@ function HowToSheet({ d, name, exerciseId, list, at, onPick, onClose }: { d: Dat
           </div>
         )}
         <div className="howto-list">
-          <span className="label">In this workout</span>
-          {list.map((n, k) => (
-            <button key={k} className={`howto-item ${k === at ? "on" : ""}`} onClick={() => { onPick(k); onClose(); }}>
-              <span className="num muted">{k + 1}</span><span className="grow">{n}</span>{k === at ? <span className="small muted">Now</span> : <span aria-hidden>›</span>}
-            </button>
+          <span className="label">The rest of this workout</span>
+          {parts.map((pn) => (
+            <div key={pn} className="howto-part">
+              <span className="howto-part-name">Part {pn} · {list.find((x) => x.part === pn)!.area}</span>
+              {list.map((x, k) => x.part !== pn || k === at ? null : (
+                <div key={k} className={`howto-item ${open === k ? "open" : ""}`}>
+                  <button className="howto-row" aria-expanded={open === k} onClick={() => setOpen(open === k ? null : k)}>
+                    <span className="grow">{x.name}</span><span className="muted" aria-hidden>{open === k ? "−" : "+"}</span>
+                  </button>
+                  {open === k && (() => { const o = steps(d, x.name, x.id); return (
+                    <div className="howto-mini">
+                      {o.steps.slice(0, 4).map((t, j) => <span key={j} className="small"><b>{j + 1}.</b> {t}</span>)}
+                      {o.steps.length === 0 && <span className="small muted">No written steps yet. The video shows it.</span>}
+                      <div className="row" style={{ gap: 8 }}>
+                        <a className="howto-chip yt" href={videoUrl(x.name, o.h)} target="_blank" rel="noopener noreferrer">▶ YouTube</a>
+                        <button className="howto-chip" onClick={() => { onPick(k); onClose(); }}>Go to it ›</button>
+                      </div>
+                    </div>
+                  ); })()}
+                </div>
+              ))}
+            </div>
           ))}
         </div>
       </div>
     </div>
   );
 }
-

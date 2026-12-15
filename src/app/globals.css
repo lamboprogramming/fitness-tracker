@@ -2595,6 +2595,11 @@ html[data-partlook="b"] .part-look .part-fig[data-zoom="full1"] svg + svg { disp
 .howto-tab { display: grid; place-items: center; height: 46px; border-radius: 14px; font-weight: 700; background: var(--surface-2, rgba(0,0,0,.05)); color: var(--text); }
 .howto-tab.yt { background: var(--accent-fill); color: var(--on-accent); }
 .howto-list { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--border); }
-.howto-item { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border: 0; background: none; color: var(--text); text-align: left; border-bottom: 1px solid var(--border); }
-.howto-item.on { font-weight: 700; }
 .ck-upnext { display: flex; align-items: baseline; gap: 6px; border: 0; background: none; color: var(--text); padding: 4px 2px; text-align: left; }
+.howto-part { display: flex; flex-direction: column; }
+.howto-part-name { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); padding: 10px 0 4px; }
+.howto-item { border-bottom: 1px solid var(--border); }
+.howto-row { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 2px; border: 0; background: none; color: var(--text); text-align: left; font-size: 14.5px; }
+.howto-mini { display: flex; flex-direction: column; gap: 6px; padding: 0 2px 12px; color: var(--text-2); }
+.howto-chip { border: 0; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13px; background: var(--surface-2, rgba(0,0,0,.06)); color: var(--text); }
+.howto-chip.yt { background: var(--accent-fill); color: var(--on-accent); }
