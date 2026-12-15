@@ -153,12 +153,12 @@ export const planGroups = () => {
 const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders: "upper", Arms: "upper", "Upper body": "upper", Core: "mid", Glutes: "glutes", Legs: "legs", "Lower body": "glutes", "Full body": "full1" };
 
 /** One body part card (owner, Dec 10): the standing body with that part lit up. */
-export function PartCard({ part, female, color, to }: { part: string; female: boolean; color: string; to: string }) {
+export function PartCard({ part, female, color, to, href, label }: { part: string; female: boolean; color: string; to: string; href?: string; label?: string }) {
   return (
-    <Link href={`/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look" aria-label={part}>
+    <Link href={href ?? `/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look" aria-label={label ?? part}>
       <span className="shelf-art part-art" style={{ "--from": color, "--to": to, "--c": color } as CSSProperties}>
         <span className="part-fig" data-zoom={ZOOM[part] ?? "full"}><BodyFigure part={part} female={female} height={104} color="#FF5A1F" /></span>
-        <span className="shelf-word sm part-word">{part}</span>
+        <span className="shelf-word sm part-word">{label ?? part}</span>
       </span>
       {/* The name is on the card already (owner, Dec 12: no saying the same thing twice). */}
     </Link>
