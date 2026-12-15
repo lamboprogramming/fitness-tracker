@@ -22,9 +22,10 @@ import { todaysPick } from "@/lib/library";
 import { dayLooks, inkOn, lookOf } from "@/lib/weekLook";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences } from "@/lib/routines";
-import type { Data } from "@/lib/types";
+import type { Data, Workout } from "@/lib/types";
+import { DoneMenu } from "@/components/DoneMenu";
 import { update } from "@/lib/store";
-import { countExercises, estimateSeconds, sortedWorkouts } from "@/lib/workouts";
+import { countExercises, elapsedSeconds, estimateSeconds, sortedWorkouts } from "@/lib/workouts";
 
 // Home (3.1, changed Dec 10 by the owner): the week's 7 days at the top (tap to drop down what's coming up, or tap a
 // day to see it), then the one focal card, "what am I doing today?", then Your workouts as a tile grid. A workout in progress → Continue. One planned
@@ -63,6 +64,7 @@ function HomeBody({ d }: { d: Data }) {
     ...all.filter((w) => w.status === "planned" && w.date > today).map((w) => ({ key: w.id, date: w.date, name: w.name || "Workout", look: lookOf(w.blocks, w.kind, w.name), sub: `${countExercises(w)} exercises · about ${duration(estimateSeconds(w.blocks, w.extras))}`, href: `/workout/${w.id}` as string | null, occ: null as null | ReturnType<typeof occurrences>[number] })),
     ...occurrences(d, addDays(today, 1), addDays(today, 7)).map((o) => ({ key: `${o.schedule.id}-${o.date}`, date: o.date, name: o.routine.name, look: lookOf(o.routine.blocks, o.routine.kind, o.routine.name), sub: o.routine.planDay ? "From my plan" : "One of yours", href: null, occ: o })),
   ].filter((c) => c.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date));
+  const doneWeek = all.filter((w) => w.status === "completed" && w.date >= days[0] && w.date < today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   const view = !day || day === today ? "today" : day < today ? "past" : "future";
   const ahead = days.filter((k) => k >= today);
   const emptyAhead = wk === 0 ? coming.length === 0 : ahead.length > 0 && ahead.every((k) => dayLooks(d, k).length === 0);
@@ -113,6 +115,12 @@ function HomeBody({ d }: { d: Data }) {
         >
           <WeekStrip d={d} offset={wk} selected={day ?? (wk === 0 ? today : null)} onSelect={(k) => setDay(k === today ? null : day === k ? null : k)} />
         </div>
+        {/* Done this week (owner, Dec 15): each finished workout with a ✓ in its colour; tap = summary, ⋯ = Do again / Repeat. */}
+        {view === "today" && wk === 0 && doneWeek.length > 0 && (
+          <div className="ds-rows">
+            {doneWeek.map((w) => <DoneRow key={w.id} w={w} />)}
+          </div>
+        )}
         {view === "today" && wk === 0 && coming.length > 0 && (
           <div className="ds-rows">
             {coming.slice(0, 3).map((c) => <ComingRow key={c.key} c={c} />)}
@@ -194,6 +202,21 @@ function FirstPick({ d }: { d: Data }) {
 }
 
 type Coming = { key: string; date: string; name: string; look: ReturnType<typeof lookOf>; sub: string; href: string | null; occ: null | ReturnType<typeof occurrences>[number] };
+function DoneRow({ w }: { w: Workout }) {
+  const day = new Date(`${w.date}T12:00:00`);
+  const look = lookOf(w.blocks, w.kind, w.name);
+  return (
+    <div className="wk-row done-row">
+      <Link href={`/workout/${w.id}`} className="dr-link">
+        <span className="wk-date"><b className="num">{day.getDate()}</b><small>{WEEKDAY[day.getDay()].slice(0, 3)}</small></span>
+        <span className="wk-badge" style={{ background: look.color, color: inkOn(look.color) }}>✓</span>
+        <span className="ds-text"><b>{w.name || "Workout"}</b><small>Done · {duration(elapsedSeconds(w))}</small></span>
+      </Link>
+      <DoneMenu w={w} />
+    </div>
+  );
+}
+
 function ComingRow({ c }: { c: Coming }) {
   const router = useRouter();
   const day = new Date(`${c.date}T12:00:00`);

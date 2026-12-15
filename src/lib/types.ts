@@ -152,7 +152,7 @@ export type Schedule = {
   until?: string; // last day a weekly schedule runs (your own plans run for a set number of weeks)
 };
 
-export type MealCategory = "breakfast" | "lunch" | "dinner" | "snack" | "beverage";
+export type MealCategory = "breakfast" | "lunch" | "dinner" | "snack" | "beverage" | "other";
 export type Meal = {
   uid: string; cat: MealCategory; time: string; text: string; serving?: string; kcal?: number; protein?: number; carbs?: number; fat?: number;
   counted?: "auto" | "none"; // auto = numbers filled in from the food databases from the words; none = no food found in them
@@ -184,6 +184,7 @@ export type JournalEntry = {
   weightLog?: { uid: string; time: string; lb: number }[];
   moodLog?: { uid: string; time: string; v: number }[];
   noteLog?: { uid: string; time: string; text: string }[];
+  hidPrompts?: string[]; // journal prompts closed for this day
   updatedAt: number;
 };
 
@@ -291,6 +292,7 @@ export type Data = {
   giddCheck?: number; // completed workouts when Giddit last asked "keep going or switch it up?"
   hints?: Record<string, string>; // Giddit's suggestions put off with "Not now": key → the day (hidden 7 days)
   giddOn?: boolean; // Giddit Trainer switched on (unset) or off (false): free, do-it-yourself mode
+  journalRows?: string[]; // Journal page rows that are off (Dec 15 notebook): "workout", "water", "breakfast"…
   helpWith?: ("food" | "water" | "photos" | "tips")[]; // what this person wants help with (everything optional, Dec 12); unset = all
   foodAvoid?: string[]; // foods I avoid (allergies, dislikes): Giddit's meal picks and plans leave them out
   limits?: string[]; // injuries and limits (lib/limits.ts): knees, back, shoulders, wrists, ankles, impact, seated

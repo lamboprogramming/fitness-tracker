@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FoldChevron, useFolds } from "@/components/Fold";
+import { curatedOf } from "@/lib/curated";
 import { WARMUPS, countSkipped, skippedSummary } from "@/lib/workouts";
 import { SuggestRow } from "@/components/Suggest";
 import { afterWorkout, forWorkout, hidden, newBest, type Suggestion } from "@/lib/suggest";
@@ -189,6 +190,8 @@ function WorkoutView({ d }: { d: Data }) {
   const editing = !!snapshot;
   const status = editing ? "editing" : w.status;
   const canCheck = w.status === "in_progress" || editing;
+  // Finished (owner, Dec 15): the page is the summary. A plain list of what you did, how hard, and Repeat.
+  const doneView = w.status === "completed" && !editing;
   const canEdit = editing || w.status === "planned" || w.status === "in_progress" || w.status === "paused";
   const mutate = (fn: (x: Workout) => void) => update((dd) => { const x = dd.workouts[id]; if (x) fn(x); });
   // A planned workout with the same muscle twice (e.g. two Glutes parts) shows it as one part (owner, Dec 15).
@@ -429,7 +432,7 @@ function WorkoutView({ d }: { d: Data }) {
               ...(w.status === "planned" ? [{ icon: MI.share, label: "Share", close: true, onClick: async () => setShared(await shareLink(w.name, shareUrl(workoutPayload(w, d.profile?.firstName)))) }, { icon: MI.swap, label: "Switch", close: true, onClick: () => setSwitching(true) }] : []),
               ...(w.status === "planned" || w.status === "completed" ? [{ icon: MI.extend, label: "Repeat", close: true, onClick: () => setRepeating("many") }] : []),
             ]} groups={[[
-              { icon: MI.list, label: allOpen ? "Close every part" : "Open every part", onClick: () => folds.setAll(keys, !allOpen) },
+              ...(doneView ? [{ icon: MI.edit, label: "Edit workout", onClick: beginEdit }] : [{ icon: MI.list, label: allOpen ? "Close every part" : "Open every part", onClick: () => folds.setAll(keys, !allOpen) }]),
               ...(reordered(w) ? [{ icon: MI.rounds, label: "Reset to recommended order", onClick: () => mutate((x) => resetOrder(x)) }] : []),
               { icon: MI.remove, label: w.status === "planned" ? "Delete plan" : "Delete workout", onClick: () => setConfirm("delete") },
             ]]} />; })()}
@@ -493,8 +496,9 @@ function WorkoutView({ d }: { d: Data }) {
             onShare={async () => setShared(await shareLink(w.name, shareUrl(workoutPayload(w, d.profile?.firstName))))} />
         );
       })()}
+      {doneView && <DoneList w={w} />}
 
-      {(() => {
+      {!doneView && (() => {
         // One list (owner, Dec 10: no "One at a time / Whole list"): every section is a card you fold when done.
         const warm = w.extras.filter((x) => x.where === "warmup");
         const isOpen = warm.length === 0 || folds.isOpen("warmup");
@@ -509,7 +513,7 @@ function WorkoutView({ d }: { d: Data }) {
         );
       })()}
 
-      {w.blocks.map((b, bi) => { const bOpen = folds.isOpen(b.uid); const bDone = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.done).length, 0); const bAll = b.exercises.reduce((t, e) => t + e.sets.length, 0); const bSkip = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.skipped && !x.done).length, 0); const setSkip = (on: boolean) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) for (const e of bb.exercises) for (const st of e.sets) { if (on && !st.done) st.skipped = true; if (!on) delete st.skipped; } }); return (
+      {!doneView && w.blocks.map((b, bi) => { const bOpen = folds.isOpen(b.uid); const bDone = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.done).length, 0); const bAll = b.exercises.reduce((t, e) => t + e.sets.length, 0); const bSkip = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.skipped && !x.done).length, 0); const setSkip = (on: boolean) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) for (const e of bb.exercises) for (const st of e.sets) { if (on && !st.done) st.skipped = true; if (!on) delete st.skipped; } }); return (
         <section key={b.uid} className={`stack-sm ${dragUid === b.uid ? "dragging" : ""}`} aria-label={b.part} data-buid={b.uid} data-part={b.uid}>
           <div className={`sec-card live tinted ${bOpen ? "" : "closed"}`} style={{ "--c": blockTint(b), "--tint": blockTint(b) } as React.CSSProperties}>
           <div className="sec-head">
@@ -643,7 +647,7 @@ function WorkoutView({ d }: { d: Data }) {
       )}
 
       {/* While training the screen stays calm (owner, Dec 15: "a quick glance"): Add a section moves into the top ⋯. */}
-      {canEdit && (addingSec || !(status === "in_progress" || status === "paused")) && (
+      {canEdit && !doneView && (addingSec || !(status === "in_progress" || status === "paused")) && (
         <div className="add-sec-row">
           <button className="sec-add" onClick={() => setAddingSec(!addingSec)} aria-expanded={addingSec}>+ Add a section</button>
           {addingSec && (
@@ -665,8 +669,8 @@ function WorkoutView({ d }: { d: Data }) {
       ) : (
         <>
         <div data-part="after" className="part-anchor" />
-        <ExtrasCard canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
-          onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />
+        {!doneView && <ExtrasCard canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
+          onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
         {/* Extend is a follow-up (owner, Dec 15): after finishing, "Liked it? Make it a plan." Planned days get it from ⋯. */}
         {w.status === "completed" && !editing && (
           <button className="card repeat-card" onClick={() => setRepeating("many")}>
@@ -704,13 +708,12 @@ function WorkoutView({ d }: { d: Data }) {
           {w.effort && <span className="small">{EFFORT.find((f) => f.v === w.effort)!.next}</span>}
           {/* One journal (owner, Dec 15): no workout notes here. Write anything for the day from Home's Journal icon. */}
         </section>}
-        {w.status === "completed" && <SuggestRow s={sugg} />}
         </>
       )}
 
       {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
       {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
-      <div className="bottombar">
+      <div className={`bottombar ${doneView && !restTip ? "empty" : ""}`}>
         {restTip && (
           // One time only (owner, Dec 15): people should know auto-start exists, without being nagged about it.
           <div className="rest-tip" role="status">
@@ -719,7 +722,7 @@ function WorkoutView({ d }: { d: Data }) {
             <button className="icon-btn sm plain" aria-label="Close" onClick={() => setRestTip(false)}>×</button>
           </div>
         )}
-        {timer && !(confirm !== "finish" && !editing && (w.status === "in_progress" || w.status === "paused")) && (
+        {timer && w.status !== "completed" && !(confirm !== "finish" && !editing && (w.status === "in_progress" || w.status === "paused")) && (
           <TimerStrip timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} />
         )}
         {confirm === "finish" ? (
@@ -744,12 +747,7 @@ function WorkoutView({ d }: { d: Data }) {
             {timer && <TimerStrip timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} />}
             <button className={`btn primary ${timer ? "end-sm" : "block grow"}`} onClick={() => (doneSets >= total ? finish() : setConfirm("finish"))}>{timer ? "End" : "End workout"}</button>
           </div>
-        ) : w.status === "completed" ? (
-          <div className="row">
-            <Link className="btn grow" href={`/day/${w.id}`}>Day summary</Link>
-            <button className="btn primary grow" onClick={beginEdit}>Edit workout</button>
-          </div>
-        ) : (
+        ) : w.status === "completed" ? null : (
           <Link className="btn block" href="/progress">Back to calendar</Link>
         )}
       </div>
@@ -794,5 +792,42 @@ function TimerStrip({ timer, setTimer, tLeft, timeUp }: { timer: Timer; setTimer
         </>
       )}
     </div>
+  );
+}
+
+/** Finished workout (owner, Dec 15): what you did, folded into one row; open it for one line per exercise, each
+ *  marked with the colour of its part, and the curated group it came from. */
+function DoneList({ w }: { w: Workout }) {
+  const [open, setOpen] = useState(false);
+  const rows = w.blocks.flatMap((b) => b.exercises.map((e) => {
+    const done = e.sets.filter((x) => x.done);
+    if (!done.length) return null;
+    const same = done.every((x) => x.target === done[0].target && x.weight === done[0].weight);
+    const t = (n: number) => (e.kind === "timed" ? `${n}s` : String(n));
+    const wt = (v: unknown) => (Number(v) > 0 ? ` · ${v} lb` : "");
+    const text = same ? `${done.length} × ${t(done[0].target)}${wt(done[0].weight)}` : `${done.length} sets`;
+    return { id: e.uid, name: e.name, part: b.part, tint: blockTint(b), text, n: done.length };
+  })).filter(Boolean) as { id: string; name: string; part: string; tint: string; text: string; n: number }[];
+  if (!rows.length) return null;
+  const cu = curatedOf(w.libraryId);
+  const parts = [...new Map(rows.map((r) => [r.part, r.tint])).entries()];
+  return (
+    <section className="card done-list" aria-label="What you did">
+      <button className="dl-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="dl-tags">
+          {cu && <span className="dl-tag" style={{ background: cu.color, color: "#111" }}>{cu.name}</span>}
+          {parts.map(([p, c]) => <span key={p} className="dl-tag" style={{ ["--c" as string]: c }}><i />{p}</span>)}
+        </span>
+        <span className="dl-count">{rows.length} exercises · {rows.reduce((t, r) => t + r.n, 0)} sets</span>
+        <FoldChevron open={open} />
+      </button>
+      {open && rows.map((r) => (
+        <div key={r.id} className="dl-row" style={{ ["--c" as string]: r.tint }}>
+          <span className="dl-dot" aria-hidden />
+          <span className="dl-name">{r.name}</span>
+          <span className="dl-sets">{r.text}</span>
+        </div>
+      ))}
+    </section>
   );
 }

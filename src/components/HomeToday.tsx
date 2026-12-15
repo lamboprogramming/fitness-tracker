@@ -23,6 +23,7 @@ import { elapsedSeconds, estimateSeconds, workoutsOn } from "@/lib/workouts";
 import { LogSheetModal, waterOz, hm } from "./DayLog";
 import { latestWeight, setWeight } from "./ProfileSheet";
 import { AddToDay } from "./AddToDay";
+import { DoneMenu } from "./DoneMenu";
 import { PlayIcon, XIcon } from "./Icons";
 
 const partsOf = (w: { blocks: Workout["blocks"] }) => [...new Set(w.blocks.map((b) => b.part))];
@@ -94,13 +95,12 @@ export function TodayHero({ d }: { d: Data }) {
   if (done) {
     return (
       <section className="hero-card done" aria-label="Today's workout">
-        <span className="hero-label">Done today ✓</span>
-        <h2 className="hero-title">{done.name || "Workout"}</h2>
-        <span className="hero-tags">{partsOf(done).join(" · ")} · {duration(elapsedSeconds(done))}{volumeOf(done) ? ` · ${volumeOf(done).toLocaleString()} lb` : ""}</span>
-        <div className="row" style={{ gap: 8 }}>
-          <Link className="hero-ghost grow" href={`/day/${done.id}`}>Summary</Link>
-          <Link className="hero-ghost grow" href={`/workout/${done.id}`}>Extend</Link>
+        <div className="between" style={{ alignItems: "center" }}>
+          <span className="hero-label">Done today ✓</span>
+          <DoneMenu w={done} />
         </div>
+        <Link href={`/workout/${done.id}`} className="hero-title">{done.name || "Workout"}</Link>
+        <span className="hero-tags">{partsOf(done).join(" · ")} · {duration(elapsedSeconds(done))}{volumeOf(done) ? ` · ${volumeOf(done).toLocaleString()} lb` : ""}</span>
       </section>
     );
   }
@@ -200,7 +200,7 @@ export function DayReceipt({ d, date, onToday }: { d: Data; date: string; onToda
                   <span className="small muted num">{x.sets.filter((s) => s.done).map((s) => `${s.weight ? `${s.weight}×` : ""}${s.target}${x.kind === "timed" ? "s" : ""}`).join(" · ") || "Skipped"}</span>
                 </div>
               ))}
-              <Link className="link small" href={`/day/${w.id}`}>Full summary ›</Link>
+              <Link className="link small" href={`/workout/${w.id}`}>Summary ›</Link>
             </div>
           )}
         </section>
