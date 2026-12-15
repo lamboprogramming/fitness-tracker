@@ -20,8 +20,8 @@ export function goalProgress(d: Data, weekStart: string): { done: number; n: num
   return { done, n: g.n, per: g.per };
 }
 
-export function WeekGoal({ d, weekStart }: { d: Data; weekStart: string }) {
-  const [edit, setEdit] = useState(false);
+export function WeekGoal({ d, weekStart, editing = false }: { d: Data; weekStart: string; editing?: boolean }) {
+  const [edit, setEdit] = useState(editing);
   const p = goalProgress(d, weekStart);
   if (!p || edit) {
     return (

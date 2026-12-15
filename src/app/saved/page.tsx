@@ -91,7 +91,16 @@ function MadeByMe({ d, onNote }: { d: Data; onNote: (n: Note) => void }) {
   const make = () => { const id = newCollection(name); setNaming(false); setName(""); router.push(`/saved/collection?id=${id}`); };
   return (
     <section className="stack-sm">
-      <div className="cur-grid">
+      {/* One ⋯ for this section (owner, Dec 15): make a collection, a plan, or build a workout. */}
+      <div className="between">
+        <span className="small muted">{cols.length + loose.length + (d.myPlans ?? []).length} made</span>
+        <ActionMenu label="Made by me" top={[
+          { icon: MI.list, label: "Collection", close: true, onClick: () => setNaming(true) },
+          { icon: MI.calendar, label: "Plan", close: true, onClick: () => router.push(`/programs/mine?id=${newPlan()}`) },
+          { icon: MI.build, label: "Workout", close: true, onClick: () => router.push("/workout/categories") },
+        ]} groups={[]} />
+      </div>
+      {cols.length > 0 && <div className="cur-grid">
         {cols.map((c) => {
           const n = collectionRoutines(d, c).length;
           return (
@@ -102,11 +111,7 @@ function MadeByMe({ d, onNote }: { d: Data; onNote: (n: Note) => void }) {
             </Link>
           );
         })}
-        <button className="cur-card col-new" onClick={() => setNaming(true)}>
-          <span className="cur-ic" aria-hidden>+</span>
-          <b>New collection</b>
-        </button>
-      </div>
+      </div>}
       {naming && (
         <div className="card" style={{ gap: 8 }}>
           <b>Name your collection</b>
@@ -117,7 +122,7 @@ function MadeByMe({ d, onNote }: { d: Data; onNote: (n: Note) => void }) {
           </div>
         </div>
       )}
-      {(d.myPlans ?? []).length > 0 && <div className="between" style={{ marginTop: 6 }}><h2 className="shelf-title">Plans</h2><button className="link small" onClick={() => router.push(`/programs/mine?id=${newPlan()}`)}>+ New plan</button></div>}
+      {(d.myPlans ?? []).length > 0 && <h2 className="shelf-title" style={{ marginTop: 6 }}>Plans</h2>}
       {(d.myPlans ?? []).map((p) => (
         <Link key={p.id} href={`/programs/mine?id=${p.id}`} className="list-item">
           <span className="li-art lg" aria-hidden style={{ "--from": planColor(p), "--to": "#111418" } as React.CSSProperties}><span className="min-art">{MI.calendar}</span></span>

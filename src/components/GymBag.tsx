@@ -42,7 +42,9 @@ export function GymBag({ d }: { d: Data }) {
     return [w, c].filter((x): x is Extra => !!x);
   };
   const [naming, setNaming] = useState(false);
-  const keep = (name: string, col?: string) => { setKept(keepNamed({ name, kind: "", blocks: bagBlocks(d), extras: extrasOf() }, name, col)); setNaming(false); };
+  // The bag is only for what you're building now (owner, Dec 15): Save as workout names it, puts it in Saved ›
+  // Made by me, and empties the bag.
+  const keep = (name: string, col?: string) => { keepNamed({ name, kind: "", blocks: bagBlocks(d), extras: extrasOf() }, name, col); setNaming(false); clearBag(); router.push("/saved?tab=mine"); };
   const schedule = (day: string, more: string[] = []) => {
     const id = uid();
     update((dd) => {

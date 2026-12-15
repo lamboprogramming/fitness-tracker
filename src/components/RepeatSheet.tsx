@@ -164,7 +164,7 @@ export function RepeatSheet({ d, w, onClose, preset }: { d: Data; w: Workout; on
                 </Link>
               ))}
             </div>
-            {made.length > 5 && <Link className="link small" href="/progress#calendar">+ {made.length - 5} more on your calendar ›</Link>}
+            {made.length > 5 && <Link className="link small" href="/calendar">+ {made.length - 5} more on your calendar ›</Link>}
             <button className="btn primary block" onClick={onClose}>Done</button>
           </>
         ) : (

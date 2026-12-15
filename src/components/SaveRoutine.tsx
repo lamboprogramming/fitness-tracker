@@ -44,7 +44,7 @@ export function SaveRoutine({ name, kind, blocks, onClose, editId }: { name: str
   }
   return (
     <div className="card featured">
-      <span className="card-title">{editId ? "Save your changes" : "Keep as my workout"}</span>
+      <span className="card-title">{editId ? "Save your changes" : "Save as my workout"}</span>
       {editId && (
         <div className="seg" style={{ alignSelf: "flex-start", background: "var(--surface-2)" }}>
           <button className={!asNew ? "on" : ""} onClick={() => setAsNew(false)}>Update it</button>

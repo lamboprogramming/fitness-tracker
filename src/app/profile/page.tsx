@@ -1,5 +1,7 @@
 "use client";
 
+import { FoldChevron } from "@/components/Fold";
+
 import { giddOn, helpList } from "@/lib/helpWith";
 import { HelpWithPicker } from "@/components/HelpWith";
 import { GiddSwitch } from "@/components/GiddSwitch";
@@ -107,32 +109,7 @@ function Profile({ d }: { d: Data }) {
   return (
     <>
       <div className="head"><BackButton href="/you#more" label="Back to You" /><h1 className="title grow">Settings</h1></div>
-
-      {/* Giddit Trainer on or off (owner, Dec 12). */}
-      <section className="card stack-sm">
-        <GiddSwitch on={giddOn(d)} onChange={(v) => update((x) => { x.giddOn = v; })} />
-      </section>
-
-      {/* Everything is optional (owner, Dec 12): pick what you want help with. */}
-      <section className="card stack-sm">
-        <span className="sec-label">What do you want help with?</span>
-        <span className="small muted">Anything off disappears from the app and from Giddit&apos;s nudges.</span>
-        <HelpWithPicker on={helpList(d)} onChange={(v) => update((x) => { x.helpWith = v; })} />
-      </section>
-
-      {/* Injuries & limits (owner, Dec 12). */}
-      <section className="card stack-sm">
-        <span className="sec-label">Injuries &amp; limits</span>
-        <span className="small muted">Tap anything you need to work around. Workouts picked for you will fit, and others show a heads up. Not medical advice.</span>
-        <LimitsPicker on={d.limits ?? []} onChange={(v) => update((x) => { x.limits = v; })} />
-      </section>
-
-      {/* Look (Dec 12): Light / Gym Dark and the app colour, here in Settings with everything else. */}
-      <section className="card stack-sm">
-        <span className="sec-label">Look</span>
-        <ModeToggle d={d} wide />
-        <Link href="/theme" className="set-link"><span className="grow"><b style={{ display: "block" }}>App colour</b><span className="small muted">The colour the whole app uses</span></span><span aria-hidden>›</span></Link>
-      </section>
+      {/* Settings is its own place (owner, Dec 15): who you are on top, then groups that start closed. */}
 
       {/* 1. Who you are */}
       <section className="card" style={{ alignItems: "center", textAlign: "center" }}>
@@ -153,52 +130,10 @@ function Profile({ d }: { d: Data }) {
         </Link>
       )}
 
-      {/* 2. People */}
-      {a.user && (
-        <section className="card" style={{ gap: 0 }}>
-          <span className="label" style={{ marginBottom: 4 }}>People</span>
-          <Row title="Friends" href="/friends" sub={people ? `${people.friends} friend${people.friends === 1 ? "" : "s"}${people.requests ? ` · ${people.requests} request${people.requests === 1 ? "" : "s"}` : ""}` : " "} />
-          <Row title="Send a workout" href="/send" sub={`Sends as From ${sendAs}`} />
-          <Row title="Monthly report" href="/report" />
-        </section>
-      )}
-      {!a.user && (
-        <section className="card" style={{ gap: 0 }}>
-          <Row title="Monthly report" href="/report" />
-        </section>
-      )}
-
-      {/* 3. Account */}
-      <section className="card" style={{ gap: 0 }}>
-        <span className="label" style={{ marginBottom: 4 }}>Account</span>
-        {editName ? (
-          <div className="stack-sm" style={{ padding: "10px 0" }}>
-            <div className="row">
-              <input className="input sm grow" aria-label="First name" value={p.firstName} onChange={(e) => setProfile((x) => { x.firstName = e.target.value.slice(0, 40); })} />
-            </div>
-            <button className="btn small primary" disabled={!p.firstName.trim()} onClick={() => setEditName(false)}>Done</button>
-          </div>
-        ) : (
-          <Row title="Name" sub={name}><button className="link" onClick={() => setEditName(true)}>Edit</button></Row>
-        )}
-        {a.user && <Row title="Email" sub={a.user.email} />}
-        {a.user && <Row title="Signed in with" sub={(me?.provider ?? a.user.app_metadata?.provider) === "google" ? "Google" : (me?.provider ?? a.user.app_metadata?.provider) === "apple" ? "Apple" : "Email and password"} />}
-        <Row title="Birthday" sub="Optional, only for the Birthday badge">
-          <input className="input sm" type="date" style={{ width: 150 }} aria-label="Birthday" value={p.birthday} onChange={(e) => setProfile((x) => { x.birthday = e.target.value; })} />
-        </Row>
-        {a.user && (
-          <div className="stack-sm" style={{ padding: "10px 0", borderTop: "1px solid var(--divider)" }}>
-            <span style={{ fontWeight: 600 }}>&ldquo;From&rdquo; name when I send</span>
-            <div className="chips">
-              <button className={`chip ${sendMode === "name" ? "on" : ""}`} onClick={() => { setCustomFrom(false); setSendAs(p.firstName); }}>{p.firstName || "My name"}</button>
-              <button className={`chip ${sendMode === "coach" ? "on" : ""}`} onClick={() => { setCustomFrom(false); setSendAs(`Coach ${p.firstName}`); }}>Coach {p.firstName}</button>
-              <button className={`chip ${sendMode === "custom" ? "on" : ""}`} onClick={() => setCustomFrom(true)}>Custom</button>
-            </div>
-            {sendMode === "custom" && (
-              <input className="input sm" placeholder="e.g. Coach Dre" value={me?.send_as ?? ""} onChange={(e) => setSendAs(e.target.value.slice(0, 30))} onBlur={() => !me?.send_as?.trim() && (setCustomFrom(false), setSendAs(p.firstName))} aria-label="Custom From name" />
-            )}
-          </div>
-        )}
+      <SettingsGroup k="training" title="Training" sub="Giddit, level, rest, injuries">
+      {/* Giddit Trainer on or off (owner, Dec 12). */}
+      <section className="card stack-sm">
+        <GiddSwitch on={giddOn(d)} onChange={(v) => update((x) => { x.giddOn = v; })} />
       </section>
 
       {/* 4. Training */}
@@ -247,6 +182,83 @@ function Profile({ d }: { d: Data }) {
         </div>
       </section>
 
+      {/* Injuries & limits (owner, Dec 12). */}
+      <section className="card stack-sm">
+        <span className="sec-label">Injuries &amp; limits</span>
+        <span className="small muted">Tap anything you need to work around. Workouts picked for you will fit, and others show a heads up. Not medical advice.</span>
+        <LimitsPicker on={d.limits ?? []} onChange={(v) => update((x) => { x.limits = v; })} />
+      </section>
+
+      </SettingsGroup>
+      <SettingsGroup k="shows" title="What shows up" sub="Food, water, photos, tips">
+      {/* Everything is optional (owner, Dec 12): pick what you want help with. */}
+      <section className="card stack-sm">
+        <span className="sec-label">What do you want help with?</span>
+        <span className="small muted">Anything off disappears from the app and from Giddit&apos;s nudges.</span>
+        <HelpWithPicker on={helpList(d)} onChange={(v) => update((x) => { x.helpWith = v; })} />
+      </section>
+
+      </SettingsGroup>
+      <SettingsGroup k="look" title="Look" sub="Light or dark, app colour">
+      {/* Look (Dec 12): Light / Gym Dark and the app colour, here in Settings with everything else. */}
+      <section className="card stack-sm">
+        <span className="sec-label">Look</span>
+        <ModeToggle d={d} wide />
+        <Link href="/theme" className="set-link"><span className="grow"><b style={{ display: "block" }}>App colour</b><span className="small muted">The colour the whole app uses</span></span><span aria-hidden>›</span></Link>
+      </section>
+
+      </SettingsGroup>
+      <SettingsGroup k="account" title="Account & people" sub="Name, email, friends">
+      {/* 3. Account */}
+      <section className="card" style={{ gap: 0 }}>
+        <span className="label" style={{ marginBottom: 4 }}>Account</span>
+        {editName ? (
+          <div className="stack-sm" style={{ padding: "10px 0" }}>
+            <div className="row">
+              <input className="input sm grow" aria-label="First name" value={p.firstName} onChange={(e) => setProfile((x) => { x.firstName = e.target.value.slice(0, 40); })} />
+            </div>
+            <button className="btn small primary" disabled={!p.firstName.trim()} onClick={() => setEditName(false)}>Done</button>
+          </div>
+        ) : (
+          <Row title="Name" sub={name}><button className="link" onClick={() => setEditName(true)}>Edit</button></Row>
+        )}
+        {a.user && <Row title="Email" sub={a.user.email} />}
+        {a.user && <Row title="Signed in with" sub={(me?.provider ?? a.user.app_metadata?.provider) === "google" ? "Google" : (me?.provider ?? a.user.app_metadata?.provider) === "apple" ? "Apple" : "Email and password"} />}
+        <Row title="Birthday" sub="Optional, only for the Birthday badge">
+          <input className="input sm" type="date" style={{ width: 150 }} aria-label="Birthday" value={p.birthday} onChange={(e) => setProfile((x) => { x.birthday = e.target.value; })} />
+        </Row>
+        {a.user && (
+          <div className="stack-sm" style={{ padding: "10px 0", borderTop: "1px solid var(--divider)" }}>
+            <span style={{ fontWeight: 600 }}>&ldquo;From&rdquo; name when I send</span>
+            <div className="chips">
+              <button className={`chip ${sendMode === "name" ? "on" : ""}`} onClick={() => { setCustomFrom(false); setSendAs(p.firstName); }}>{p.firstName || "My name"}</button>
+              <button className={`chip ${sendMode === "coach" ? "on" : ""}`} onClick={() => { setCustomFrom(false); setSendAs(`Coach ${p.firstName}`); }}>Coach {p.firstName}</button>
+              <button className={`chip ${sendMode === "custom" ? "on" : ""}`} onClick={() => setCustomFrom(true)}>Custom</button>
+            </div>
+            {sendMode === "custom" && (
+              <input className="input sm" placeholder="e.g. Coach Dre" value={me?.send_as ?? ""} onChange={(e) => setSendAs(e.target.value.slice(0, 30))} onBlur={() => !me?.send_as?.trim() && (setCustomFrom(false), setSendAs(p.firstName))} aria-label="Custom From name" />
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* 2. People */}
+      {a.user && (
+        <section className="card" style={{ gap: 0 }}>
+          <span className="label" style={{ marginBottom: 4 }}>People</span>
+          <Row title="Friends" href="/friends" sub={people ? `${people.friends} friend${people.friends === 1 ? "" : "s"}${people.requests ? ` · ${people.requests} request${people.requests === 1 ? "" : "s"}` : ""}` : " "} />
+          <Row title="Send a workout" href="/send" sub={`Sends as From ${sendAs}`} />
+          <Row title="Monthly report" href="/report" />
+        </section>
+      )}
+      {!a.user && (
+        <section className="card" style={{ gap: 0 }}>
+          <Row title="Monthly report" href="/report" />
+        </section>
+      )}
+
+      </SettingsGroup>
+      <SettingsGroup k="notify" title="Notifications" sub="What GIDDIT reminds you about">
       {/* 6. Notifications */}
       <section className="card" style={{ gap: 0 }}>
         <span className="label" style={{ marginBottom: 4 }}>Notifications</span>
@@ -275,6 +287,8 @@ function Profile({ d }: { d: Data }) {
         )}
       </section>
 
+      </SettingsGroup>
+      <SettingsGroup k="privacy" title="Privacy & data" sub="Who sees what, downloads, backup">
       {/* 7. Privacy */}
       <section className="card">
         <span className="label">Privacy</span>
@@ -314,6 +328,7 @@ function Profile({ d }: { d: Data }) {
         <BackupRow d={d} />
       </section>
 
+      </SettingsGroup>
       {/* 8. Admin */}
       {admin && (
         <section className="card" style={{ gap: 0 }}>
@@ -340,5 +355,19 @@ function Profile({ d }: { d: Data }) {
         <button className="link" style={{ alignSelf: "flex-start", color: "var(--danger-text)" }} onClick={() => setDeleting(true)}>{a.user ? "Delete my account…" : "Erase this device's data…"}</button>
       )}
     </>
+  );
+}
+
+/** One Settings group (owner, Dec 15): a title and a short line; tap to open. Starts closed. */
+function SettingsGroup({ k, title, sub, children }: { k: string; title: string; sub: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={`set-group ${open ? "open" : ""}`} aria-label={title} data-k={k}>
+      <button className="set-group-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="grow"><b>{title}</b><span className="small muted">{sub}</span></span>
+        <FoldChevron open={open} />
+      </button>
+      {open && <div className="set-group-body">{children}</div>}
+    </section>
   );
 }

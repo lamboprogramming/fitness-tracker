@@ -8,6 +8,8 @@ import { FoodCard } from "@/components/FoodCard";
 
 import { CalendarView } from "@/components/CalendarView";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ActionMenu, MI } from "@/components/ActionMenu";
 import { useState } from "react";
 import { Fold, useSections } from "@/components/FoldSection";
 import { latestLb } from "@/lib/nutrition";
@@ -37,6 +39,7 @@ export default function Progress() {
 }
 
 function Body({ d }: { d: Data }) {
+  const router = useRouter();
   const { open, toggle } = useSections("giddit:you-open");
   const today = todayKey();
   const month = today.slice(0, 7);
@@ -52,7 +55,18 @@ function Body({ d }: { d: Data }) {
     <>
       <AppHeader d={d} />
       <div className="stack-sm" style={{ gap: 2 }}>
-        <h1 className="title">Activity <TourButton page="activity" /></h1>
+        <div className="between">
+          <h1 className="title">Activity <TourButton page="activity" /></h1>
+          {/* One ⋯ for the page (owner, Dec 15): calendar, goals, badges, journey and the monthly report. */}
+          <ActionMenu label="Activity" top={[
+            { icon: MI.calendar, label: "Calendar", close: true, onClick: () => router.push("/calendar") },
+            { icon: MI.star(false), label: "Goals", close: true, onClick: () => router.push("/goals") },
+            { icon: MI.history, label: "Badges", close: true, onClick: () => router.push("/achievements") },
+          ]} groups={[[
+            { icon: MI.list, label: "Journey", sub: "Your story so far", href: "/journey" },
+            { icon: MI.list, label: "Monthly report", sub: `${doneThisMonth} workout${doneThisMonth === 1 ? "" : "s"} this month`, href: "/report" },
+          ]]} />
+        </div>
       </div>
       {/* Activity (owner, Dec 12): 1) Giddit's read on how you're doing, 2) your week and plan, 3) the details, folded.
           Then "want more? ask Giddit". */}
@@ -93,13 +107,6 @@ function Body({ d }: { d: Data }) {
         <ProgressPhotos d={d} />
       </Fold>
 
-      <Fold id="history" icon="📅" title="History" open={!!open.history} onToggle={() => toggle("history")} summary={`${doneThisMonth} workout${doneThisMonth === 1 ? "" : "s"} this month`}>
-        <CalendarView d={d} embedded />
-      </Fold>
-
-      <Fold id="goals" icon="🎯" title="Goals, badges & report" open={!!open.goals} onToggle={() => toggle("goals")} summary={[goals ? `${goals} goal${goals === 1 ? "" : "s"}` : "No goals yet", streak ? `${streak}-day streak` : ""].filter(Boolean).join(" · ")}>
-        <Hub d={d} />
-      </Fold>
 
 
     </>

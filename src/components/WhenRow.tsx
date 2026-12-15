@@ -17,7 +17,7 @@ export function WhenRow({ name, disabled, kept, onNow, onDay, onLater, nowLabel 
     <div className="when-row" role="group" aria-label="When?">
       <button className="btn primary grow" disabled={disabled} onClick={onNow}><PlayIcon size={16} /> {nowLabel}</button>
       <button className="icon-btn when-ic" disabled={disabled} aria-label="Pick a day" onClick={() => setSched(true)}>{MI.calendar}</button>
-      {onLater && <button className={`icon-btn when-ic ${kept ? "on" : ""}`} disabled={disabled || kept} aria-pressed={!!kept} aria-label={kept ? "Saved for later" : "Later"} onClick={onLater}><BookmarkIcon on={!!kept} size={22} /></button>}
+      {onLater && <button className={`icon-btn when-ic ${kept ? "on" : ""}`} disabled={disabled || kept} aria-pressed={!!kept} aria-label={kept ? "Saved" : "Save as workout"} onClick={onLater}><BookmarkIcon on={!!kept} size={22} /></button>}
       {sched && <ScheduleSheet name={name} onClose={() => setSched(false)} onPick={(day, more) => { setSched(false); onDay(day, more); }} />}
     </div>
   );

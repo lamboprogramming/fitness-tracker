@@ -57,8 +57,8 @@ function Body({ d }: { d: Data }) {
           top={[
             { icon: <RepeatIcon size={22} />, label: "Repeat", onClick: () => setRepeating(true), close: true },
             keptFrom(d, w)
-              ? { icon: MI.bookmark(true), label: "Kept", on: true, onClick: () => router.push("/saved?tab=mine"), close: true }
-              : { icon: MI.bookmark(false), label: "Keep", onClick: () => { const id = keepWorkout(w); update((x) => { if (x.workouts[w.id]) x.workouts[w.id].routineId = id; }); return "In My workouts ✓"; } },
+              ? { icon: MI.bookmark(true), label: "Saved", on: true, onClick: () => router.push("/saved?tab=mine"), close: true }
+              : { icon: MI.bookmark(false), label: "Save", onClick: () => { const id = keepWorkout(w); update((x) => { if (x.workouts[w.id]) x.workouts[w.id].routineId = id; }); return "Saved to Made by me ✓"; } },
             { icon: MI.edit, label: "Edit", onClick: () => router.push(`/workout/${w.id}`), close: true },
           ]}
           groups={[[{ icon: MI.remove, label: "Delete workout", onClick: () => setSure(true) }]]} />
