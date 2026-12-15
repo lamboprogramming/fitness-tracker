@@ -320,6 +320,7 @@ export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: strin
   { k: "plans", name: "My plans", href: "/programs/mine", ic: I("M4 5h16v15H4zM4 9h16M9 13h6M9 16h4") },
   { k: "timer", name: "Rest timer", ic: I("M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l2.5 2M10 2.5h4") },
   { k: "giddit", name: "Ask Giddit", needs: "giddit", ic: I("M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z") },
+  { k: "friends", name: "Friends", href: "/friends", ic: I("M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 11a3 3 0 100-6M18 14c2 .6 3.5 2.6 3.5 5") },
   { k: "progress", name: "Progress", href: "/progress", ic: I("M3 12h4l3-7 4 14 3-7h4") },
   { k: "awards", name: "Achievements", href: "/achievements", ic: I("M8 3h8v5a4 4 0 01-8 0zM8 5H5a3 3 0 003 4M16 5h3a3 3 0 01-3 4M12 12v4M8 21h8M9.5 21l.5-5h4l.5 5") },
   { k: "meals", name: "Meal plan", href: "/food/plan", needs: "food", ic: I("M7 3v8M5 3v4a2 2 0 004 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8") },
