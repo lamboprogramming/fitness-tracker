@@ -8,6 +8,7 @@ import { estimateSeconds, findExercise, newWorkoutExercise, weightText } from ".
 import { FOCUSES, focusOf } from "./coach";
 import { barFor } from "./places";
 import { todayKey } from "./dates";
+import { mergeSameParts } from "./sections";
 
 const inDraft = (d: Data, id: string) => !!d.draft?.blocks.some((b) => b.exercises.some((e) => e.exerciseId === id));
 
@@ -73,6 +74,7 @@ export function bagBlocks(d: Data, base: Block[] = d.draft?.blocks ?? []): Block
     if (!b) { b = { uid: uid(), part: ex.body_part, exercises: [] }; out.push(b); }
     b.exercises.push(newWorkoutExercise(ex));
   }
+  mergeSameParts(out);
   return out;
 }
 

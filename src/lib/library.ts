@@ -47,10 +47,10 @@ export function ageOf(p: Profile | null): number | null {
   return a;
 }
 
-/** What a workout starts fitted to: the person's level, and easy on joints if they turned it on (or are 65+). */
+/** What a workout starts fitted to: the person's level. "Easy on joints" was removed (owner, Dec 15); injuries and
+ *  "No jumping" in Settings > Injuries & limits cover it. */
 export function defaultFit(d: Data): Fit {
-  const age = ageOf(d.profile);
-  const base: Fit = { level: (d.profile?.level ?? 0) as Level, joints: d.fit?.joints ?? (age !== null && age >= 65), mins: null, have: placeOf(d)?.equipment };
+  const base: Fit = { level: (d.profile?.level ?? 0) as Level, joints: false, mins: null, have: placeOf(d)?.equipment };
   return withTrainAt(d, base);
 }
 

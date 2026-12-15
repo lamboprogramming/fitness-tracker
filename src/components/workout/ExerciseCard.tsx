@@ -6,7 +6,7 @@ import { useState } from "react";
 import { clock } from "@/lib/dates";
 import type { WorkoutExercise } from "@/lib/types";
 import { SIDE_TEXT, sideCue, weightText } from "@/lib/workouts";
-import { ExerciseControls, restText, weightRange } from "../ExerciseControls";
+import { ExerciseControls, REST_OPTIONS, restText, weightRange } from "../ExerciseControls";
 import { ExerciseThumb } from "../ExerciseFigure";
 import { CheckIcon, PlayIcon } from "../Icons";
 import { ActionMenu, MI } from "../ActionMenu";
@@ -20,7 +20,7 @@ export type SetRun = { euid: string; idx: number; endsAt: number };
 /** One exercise in a workout (3.10): set rows with checks, timed sets, + Add set, and the ⋯ menu. */
 export function ExerciseCard({
   e, hiit, others, last, canCheck, canEdit, run, now, suggestion,
-  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSuperset, onSwap, onTimer, media,
+  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media,
 }: {
   media?: (tools: React.ReactNode[], shoot: number) => React.ReactNode; // photos of this exercise (Dec 9); shoot bumps open the picker
   suggestion?: { line: string; short: string; weight: string | null } | null;
@@ -39,7 +39,6 @@ export function ExerciseCard({
   onChange: (fn: (e: WorkoutExercise) => WorkoutExercise) => void;
   onRemove: () => void;
   onAddAfter: (name: string) => void;
-  onSuperset: (otherUid: string | null) => void;
 }) {
   const [menu, setMenu] = useState<null | "edit" | "after" | "rest">(null);
   const [shoot, setShoot] = useState(0);
@@ -160,21 +159,18 @@ export function ExerciseCard({
             </div>
           )}
           <ExerciseControls e={e} hiit={hiit} onChange={onChange} />
-          <label className="field">
-            <span className="label">Equipment</span>
-            <input className="input sm" value={e.equipment} onChange={(ev) => onChange((x) => ({ ...x, equipment: ev.target.value.slice(0, 40) }))} />
-          </label>
-          {!hiit && others.length > 0 && (
-            <label className="field">
-              <span className="label">Superset with</span>
-              <select className="select" style={{ height: 40 }} value={partner?.uid ?? ""} onChange={(ev) => onSuperset(ev.target.value || null)}>
-                <option value="">No superset</option>
-                {others.map((o) => <option key={o.uid} value={o.uid}>{o.name}{o.superset ? ` (Superset ${o.superset})` : ""}</option>)}
-              </select>
-            </label>
+          {!hiit && (
+            // Rest lives here too (owner, Dec 15): sets, reps or time, weight and rest in one place. Equipment changes
+            // go through Swap, pairing through the part's ⋯ Superset, so neither has a field here.
+            <div className="stack-sm">
+              <span className="small">Rest after each set</span>
+              <div className="chips">
+                {REST_OPTIONS.map((r) => (
+                  <button key={r} className={`chip sm ${e.rest === r ? "on" : ""}`} aria-pressed={e.rest === r} onClick={() => onChange((x) => ({ ...x, rest: r }))}>{r ? restText(r) : "None"}</button>
+                ))}
+              </div>
+            </div>
           )}
-          {partner && <span className="small" style={{ color: "var(--friend-text)" }}>Superset with {partner.name}: do one set of each, then rest.</span>}
-          <span className="small muted">Rest {restText(e.rest).toLowerCase()} · changes skip sets already checked off.</span>
           <button className="btn small primary" onClick={() => setMenu(null)}>Done</button>
         </div>
       )}
@@ -191,7 +187,7 @@ export function ExerciseCard({
               ) : canEdit && !s.done && !running ? (
                 <button className="grow set-tap" aria-expanded={menu === "edit"} aria-label={`${editLabel(e)}: set ${i + 1} is ${target(s.target)}, ${weightText(s.weight, e.equipment)}`}
                   onClick={() => setMenu(menu === "edit" ? null : "edit")}>
-                  {target(s.target)}{side && <span className="side-mini" aria-label={side === "each" ? "each side" : "alternating sides"}><b>L</b><b>R</b></span>} · {weightText(s.weight, e.equipment)} <span className="set-pen" aria-hidden>✎</span>
+                  {target(s.target)}{side && <span className="side-mini" aria-label={side === "each" ? "each side" : "alternating sides"}><b>L</b><b>R</b></span>} · {weightText(s.weight, e.equipment)}
                 </button>
               ) : (
                 <span className={`grow ${s.done ? "strike" : ""}`}>

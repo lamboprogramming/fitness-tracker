@@ -4,7 +4,7 @@ import { ENVS, POPS, envOf, popsOf } from "@/lib/tags";
 import { clashLine, clashes, insteadFor } from "@/lib/limits";
 
 // A ready-made workout (3.4, Dec 9): title, time / focus / equipment / format, what it's for, then every section
-// (Prep, the circuits with their rounds, Cooldown). Three chips fit it to you: Level (+ easy on joints), Time, Place.
+// (Prep, the circuits with their rounds, Cooldown). Chips fit it to you: Load, Time, Place.
 // Any move can be swapped before you start (⇄).
 import Link from "next/link";
 import { CategoryIcon } from "@/components/CategoryIcons";
@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
 import { SaveButton } from "@/components/LibraryCards";
 import { shortDate, todayKey } from "@/lib/dates";
-import { addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, TRAIN_AT, withTrainAt, ageOf, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
+import { addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, TRAIN_AT, withTrainAt, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
 import { update } from "@/lib/store";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
 import { howtoHref, matchExercise } from "@/lib/moves";
@@ -27,7 +27,9 @@ import type { Data } from "@/lib/types";
 import { SwapSheet } from "@/components/workout/SwapSheet";
 import { SwitchSheet } from "@/components/workout/SwitchSheet";
 import { WatchMoves } from "@/components/WatchMoves";
-import { MoveMenu, SectionMenu } from "@/components/RowMenus";
+import { MoveMenu, SectionMenu, scheduleLib } from "@/components/RowMenus";
+import { ScheduleSheet } from "@/components/ScheduleSheet";
+import { MI } from "@/components/ActionMenu";
 import { keepReadyMade } from "@/lib/mine";
 import { MusicButton } from "@/components/MusicButton";
 import { FoldChevron } from "@/components/Fold";
@@ -58,6 +60,10 @@ function Body({ d }: { d: Data }) {
   useEffect(() => { const pf = getPlanFor(); if (pf) setPf(pf); }, []);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("plan")) setTimeout(() => document.getElementById("lib-actions")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); }, []);
   const [info, setInfo] = useState(false);
+  const [sched, setSched] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 4000); return () => clearTimeout(t); }, [flash]);
+  const [openParts, setOpenParts] = useState<Record<number, boolean>>({});
   const [build, setBuild] = useState(false);
   // Opened from the ⋯ menu (owner, Dec 15: one menu for every option): ?extend=1 opens Extend.
   useEffect(() => { if (new URLSearchParams(window.location.search).get("extend")) setBuild(true); }, []);
@@ -76,8 +82,6 @@ function Body({ d }: { d: Data }) {
   const tipAt = (i: number) => (rec && i - (p.prep.length ? 1 : 0) === rec.block ? tip : null);
   const p = plan(w, fit);
   const hist = libraryHistory(d, w.key);
-  const age = ageOf(d.profile);
-  const setJoints = (on: boolean) => { setFit({ ...fit, joints: on }); update((x) => { x.fit = { ...x.fit, joints: on }; }); };
   const places = placesOf(d);
   const place = places.find((pl) => pl.id === d.place);
   const setPlace = (id: string | null) => {
@@ -133,7 +137,7 @@ function Body({ d }: { d: Data }) {
 
       <div className="stat-strip">
         <div className="stat"><span className="v">{p.minutes} min</span><span className="k">{fit.mins ? "Fitted time" : "Time"}</span></div>
-        <div className="stat"><span className="v">{LOAD[fit.level]}</span><span className="k">{fit.joints ? "Easy on joints" : "Load"}</span></div>
+        <div className="stat"><span className="v">{LOAD[fit.level]}</span><span className="k">Load</span></div>
         <button className="stat" style={{ background: "none", border: 0, color: "inherit", font: "inherit" }} onClick={() => setSheet("place")}><span className="v">{d.trainAt ? TRAIN_AT.find((t) => t.key === d.trainAt)!.short : place ? "What I have" : w.gear === "none" ? "None" : w.gear === "gym" ? "Full gym" : "Home kit"}</span><span className="k">Equipment ›</span></button>
       </div>
 
@@ -141,11 +145,10 @@ function Body({ d }: { d: Data }) {
       <div className="seg full" role="radiogroup" aria-label="How heavy?">
         {LOAD.map((l, i) => <button key={l} role="radio" aria-checked={fit.level === i} className={fit.level === i ? "on" : ""} onClick={() => setFit({ ...fit0, level: i as Level })}>{l}</button>)}
       </div>
-      {/* Adjust it up top (owner, Dec 15: "I almost couldn't find it"): time, joints and Switch sit right under the
+      {/* Adjust it up top (owner, Dec 15: "I almost couldn't find it"): time and Switch sit right under the
           load switch; equipment is the stat above. */}
       <div className="fit-chips adjust-row" role="group" aria-label="Adjust this workout">
         <button className="fit-chip" onClick={() => setSheet("time")}>⏱ {p.minutes} min <ChevronDown size={14} /></button>
-        <button className={`fit-chip ${fit.joints ? "on" : ""}`} aria-pressed={!!fit.joints} onClick={() => setFit({ ...fit0, joints: !fit.joints })}>{fit.joints ? "✓ " : ""}Easy on joints</button>
         <button className="fit-chip" onClick={() => setSheet("switch")}>⇄ Switch</button>
       </div>
 
@@ -163,16 +166,20 @@ function Body({ d }: { d: Data }) {
         <div className="plain-plan">
           {planSecs.map((b, i) => (
             <div key={i} className="pp-group">
-              <div className="pp-head">
-                <span className="grow" style={{ minWidth: 0 }}><b>{b.name}</b>
-                <span className="small muted" style={{ display: "block" }}>{b.rounds > 1 ? `Do these ${b.rounds} times${b.rest ? ` · rest ${clock(b.rest)} between` : ""}` : "Once through"}</span></span>
+              <div className={`pp-head ${openParts[i] ? "" : "shut"}`}>
+                {/* Every part starts folded (owner, Dec 15: "start with a compressed menu"): one line, tap to open. */}
+                <button className="grow pp-toggle" style={{ minWidth: 0 }} onClick={() => setOpenParts((o) => ({ ...o, [i]: !o[i] }))} aria-expanded={!!openParts[i]}>
+                  <b>{b.name}</b>
+                  <span className="small muted" style={{ display: "block" }}>{b.lines.length} move{b.lines.length === 1 ? "" : "s"} · {b.rounds > 1 ? `${b.rounds} rounds${b.rest ? `, rest ${clock(b.rest)}` : ""}` : "once through"}</span>
+                </button>
+                <FoldChevron open={!!openParts[i]} />
                 {(() => { const bi = i - (p.prep.length ? 1 : 0); const ok = bi >= 0 && bi < p.blocks.length; return (
                   <SectionMenu label={b.name} rounds={b.rounds} viaCopy onAddMove={editCopy} onWatch={() => setWatch({ title: b.name, lines: b.lines })}
                     onEdit={editCopy} onRounds={editCopy} onSuperset={editCopy} onRemove={editCopy}
                     onAddToMine={ok ? () => toggleSection(w, fit, bi) : undefined} inMine={ok ? sectionInDraft(d, w, b.name) : undefined} />
                 ); })()}
               </div>
-              {b.lines.map((l, j) => {
+              {openParts[i] && b.lines.map((l, j) => {
                 const bi = i - (p.prep.length ? 1 : 0);
                 const ok = bi >= 0 && bi < p.blocks.length;
                 return (
@@ -183,7 +190,7 @@ function Body({ d }: { d: Data }) {
                   </div>
                 );
               })}
-              {tipAt(i)}
+              {openParts[i] && tipAt(i)}
             </div>
           ))}
           <button className="watch-btn" onClick={() => setWatch({ title: w.name, lines: planSecs.flatMap((b) => b.lines) })}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the moves</button>
@@ -196,8 +203,12 @@ function Body({ d }: { d: Data }) {
         {/* Plan button removed (owner, Dec 15): curated workouts are used as they are; it only shows when you came here from a calendar day. */}
         {planFor && <button className="btn grow" onClick={toQueue}>{`Plan for ${shortDate(planFor).replace(/^\w+, /, "")}`}</button>}
         <button className="btn primary grow" onClick={start}>{`Start · ${p.minutes} min`}</button>
+        {/* Calendar = one day (owner, Dec 15); Save is the bookmark up top, Extend the "Want to extend?" card. */}
+        <button className="icon-btn cal-btn" aria-label="Add to calendar" onClick={() => setSched(true)}>{MI.calendar}</button>
         <MusicButton d={d} />
       </div>
+      {sched && <ScheduleSheet name={w.name} onClose={() => setSched(false)} onPick={(day) => { scheduleLib(w, day); setSched(false); setFlash(`On your calendar for ${day === todayKey() ? "today" : shortDate(day)} ✓`); }} />}
+      {flash && <div className="undo-bar" role="status"><span className="grow">{flash}</span><Link className="link" href="/">See it</Link></div>}
       {/* Runs live in Workouts now (owner, Dec 12); the GPS / treadmill tracker launches from here. */}
       {(key.startsWith("run-") || key.startsWith("track-")) && (
         <Link href="/run" className="saved-link card" style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -245,10 +256,6 @@ function Body({ d }: { d: Data }) {
                   {LEVEL_NAMES.map((l, i) => <button key={l} className={fit.level === i ? "on" : ""} aria-pressed={fit.level === i} onClick={() => setFit({ ...fit, level: i as Level })}>{l}</button>)}
                 </div>
                 <span className="small muted">Changes the version of each move, the reps and the rounds. Your usual level is in Profile.</span>
-                <div className="switch-row">
-                  <span><b>Easy on joints</b><span className="small muted" style={{ display: "block" }}>No jumping or running: low-impact swaps{age !== null && age >= 65 ? " (on for 65+)" : ""}</span></span>
-                  <button role="switch" aria-checked={fit.joints} aria-label="Easy on joints" className={`switch ${fit.joints ? "on" : ""}`} onClick={() => setJoints(!fit.joints)}><i /></button>
-                </div>
               </>
             )}
             {sheet === "time" && (

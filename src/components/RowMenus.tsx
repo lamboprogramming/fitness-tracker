@@ -15,8 +15,9 @@ import { inQueue, lastLifted, toggleQueue } from "@/lib/queue";
 import { defaultFit, toWorkout, type LibWorkout } from "@/lib/library";
 import { pairMoves, pairTip } from "@/lib/pairs";
 import { videoUrl } from "@/lib/content/howto";
+import { ScheduleSheet } from "./ScheduleSheet";
+import { useState } from "react";
 import { isSaved, toggleSaved } from "@/lib/routines";
-import { findExercise } from "@/lib/workouts";
 import { todayKey } from "@/lib/dates";
 import type { Data, Exercise } from "@/lib/types";
 
@@ -49,28 +50,33 @@ export function ExerciseMenu({ d, e }: { d: Data; e: Exercise }) {
 export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
   const router = useRouter();
   const saved = isSaved(d, `l:${w.key}`);
-  const moveIds = () => {
-    const ids = toWorkout(w, defaultFit(getData()), todayKey(), "planned").blocks.flatMap((b) => b.exercises.map((x) => x.exerciseId));
-    return [...new Set(ids)].filter((id) => findExercise(getData(), id));
-  };
+  const [sched, setSched] = useState(false);
   return (
-    <ActionMenu
-      label={w.name}
-      top={[
-        { icon: MI.play, label: "Start", onClick: () => { const nw = toWorkout(w, defaultFit(getData()), todayKey(), "in_progress"); update((x) => { x.workouts[nw.id] = nw; }); router.push(`/workout/${nw.id}`); } },
-        { icon: MI.bookmark(saved), label: saved ? "Saved" : "Save", on: saved, onClick: () => toggleSaved(`l:${w.key}`) },
-        { icon: MI.share, label: "Share", onClick: () => shareLink(w.name, `${window.location.origin}/workout/browse/${w.key}`) },
-      ]}
-      groups={[
-        // The same three jobs everywhere (owner, Dec 15): change it, put it on the calendar, extend it.
-        [
+    <>
+      {/* Three separate jobs, same icons everywhere (owner, Dec 15): Calendar = one day, Extend = several days or
+          weeks, Save = keep for later. Then start it, make it yours, or send it. */}
+      <ActionMenu
+        label={w.name}
+        top={[
+          { icon: MI.calendar, label: "Calendar", onClick: () => setSched(true), close: true },
+          { icon: MI.extend, label: "Extend", onClick: () => router.push(`/workout/browse/${w.key}?extend=1`), close: true },
+          { icon: MI.bookmark(saved), label: saved ? "Saved" : "Save", on: saved, onClick: () => toggleSaved(`l:${w.key}`) },
+        ]}
+        groups={[[
+          { icon: MI.play, label: "Start now", onClick: () => { const nw = toWorkout(w, defaultFit(getData()), todayKey(), "in_progress"); update((x) => { x.workouts[nw.id] = nw; }); router.push(`/workout/${nw.id}`); } },
           { icon: MI.edit, label: "Edit", sub: "Make it yours, then change anything", onClick: () => { const id = keepReadyMade(w.key); if (id) router.push(`/workout/new?routine=${id}&edit=1`); } },
-          { icon: MI.calendar, label: "Add to calendar", href: `/workout/browse/${w.key}?plan=1` },
-          { icon: MI.extend, label: "Extend", sub: "A few days, or up to 3 months", href: `/workout/browse/${w.key}?extend=1` },
-        ],
-      ]}
-    />
+          { icon: MI.share, label: "Share", onClick: () => shareLink(w.name, `${window.location.origin}/workout/browse/${w.key}`) },
+        ]]}
+      />
+      {sched && <ScheduleSheet name={w.name} onClose={() => setSched(false)} onPick={(day) => { scheduleLib(w, day); setSched(false); }} />}
+    </>
   );
+}
+
+/** A ready-made workout on ONE calendar day (owner, Dec 15). */
+export function scheduleLib(w: LibWorkout, day: string) {
+  const nw = toWorkout(w, defaultFit(getData()), day, "planned");
+  update((x) => { x.workouts[nw.id] = nw; });
 }
 
 /**

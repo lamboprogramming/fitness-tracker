@@ -10,7 +10,6 @@ import type { Data, Workout } from "@/lib/types";
 import { YouIcon, ActivityIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
 import { Assistant } from "./Assistant";
 import { timerMs, useNow, useSharedTimer } from "./workout/timer";
-import { todayKey } from "@/lib/dates";
 import { elapsedSeconds } from "@/lib/workouts";
 import { GymBag } from "./GymBag";
 
@@ -29,10 +28,9 @@ function trainTarget(d: Data): { href: string; live: boolean; label: string; w?:
   const ws = Object.values(d.workouts);
   const live = ws.find((w) => w.status === "in_progress" || w.status === "paused");
   if (live) return { href: `/workout/${live.id}`, live: true, label: "Live", w: live };
-  const today = todayKey();
-  // A workout planned today: the middle button opens it (owner, Dec 10), so Train itself is just build or follow a program.
-  const planned = ws.find((w) => w.date === today && w.status === "planned");
-  return { href: planned ? `/workout/${planned.id}` : "/train", live: false, label: planned ? "Today" : "Train" };
+  // Train is navigation only (owner, Dec 15): it opens the Train page (next workout + its one Start). The Start bar on
+  // a workout page is the only way to start it, so the tab never looks like a second Start.
+  return { href: "/train", live: false, label: "Train" };
 }
 
 /** The glass tab bar stays docked (owner, Dec 12). Only on pages long enough to scroll, scrolling down tucks it into a
@@ -59,7 +57,7 @@ export function TabBar({ d }: { d: Data }) {
   const path = usePathname();
   const t = trainTarget(d);
   useCompactOnScroll(path);
-  const onTrain = path === t.href || (t.href === "/train" && (path.startsWith("/train") || path.startsWith("/run"))) || (path.startsWith("/workout/") && !path.startsWith("/workout/browse") && !path.startsWith("/workout/new"));
+  const onTrain = t.live ? path === t.href : path.startsWith("/train") || path.startsWith("/run");
   const tab = (href: string, label: string, Icon: (p: { size?: number }) => ReactNode, on: boolean) => (
     <Link key={href} href={href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}><Icon /><span className="tab-lbl">{label}</span></Link>
   );
@@ -67,7 +65,7 @@ export function TabBar({ d }: { d: Data }) {
     <nav className="tabbar" aria-label="Main">
       {tab("/", "Home", HomeIcon, path === "/")}
       {tab("/workout", "Workouts", DumbbellIcon, path === "/workout" || path.startsWith("/workout/browse") || path.startsWith("/workout/new") || path.startsWith("/exercises") || path.startsWith("/programs") || path.startsWith("/moves"))}
-      <Link href={t.href} className={`train-tab ${onTrain ? "on" : ""} ${t.live ? (t.w?.status === "paused" ? "live paused" : "live") : ""}`} aria-label={t.live ? "Back to your workout in progress" : t.label === "Today" ? "Train: today's workout" : "Train: build a workout or follow a program"}>
+      <Link href={t.href} className={`train-tab ${onTrain ? "on" : ""} ${t.live ? (t.w?.status === "paused" ? "live paused" : "live") : ""}`} aria-label={t.live ? "Back to your workout in progress" : "Train: your next workout"}>
         {t.w ? <LiveTab w={t.w} here={path === t.href} /> : <><span className="train-ic"><PlayIcon size={22} /></span><span className="train-label">{t.label}</span></>}
       </Link>
       {tab("/progress", "Activity", ActivityIcon, ACTIVITY.some((p) => path.startsWith(p)))}

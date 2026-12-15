@@ -87,6 +87,8 @@ export type Workout = {
   waiting?: boolean; // started but the clock isn't on yet (owner, Dec 15): warm up first, press Start clock when ready
   clockOn?: boolean; // the clock has been started at least once
   blocks: Block[];
+  /** Giddit's recommended part order, saved the first time you drag parts around (owner, Dec 15), for "Reset". */
+  recOrder?: string[];
   extras: Extra[];
   noWarmup?: boolean; // "No warm-up today": the warm-up card folds to one line
   feeling?: number; // 1–5, journal card at the end

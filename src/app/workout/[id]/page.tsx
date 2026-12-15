@@ -16,10 +16,11 @@ import { DotsIcon, PauseIcon, PlayIcon } from "@/components/Icons";
 import { MicButton } from "@/components/MicButton";
 import { ExerciseCard, type SetRun } from "@/components/workout/ExerciseCard";
 import { ExtrasCard } from "@/components/workout/ExtrasCard";
+import { ActionMenu, MI } from "@/components/ActionMenu";
 import { SwapSheet } from "@/components/workout/SwapSheet";
 import { WaterNudge } from "@/components/workout/FeelCheck";
 import { CameraButton } from "@/components/CameraButton";
-import { CARDIO, COOLDOWNS, addSection, setExtras, moveSection, removeExtras, removeSection, sectionTitle, swapExtras, swapSection } from "@/lib/sections";
+import { CARDIO, COOLDOWNS, addSection, setExtras, moveSection, placeSection, resetOrder, reordered, mergeSameParts, removeExtras, removeSection, sectionTitle, swapExtras, swapSection } from "@/lib/sections";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { ExerciseMedia, MediaStrip } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
@@ -41,7 +42,7 @@ import { newPartner } from "@/lib/together";
 import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useSharedTimer } from "@/components/workout/timer";
 import { clock, duration, labelDate, shortDate, todayKey } from "@/lib/dates";
 import { countRoutineUse } from "@/lib/routines";
-import { uid, update } from "@/lib/store";
+import { update } from "@/lib/store";
 import type { Data, Workout, WorkoutExercise } from "@/lib/types";
 import {
   countReps, countSets, elapsedSeconds, estimateSeconds, hiitExerciseId, lastTime, newWorkoutExercise,
@@ -76,6 +77,7 @@ function WorkoutView({ d }: { d: Data }) {
   const [undo, setUndo] = useState<{ text: string; before: Workout } | null>(null);
   const [watchB, setWatchB] = useState<{ title: string; lines: Line[] } | null>(null);
   const [addingSec, setAddingSec] = useState(false);
+  const [dragUid, setDragUid] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
   const [justDone, setJustDone] = useState(false); // the celebration plays once, right after Finish
   const [repeating, setRepeating] = useState(false);
@@ -169,6 +171,13 @@ function WorkoutView({ d }: { d: Data }) {
   const canCheck = w.status === "in_progress" || editing;
   const canEdit = editing || w.status === "planned" || w.status === "in_progress" || w.status === "paused";
   const mutate = (fn: (x: Workout) => void) => update((dd) => { const x = dd.workouts[id]; if (x) fn(x); });
+  // A planned workout with the same muscle twice (e.g. two Glutes parts) shows it as one part (owner, Dec 15).
+  useEffect(() => {
+    const cur = d.workouts[id];
+    if (!cur || cur.status !== "planned") return;
+    const keys = cur.blocks.filter((b) => b.part !== "HIIT" && b.from !== "Cardio" && !b.partner).map((b) => `${b.part}|${b.from ?? ""}`);
+    if (new Set(keys).size !== keys.length) update((dd) => { const x = dd.workouts[id]; if (x) mergeSameParts(x.blocks); });
+  }, [d.workouts, id]);
   const [best, setBest] = useState<string | null>(null);
   const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
   // Giddit's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
@@ -234,14 +243,6 @@ function WorkoutView({ d }: { d: Data }) {
     mutate((x) => {
       for (const b of x.blocks) b.exercises = b.exercises.filter((e) => e.uid !== euid);
       x.blocks = x.blocks.filter((b) => b.exercises.length);
-    });
-
-  const duplicateEx = (euid: string) =>
-    mutate((x) => {
-      for (const b of x.blocks) {
-        const i = b.exercises.findIndex((e) => e.uid === euid);
-        if (i >= 0) b.exercises.splice(i + 1, 0, { ...b.exercises[i], uid: uid(), superset: undefined, sets: b.exercises[i].sets.map((s) => ({ ...s, done: false })) });
-      }
     });
 
   const addAfter = (euid: string, name: string) =>
@@ -430,14 +431,13 @@ function WorkoutView({ d }: { d: Data }) {
           {w.status === "incomplete" && <button className="btn small primary" onClick={resume}>Pick it back up</button>}
           <span className="grow" />
           {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} />}
-          <button className="icon-btn sm" aria-label="More" aria-expanded={more} onClick={() => setMore(!more)}>⋯</button>
-          {more && (
-            <div className="pop-menu" role="menu">
-              {(() => { const keys = [...(w.extras.some((x) => x.where === "warmup") ? ["warmup"] : []), ...w.blocks.map((b) => b.uid), ...(w.extras.some((x) => x.where === "after") ? ["after"] : [])]; const allOpen = keys.every((k) => folds.isOpen(k));
-                return <button role="menuitem" onClick={() => { folds.setAll(keys, !allOpen); setMore(false); }}>{allOpen ? "Close every section" : "Open every section"}</button>; })()}
-              <button role="menuitem" className="danger" onClick={() => { setMore(false); setConfirm("delete"); }}>Delete…</button>
-            </div>
-          )}
+          {(() => { const keys = [...(w.extras.some((x) => x.where === "warmup") ? ["warmup"] : []), ...w.blocks.map((b) => b.uid), ...(w.extras.some((x) => x.where === "after") ? ["after"] : [])]; const allOpen = keys.every((k) => folds.isOpen(k));
+            // The same small ⋯ as everywhere (owner, Dec 15).
+            return <ActionMenu label={w.name} top={[]} groups={[[
+              { icon: MI.list, label: allOpen ? "Close every part" : "Open every part", onClick: () => folds.setAll(keys, !allOpen) },
+              ...(reordered(w) ? [{ icon: MI.rounds, label: "Reset to recommended order", onClick: () => mutate((x) => resetOrder(x)) }] : []),
+              { icon: MI.remove, label: w.status === "planned" ? "Delete plan" : "Delete workout", onClick: () => setConfirm("delete") },
+            ]]} />; })()}
         </div>
       )}
       {confirm === "delete" && (
@@ -514,9 +514,25 @@ function WorkoutView({ d }: { d: Data }) {
       })()}
 
       {w.blocks.map((b, bi) => { const bOpen = folds.isOpen(b.uid); const bDone = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.done).length, 0); const bAll = b.exercises.reduce((t, e) => t + e.sets.length, 0); const bSkip = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.skipped && !x.done).length, 0); const setSkip = (on: boolean) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) for (const e of bb.exercises) for (const st of e.sets) { if (on && !st.done) st.skipped = true; if (!on) delete st.skipped; } }); return (
-        <section key={b.uid} className="stack-sm" aria-label={b.part}>
+        <section key={b.uid} className={`stack-sm ${dragUid === b.uid ? "dragging" : ""}`} aria-label={b.part} data-buid={b.uid}>
           <div className={`sec-card live tinted ${bOpen ? "" : "closed"}`} style={{ "--c": blockTint(b), "--tint": blockTint(b) } as React.CSSProperties}>
           <div className="sec-head">
+            {/* Drag the handle to change the order (owner, Dec 15). Giddit's order is the default; ⋯ › Reset brings it back. */}
+            {canEdit && w.blocks.length > 1 && (
+              <span className="drag-h" role="button" tabIndex={-1} aria-label={`Drag to move ${sectionTitle(b)}`}
+                onPointerDown={(ev) => { ev.currentTarget.setPointerCapture(ev.pointerId); setDragUid(b.uid); }}
+                onPointerMove={(ev) => {
+                  if (dragUid !== b.uid) return;
+                  const els = [...document.querySelectorAll<HTMLElement>("[data-buid]")];
+                  const to = els.findIndex((el) => { const r = el.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+                  const idx = to < 0 ? els.length - 1 : to;
+                  const cur = els.findIndex((el) => el.dataset.buid === b.uid);
+                  if (idx !== cur) mutate((x) => placeSection(x, b.uid, idx > cur && to >= 0 ? idx - 1 : idx));
+                }}
+                onPointerUp={() => setDragUid(null)} onPointerCancel={() => setDragUid(null)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
+              </span>
+            )}
             <button className="row sec-toggle block-fold" style={{ gap: 12, alignItems: "center" }} onClick={() => folds.toggle(b.uid)} aria-expanded={bOpen}>
               <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)}</span>
               <span className="sec-titles">
@@ -565,7 +581,6 @@ function WorkoutView({ d }: { d: Data }) {
               onChange={(fn) => changeEx(e.uid, fn)}
               onRemove={() => { keepUndo(`${e.name} removed`); removeEx(e.uid); }}
               onAddAfter={(name) => addAfter(e.uid, name)}
-              onSuperset={(o) => superset(e.uid, o)}
               onSwap={() => setSwapFor(e.uid)}
               onTimer={canCheck ? () => setTimer(countDown(e.rest > 0 && b.part !== "HIIT" ? e.rest : 60, `Rest · ${e.name}`)) : undefined}
               suggestion={canCheck || w.status === "planned" ? suggestWeight(d, w, e) : null}
@@ -622,16 +637,6 @@ function WorkoutView({ d }: { d: Data }) {
         />
       )}
       {repeating && <RepeatSheet d={d} w={w} onClose={() => setRepeating(false)} />}
-      {(w.status === "completed" || w.status === "planned") && !editing && (
-        <button className="card repeat-card" onClick={() => setRepeating(true)}>
-          <span className="repeat-ic" aria-hidden><RepeatIcon size={22} /></span>
-          <span className="grow" style={{ textAlign: "left" }}>
-            <b style={{ display: "block" }}>{w.status === "completed" ? "Want to extend?" : "Repeat on more days"}</b>
-            <span className="small muted">{w.status === "completed" ? "Build on this exact workout: a few more days, or weeks. Same, or a little heavier." : "Turn today into a plan: same workout on the days you pick."}</span>
-          </span>
-          <span className="link">›</span>
-        </button>
-      )}
       {undo && (
         <div className="undo-bar" role="status">
           <span className="grow">{undo.text}</span>
@@ -662,6 +667,17 @@ function WorkoutView({ d }: { d: Data }) {
         <>
         <ExtrasCard canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
           onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />
+        {/* Want to extend? sits at the very end, after the cool-down (owner, Dec 15). */}
+        {(w.status === "completed" || w.status === "planned") && !editing && (
+          <button className="card repeat-card" onClick={() => setRepeating(true)}>
+            <span className="repeat-ic" aria-hidden><RepeatIcon size={22} /></span>
+            <span className="grow" style={{ textAlign: "left" }}>
+              <b style={{ display: "block" }}>Want to extend?</b>
+              <span className="small muted">{w.status === "completed" ? "Build on this exact workout: a few more days, or weeks. Same, or a little heavier." : "Same workout on more days you pick."}</span>
+            </span>
+            <span className="link">›</span>
+          </button>
+        )}
 
         {(() => {
           // Photos (owner, Dec 12): just the 📷 icon (top row and this card); what you took shows here as small

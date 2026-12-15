@@ -2783,3 +2783,14 @@ html[data-partlook] .part-word { color: #fff; }
 /* Part page hero: the body panel sits low on the right, clear of the round Giddit button above it. */
 .cat-hero.part-hero { height: 240px; }
 .cat-hero.part-hero .fig.body-fig { top: auto; bottom: 18px; right: 18px; }
+/* Curated parts fold to one line (owner, Dec 15). */
+.pp-toggle { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* Drag handle on workout parts (owner, Dec 15). */
+.drag-h { flex: none; width: 28px; height: 44px; display: grid; place-items: center; color: var(--text-faint); touch-action: none; cursor: grab; margin-left: -6px; }
+section.dragging .sec-card { box-shadow: 0 12px 28px rgba(0,0,0,.18); transform: scale(1.01); }
+section.dragging .drag-h { cursor: grabbing; color: var(--text); }
+.pp-head.shut { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.amenu-top:empty { display: none; }
+.float-circle.icon-only { border: 0; color: var(--text); padding: 0; } .float-circle.icon-only svg { width: 22px; height: 22px; }
+.cal-btn { width: 48px; height: 48px; flex: none; border-radius: 50%; } .cal-btn svg { width: 22px; height: 22px; }
+.amenu-top:empty + .amenu-group { border-top: 0; }

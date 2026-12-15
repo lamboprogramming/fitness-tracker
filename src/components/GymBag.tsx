@@ -12,6 +12,8 @@ import { keepWorkout } from "@/lib/mine";
 import { uid, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
 import { BookmarkIcon } from "./LibraryCards";
+import { ScheduleSheet } from "./ScheduleSheet";
+import { MI } from "./ActionMenu";
 import type { Data, Extra } from "@/lib/types";
 import { BagIcon, PlayIcon, XIcon } from "./Icons";
 import { howtoFor, videoUrl } from "@/lib/content/howto";
@@ -40,6 +42,16 @@ export function GymBag({ d }: { d: Data }) {
     return [w, c].filter((x): x is Extra => !!x);
   };
   const keep = () => setKept(keepWorkout({ name: nameOf(), kind: "", blocks: bagBlocks(d), extras: extrasOf() }));
+  const [sched, setSched] = useState(false);
+  const schedule = (day: string) => {
+    const id = uid();
+    update((dd) => {
+      dd.workouts[id] = { id, name: d.draft?.name?.trim() || nameOf(), kind: d.draft?.kind ?? "", date: day, status: "planned", createdAt: Date.now(), elapsedMs: 0, blocks: bagBlocks(d), extras: extrasOf(), note: "" };
+      delete dd.draft; dd.picks = []; delete dd.pickPairs; delete dd.queueRounds;
+    });
+    setSched(false);
+    router.push("/"); // Home shows the week with it on (same as the builder)
+  };
   const startNow = () => {
     const id = uid();
     const blocks = bagBlocks(d);
@@ -117,9 +129,12 @@ export function GymBag({ d }: { d: Data }) {
             {!onBuilder && (
               <div className="row" style={{ gap: 10 }}>
                 <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to My workouts" : "Save for later"} onClick={keep}><BookmarkIcon on={!!kept} size={22} /></button>
-                <Link className="btn grow" href="/workout/new?extend=1">Extend / Add to calendar</Link>
+                {/* Calendar = one day; Extend = several days or weeks (owner, Dec 15). */}
+                <button className="icon-btn kept-btn" aria-label="Add to calendar" onClick={() => setSched(true)}>{MI.calendar}</button>
+                <Link className="btn grow" href="/workout/new?extend=1">Want to extend?</Link>
               </div>
             )}
+            {sched && <ScheduleSheet name={nameOf()} onClose={() => setSched(false)} onPick={schedule} />}
             {kept && <Link className="small accent" href="/workout?tab=mine">Saved to My workouts. Open it to change it, start it or plan it ›</Link>}
           </div>
         </div>

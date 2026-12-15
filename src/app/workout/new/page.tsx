@@ -66,7 +66,7 @@ function Builder({ d }: { d: Data }) {
   // Warm-up and cool-down are added for you (owner, Dec 15), matched to what you picked; swap or remove either.
   const [noWarm, setNoWarm] = useState(!!saved?.noWarmup);
   const [noCool, setNoCool] = useState(!!saved?.noCooldown);
-  const folds = useFolds("builder", [], { startAllClosed: false });
+  const folds = useFolds("builder"); // every part starts folded, same as everywhere (owner, Dec 15)
   const [blocks, setBlocks] = useState<Block[]>(() => {
     if (fromWorkout) return copyBlocks(fromWorkout.blocks, plugInLabel(fromWorkout));
     if (baseRoutine) return copyBlocks(baseRoutine.blocks, params.get("edit") ? undefined : baseRoutine.name);
