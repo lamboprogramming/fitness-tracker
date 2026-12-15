@@ -2863,3 +2863,14 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .pp-head .pp-toggle b { font-size: 16px; }
 .pp-head .dots-btn { width: 36px; height: 36px; margin: 0; flex: none; }
 .pp-head .oc { width: 28px; height: 28px; }
+/* Builder: "Add exercise" is one line (owner, Dec 15); it asks what kind only when needed. */
+.add-ex-row { width: 100%; text-align: left; }
+.add-ask { gap: 10px; }
+/* Live: one glance progress bar + a few words (owner, Dec 15). */
+.live-prog { flex: 1 0 100%; order: 5; display: flex; align-items: center; gap: 10px; }
+.lp-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.lp-bar span { display: block; height: 100%; background: var(--accent-fill); border-radius: 3px; transition: width .3s ease; }
+.lp-cheer { font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--text); }
+/* Home goal (owner, Dec 15). */
+.week-goal { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 0; color: var(--text); text-align: left; width: 100%; font: inherit; }
+.week-goal .lp-bar { flex: none; height: 6px; background: var(--border); }

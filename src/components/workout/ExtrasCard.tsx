@@ -101,7 +101,7 @@ export function ExtrasCard({
           </button>
           {canEdit && mine.length > 0 && (onSwapAll || onRemoveAll) ? (
             // The same ⋯ as every part (owner, Dec 15).
-            <ActionMenu label={title} top={onSwapAll ? [{ icon: MI.swap, label: "Swap", onClick: onSwapAll, close: true }] : []}
+            <ActionMenu label={title} top={[{ icon: MI.add, label: "Add", onClick: () => { if (!open) onToggle?.(); setAdding(true); }, close: true }, ...(onSwapAll ? [{ icon: MI.swap, label: "Swap", onClick: onSwapAll, close: true }] : [])]}
               groups={onRemoveAll ? [[{ icon: MI.remove, label: `Remove ${title.toLowerCase()}`, onClick: onRemoveAll }]] : []} />
           ) : <span className="repeat-badge one"><RepeatTimes n={1} size={34} /><span className="repeat-word">once</span></span>}
         </div>
@@ -115,14 +115,6 @@ export function ExtrasCard({
                   <span className="grow" style={{ minWidth: 0 }}>
                     <span className="mv" style={{ display: "block" }}>{x.name}</span>
                     {(note || (x.skipped && !x.done)) && <span className="nt" style={{ display: "block" }}>{[x.skipped && !x.done ? "Skipped" : "", note].filter(Boolean).join(" · ")}</span>}
-                    {menu === x.uid && editing !== x.uid && (
-                      <span className="menu" style={{ marginTop: 8 }}>
-                        {canSkip && !x.done && <button className="btn tiny" onClick={() => { set(x.uid, { skipped: !x.skipped }); setMenu(null); }}>{x.skipped ? "Undo skip" : "Skip"}</button>}
-                        <button className="btn tiny" onClick={() => setEditing(x.uid)}>Edit</button>
-                        <button className="btn tiny" onClick={() => { set(x.uid, { where: where === "warmup" ? "after" : "warmup" }); setMenu(null); }}>{where === "warmup" ? "Move to after" : "Move to warm-up"}</button>
-                        <button className="btn tiny" onClick={() => onChange((all) => all.filter((y) => y.uid !== x.uid))}>Remove</button>
-                      </span>
-                    )}
                     {editing === x.uid && (
                       <span className="panel" style={{ marginTop: 8 }}>
                         <input className="input sm" value={x.name} onChange={(e) => set(x.uid, { name: e.target.value })} aria-label="Name" />
@@ -132,7 +124,14 @@ export function ExtrasCard({
                     )}
                   </span>
                   {onTimer && canCheck && !x.done && secsOf(x.details) > 0 && <button className="icon-btn sm plain" aria-label={`Time ${x.name}`} onClick={() => onTimer(secsOf(x.details), x.name)}><TimerIcon /></button>}
-                  {canEdit && <button className="icon-btn sm plain" aria-label={`More for ${x.name}`} aria-expanded={menu === x.uid} onClick={() => setMenu(menu === x.uid ? null : x.uid)}><DotsIcon size={18} /></button>}
+                  {/* The same ⋯ as every exercise (owner, Dec 15: everything works the same way). */}
+                  {canEdit && <ActionMenu label={x.name} top={[
+                    ...(canSkip && !x.done ? [{ icon: MI.less, label: x.skipped ? "Undo skip" : "Skip", onClick: () => set(x.uid, { skipped: !x.skipped }), close: true }] : []),
+                    { icon: MI.edit, label: "Edit", onClick: () => setEditing(x.uid), close: true },
+                  ]} groups={[[
+                    { icon: MI.swap, label: where === "warmup" ? "Move to after" : "Move to warm-up", onClick: () => set(x.uid, { where: where === "warmup" ? "after" : "warmup" }) },
+                    { icon: MI.remove, label: "Remove", onClick: () => onChange((all) => all.filter((y) => y.uid !== x.uid)) },
+                  ]]} />}
                   <button className={`check ${x.done ? "on" : ""}`} disabled={!canCheck} aria-pressed={x.done} aria-label={`${x.name} done`} onClick={() => set(x.uid, { done: !x.done, skipped: undefined })}>
                     {x.done && <CheckIcon size={18} />}
                   </button>
@@ -154,9 +153,9 @@ export function ExtrasCard({
                 </form>
                 <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setAdding(false)}>Done adding</button>
               </div>
-            ) : (
+            ) : mine.length === 0 ? (
               <button className="sec-add" onClick={() => setAdding(true)}>+ Add to {title.toLowerCase()}</button>
-            ))}
+            ) : null /* with something in it, Add sits in the ⋯ like every part (owner, Dec 15) */)}
           </>
         )}
       </section>
@@ -179,19 +178,11 @@ export function ExtrasCard({
               <div className={x.done ? "strike" : ""} style={{ fontWeight: 500 }}>{x.name}</div>
               {x.details && <div className="small muted">{x.details}</div>}
             </div>
-            {canEdit && (
-              <button className="icon-btn sm plain" aria-label={`More for ${x.name}`} aria-expanded={menu === x.uid} onClick={() => setMenu(menu === x.uid ? null : x.uid)}><DotsIcon size={18} /></button>
-            )}
+            {canEdit && <ActionMenu label={x.name} top={[{ icon: MI.edit, label: "Edit", onClick: () => setEditing(x.uid), close: true }]} groups={[[
+              { icon: MI.swap, label: where === "warmup" ? "Move to after" : "Move to warm-up", onClick: () => set(x.uid, { where: where === "warmup" ? "after" : "warmup" }) },
+              { icon: MI.remove, label: "Remove", onClick: () => onChange((all) => all.filter((y) => y.uid !== x.uid)) },
+            ]]} />}
           </div>
-          {menu === x.uid && editing !== x.uid && (
-            <div className="menu">
-              <button className="btn tiny" onClick={() => setEditing(x.uid)}>Edit</button>
-              <button className="btn tiny" onClick={() => { set(x.uid, { where: where === "warmup" ? "after" : "warmup" }); setMenu(null); }}>
-                {where === "warmup" ? "Move to after" : "Move to warm-up"}
-              </button>
-              <button className="btn tiny" onClick={() => onChange((all) => all.filter((y) => y.uid !== x.uid))}>Remove</button>
-            </div>
-          )}
           {editing === x.uid && (
             <div className="panel">
               <input className="input sm" value={x.name} onChange={(e) => set(x.uid, { name: e.target.value })} aria-label="Name" />

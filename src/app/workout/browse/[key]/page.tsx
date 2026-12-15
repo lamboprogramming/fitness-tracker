@@ -138,7 +138,7 @@ function Body({ d }: { d: Data }) {
       )}
 
       <div className="stat-strip">
-        <div className="stat"><span className="v">{p.minutes} min</span><span className="k">{fit.mins ? "Fitted time" : "Time"}</span></div>
+        <button className="stat" style={{ background: "none", border: 0, color: "inherit", font: "inherit" }} onClick={() => setSheet("time")}><span className="v">{p.minutes} min</span><span className="k">Time ›</span></button>
         <div className="stat"><span className="v">{LOAD[fit.level]}</span><span className="k">Load</span></div>
         <button className="stat" style={{ background: "none", border: 0, color: "inherit", font: "inherit" }} onClick={() => setSheet("place")}><span className="v">{d.trainAt ? TRAIN_AT.find((t) => t.key === d.trainAt)!.short : place ? "What I have" : w.gear === "none" ? "None" : w.gear === "gym" ? "Full gym" : "Home kit"}</span><span className="k">Equipment ›</span></button>
       </div>
@@ -147,12 +147,8 @@ function Body({ d }: { d: Data }) {
       <div className="seg full" role="radiogroup" aria-label="How heavy?">
         {LOAD.map((l, i) => <button key={l} role="radio" aria-checked={fit.level === i} className={fit.level === i ? "on" : ""} onClick={() => setFit({ ...fit0, level: i as Level })}>{l}</button>)}
       </div>
-      {/* Adjust it up top (owner, Dec 15: "I almost couldn't find it"): time and Switch sit right under the
-          load switch; equipment is the stat above. */}
-      <div className="fit-chips adjust-row" role="group" aria-label="Adjust this workout">
-        <button className="fit-chip" onClick={() => setSheet("time")}>⏱ {p.minutes} min <ChevronDown size={14} /></button>
-        <button className="fit-chip" onClick={() => setSheet("switch")}>⇄ Switch</button>
-      </div>
+      {/* No extra chips (owner, Dec 15: "are they taking up space?"): time is the tappable stat above, Switch sits
+          by Start and the calendar. */}
 
       {/* Dec 12 cleanup (owner): exercises first, in plain words; the details, description and options fold away. */}
       <div className="between">
@@ -208,6 +204,7 @@ function Body({ d }: { d: Data }) {
         <button className="btn primary grow" onClick={start}>{`Start · ${p.minutes} min`}</button>
         {/* When? (owner, Dec 15): Start now, Calendar = one day, Save = the bookmark up top. */}
         <button className="icon-btn cal-btn" aria-label="Add to calendar" onClick={() => setSched(true)}>{MI.calendar}</button>
+        <button className="icon-btn cal-btn" aria-label="Switch to another workout" onClick={() => setSheet("switch")}>{MI.swap}</button>
         <MusicButton d={d} />
       </div>
       {sched && <ScheduleSheet name={w.name} onClose={() => setSched(false)} onPick={(day, more) => { const id = scheduleLib(w, day); setSched(false); if (more.length) { update((x) => { copyToDays(x, id, more); }); setFlash(`On your calendar: ${more.length + 1} days ✓`); } else router.push(`/workout/${id}?repeat=1`); }} />}

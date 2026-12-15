@@ -256,6 +256,7 @@ export type Data = {
   weightGoal?: WeightGoal;
   programs: ProgramRun[];
   myPlans?: MyPlan[]; // your own named plans (lib/mine.ts)
+  weekGoal?: { n: number; per: "week" | "month" }; // Home goal when the week is empty (owner, Dec 15)
   autoRest?: boolean; // Auto-start rest after every checked set (owner, Dec 15: off by default; timed workouts always do)
   restTipSeen?: boolean; // the one-time "Want rest to start on its own?" tip was shown
   collections?: Collection[]; // Saved > Made by me: your own named groups of your workouts (lib/collections.ts)

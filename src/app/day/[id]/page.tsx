@@ -4,7 +4,7 @@ import { keepWorkout, keptFrom } from "@/lib/mine";
 import { update } from "@/lib/store";
 import Link from "next/link";
 import { useState } from "react";
-import { RepeatSheet } from "@/components/RepeatSheet";
+import { RepeatIt } from "@/components/RepeatIt";
 import { ExerciseMedia, MediaStrip } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
 import { useParams } from "next/navigation";
@@ -72,7 +72,7 @@ function Body({ d }: { d: Data }) {
           </div>
         </div>
       )}
-      {repeating && <RepeatSheet d={d} w={w} onClose={() => setRepeating(false)} />}
+      {repeating && <RepeatIt w={w} many onClose={() => setRepeating(false)} />}
 
       <div className="stats">
         <div className="stat"><span className="label">Duration</span><span className="big-num">{duration(elapsedSeconds(w))}</span></div>

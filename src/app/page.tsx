@@ -15,6 +15,7 @@ import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
 import { AddToDay } from "@/components/AddToDay";
+import { WeekGoal } from "@/components/WeekGoal";
 import { Gym } from "@/components/GymIcons";
 import { streaks } from "@/lib/achievements";
 import { todaysPick } from "@/lib/library";
@@ -121,9 +122,11 @@ function HomeBody({ d }: { d: Data }) {
         {view === "today" && emptyAhead && (
           <button className="week-empty" onClick={() => setAdding(days[0] > today ? days[0] : today)}>
             <span className="we-plus" aria-hidden>+</span>
-            <span><b>Add something to your calendar</b><small>{wk === 0 ? "Nothing planned for the next 7 days." : `Nothing planned ${wk === 1 ? "next week" : "this week"} yet.`}</small></span>
+            <span><b>Add something to your calendar</b></span>
           </button>
         )}
+        {/* Nothing on the calendar: get a goal (owner, Dec 15). Once set, its progress stays here every week. */}
+        {view === "today" && wk === 0 && (emptyAhead || d.weekGoal) && <WeekGoal d={d} weekStart={days[0]} />}
       </section>}
       {/* Calm Home (owner, Dec 15): no recap, Giddit card or goals card here any more. Home is what's going on,
           what's coming up (or that nothing is), and one way in: find a workout or build your own. */}

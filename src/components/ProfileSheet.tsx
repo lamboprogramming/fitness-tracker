@@ -55,7 +55,6 @@ export function ProfileSheet({ d, onClose }: { d: Data; onClose: () => void }) {
     } catch { /* closed the share sheet */ }
   };
   const rows = [
-    { href: "/saved", title: "Saved", sub: `${d.saved.length} workout${d.saved.length === 1 ? "" : "s"} · ${d.favourites.length} exercise${d.favourites.length === 1 ? "" : "s"}` },
     { href: "/journal", title: "Journal", sub: d.journal[todayKey()] ? "Today's entry started" : "How did today go?" },
     { href: "/friends", title: "Friends", sub: a.user ? "Train together, send workouts" : "Sign in to add friends" },
     { href: "/learn", title: "Educate", sub: `${d.learn.read.length} of ${LESSONS.length} lessons read` },

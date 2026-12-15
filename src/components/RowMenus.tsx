@@ -60,7 +60,6 @@ export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
         label={w.name}
         top={[
           { icon: MI.calendar, label: "Calendar", onClick: () => setSched(true), close: true },
-          { icon: MI.extend, label: "Extend", onClick: () => router.push(`/workout/browse/${w.key}?extend=1`), close: true },
           { icon: MI.bookmark(saved), label: saved ? "Saved" : "Save", on: saved, onClick: () => toggleSaved(`l:${w.key}`) },
         ]}
         groups={[[

@@ -113,7 +113,6 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
     top = [
       { icon: MI.play, label: "Start", close: true, onClick: () => { const nw = toWorkout(w, defaultFit(getData()), todayKey(), "in_progress"); update((x) => { x.workouts[nw.id] = nw; }); go(`/workout/${nw.id}`); } },
       { icon: MI.calendar, label: "Calendar", close: true, onClick: () => setSched(true) },
-      { icon: MI.extend, label: "Extend", close: true, onClick: () => go(`/workout/browse/${w.key}?extend=1`) },
     ];
     rows = [
       { icon: MI.edit, label: "Edit", onClick: () => { const r = keepReadyMade(w.key); if (r) go(`/workout/new?routine=${r}&edit=1`); } },
@@ -128,7 +127,6 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
     top = [
       { icon: MI.play, label: "Start", close: true, onClick: () => go(`/workout/${startRoutine(id)}`) },
       { icon: MI.calendar, label: "Calendar", close: true, onClick: () => setSched(true) },
-      { icon: MI.extend, label: "Extend", close: true, onClick: () => go(`/workout/new?routine=${id}&extend=1`) },
     ];
     rows = [
       { icon: MI.edit, label: "Edit", href: `/workout/new?routine=${id}&edit=1` },
@@ -147,7 +145,6 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
     top = [
       { icon: MI.play, label: "Start", close: true, onClick: () => go(done ? `/workout/new?from=${id}` : `/workout/${id}`) },
       { icon: MI.calendar, label: "Calendar", close: true, onClick: () => setSched(true) },
-      { icon: MI.extend, label: "Extend", close: true, onClick: () => go(`/workout/new?from=${id}&extend=1`) },
     ];
     rows = [
       { icon: MI.edit, label: "Edit", onClick: () => {

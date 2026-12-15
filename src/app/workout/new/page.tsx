@@ -21,7 +21,7 @@ import { BookmarkIcon } from "@/components/LibraryCards";
 import { autoCooldown, autoWarmup, cooldownsFor, warmupsFor } from "@/lib/sections";
 import { BODY_PARTS, KINDS_OF_DAY, type Block, type BlockPart, type Data, type Extra, type Workout, type WorkoutExercise } from "@/lib/types";
 import { FoldChevron, useFolds } from "@/components/Fold";
-import { AddEx, RepeatTimes } from "@/components/Icons";
+import { AddEx, RepeatTimes, XIcon } from "@/components/Icons";
 import { SectionMenu } from "@/components/RowMenus";
 import { ActionMenu, MI } from "@/components/ActionMenu";
 import { WatchMoves } from "@/components/WatchMoves";
@@ -79,6 +79,7 @@ function Builder({ d }: { d: Data }) {
   const [kept, setKept] = useState<string | null>(null); // saved with the bookmark (owner, Dec 15)
   const [naming, setNaming] = useState(false); // saving asks for a name (owner, Dec 15)
   const [picking, setPicking] = useState(false);
+  const [asking, setAsking] = useState(false); // the one-line "Add exercise" asks what kind first
   // Came in with moves already (the bag, a routine, a repeat): step 1 asked nothing new, so it hides (owner, Dec 15).
   const [cameWithMoves] = useState(() => blocks.some((b) => b.exercises.length > 0));
   // Step 1 (owner, Dec 12): what you're working on and how you count it, set once; every move you pick starts there.
@@ -327,25 +328,36 @@ function Builder({ d }: { d: Data }) {
             </div>
           </>
         )}
+        <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from one of yours</button>
       </section>
       )}
 
-      <section className="card plan-step">
-        <span className="plan-n">{cameWithMoves ? 1 : 2}</span>
-        <b>Pick exercises</b>
-        {cameWithMoves && (
+      {/* ONE line (owner, Dec 15: "just taking up one single spot … did you want to add an exercise? … what kind?").
+          New builds already said what kind in step 1, so it opens the list; otherwise it asks first. */}
+      {!cameWithMoves && focus ? (
+        <button className="sec-add add-ex-row" onClick={() => setPicking(true)}><AddEx /></button>
+      ) : !cameWithMoves ? null : !asking ? (
+        <button className="sec-add add-ex-row" aria-expanded={false} onClick={() => setAsking(true)}><AddEx /></button>
+      ) : (
+        <section className="card add-ask" aria-label="Add exercise">
+          <div className="between"><b>What kind?</b><button className="icon-btn sm" aria-label="Close" onClick={() => setAsking(false)}><XIcon size={16} /></button></div>
           <div className="seg plan-seg sm" role="group" aria-label="Count new exercises">
             {STYLES.map((x) => <button key={x.id} className={style === x.id ? "on" : ""} aria-pressed={style === x.id} onClick={() => setStyle(x.id)}>{x.label}</button>)}
           </div>
-        )}
-        <button className="btn primary" onClick={() => setPicking(true)} aria-label={focus ? `Add ${focus.toLowerCase()} exercises` : "Add exercises"}><AddEx size={18} /></button>
-        <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from one of yours</button>
-      </section>
+          <div className="chips">
+            {[...BODY_PARTS, "HIIT" as const].map((p) => (
+              <button key={p} className={`chip ${focus === p ? "on" : ""}`} aria-pressed={focus === p} onClick={() => pickFocus(p)}>{p}</button>
+            ))}
+          </div>
+          <button className="btn primary block" onClick={() => { setAsking(false); setPicking(true); }}>{focus ? `Show ${focus.toLowerCase()} exercises` : "Show exercises"}</button>
+          <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => { setAsking(false); setFromSheet(true); }}>Or start from one of yours</button>
+        </section>
+      )}
 
       {nEx > 0 && (
         <div className="build-step3">
           <div className="row" style={{ gap: 10, alignItems: "center" }}>
-            <span className="plan-n static">{cameWithMoves ? 2 : 3}</span>
+            <span className="plan-n static">{cameWithMoves ? 1 : 2}</span>
             <b className="grow">Set it</b>
             {/* Superset starts from a part's ⋯ (one way, Dec 15); this only ends pairing. */}
             {pairing !== false && <button className="btn tiny primary" onClick={() => setPairing(false)}>Done pairing</button>}
