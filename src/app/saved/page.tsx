@@ -11,13 +11,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CategoryIcon } from "@/components/CategoryIcons";
 import { NoteBar, SavedItem, takeNote, type Note } from "@/components/SavedMenu";
-import { MI } from "@/components/ActionMenu";
+import { ActionMenu, MI } from "@/components/ActionMenu";
+import { exercisesPayload, shareLink, shareUrl } from "@/lib/share";
 import { newPlan, planColor } from "@/lib/mine";
 import { collectionRoutines, collectionsOf, looseRoutines, newCollection, tintOf } from "@/lib/collections";
 import { Screen } from "@/components/Chrome";
 import { MoveRow } from "@/components/PartShelf";
 import { savedWorkoutKeys } from "@/components/SavedRows";
-import { inQueue } from "@/lib/queue";
 import { update } from "@/lib/store";
 import type { Data, Exercise } from "@/lib/types";
 import { findExercise } from "@/lib/workouts";
@@ -34,8 +34,6 @@ function Body({ d }: { d: Data }) {
   const [tab, setTab] = useState<"w" | "mine" | "ex">(params.get("tab") === "mine" ? "mine" : keys.length || !exercises.length ? "w" : "ex");
   const [note, setNote] = useState<Note | null>(() => takeNote());
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note]);
-  const notQueued = exercises.filter((e) => !inQueue(d, e.id));
-  const addAll = () => update((x) => { x.picks = [...x.picks, ...notQueued.map((e) => e.id).filter((id) => !x.picks.includes(id))]; });
 
   return (
     <>
@@ -63,14 +61,7 @@ function Body({ d }: { d: Data }) {
       ) : tab === "mine" ? (
         <MadeByMe d={d} onNote={setNote} />
       ) : exercises.length ? (
-        <section className="stack-sm">
-          {notQueued.length > 0 && (
-            <button className="btn primary block" onClick={addAll}>
-              Add {notQueued.length === exercises.length ? `all ${exercises.length}` : `the other ${notQueued.length}`} to my workout
-            </button>
-          )}
-                    {exercises.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
-        </section>
+        <SavedExercises d={d} exercises={exercises} />
       ) : (
         <div className="card" style={{ gap: 8 }}>
           <b>No saved exercises yet</b>
@@ -143,6 +134,48 @@ function MadeByMe({ d, onNote }: { d: Data; onNote: (n: Note) => void }) {
           <Link className="btn small" href="/workout/categories">Build my own</Link>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Saved › Exercises (owner, Dec 15): tick a few, then Build with them or Share them as one link ("these go well
+ *  together"). With nothing ticked, each row works like everywhere else. */
+function SavedExercises({ d, exercises }: { d: Data; exercises: Exercise[] }) {
+  const router = useRouter();
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [msg, setMsg] = useState("");
+  const chosen = exercises.filter((e) => picked?.includes(e.id));
+  const build = (list: Exercise[]) => { update((x) => { for (const e of list) if (!x.picks.includes(e.id)) x.picks.push(e.id); }); router.push("/workout/new"); };
+  const share = async (list: Exercise[]) => setMsg(await shareLink(list.length === 1 ? list[0].name : `${list.length} exercises`, shareUrl(exercisesPayload(list.map((e) => [e.id, e.name]), d.profile?.firstName))));
+  return (
+    <section className="stack-sm">
+      <div className="between">
+        <span className="small muted">{picked ? `${chosen.length} picked` : `${exercises.length} saved`}</span>
+        {picked ? <button className="btn small" onClick={() => setPicked(null)}>Done</button> : (
+          <ActionMenu label="Saved exercises" top={[
+            { icon: MI.list, label: "Pick some", close: true, onClick: () => setPicked([]) },
+            { icon: MI.build, label: "Build with all", close: true, onClick: () => build(exercises) },
+            { icon: MI.share, label: "Share all", close: true, onClick: () => share(exercises) },
+          ]} groups={[]} />
+        )}
+      </div>
+      {picked ? exercises.map((e) => {
+        const on = picked.includes(e.id);
+        return (
+          <button key={e.id} className="card pick-row" aria-pressed={on} onClick={() => setPicked(on ? picked.filter((x) => x !== e.id) : [...picked, e.id])}>
+            <span className={`nb-box ${on ? "on" : ""}`} aria-hidden>{on ? "✓" : ""}</span>
+            <b className="grow">{e.name}</b>
+            <span className="small muted">{e.body_part}</span>
+          </button>
+        );
+      }) : exercises.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
+      {picked && chosen.length > 0 && (
+        <div className="pick-bar">
+          <button className="btn grow" onClick={() => share(chosen)}>Share {chosen.length}</button>
+          <button className="btn primary grow" onClick={() => build(chosen)}>Build with {chosen.length}</button>
+        </div>
+      )}
+      {msg && <span className="small accent" role="status">{msg}</span>}
     </section>
   );
 }

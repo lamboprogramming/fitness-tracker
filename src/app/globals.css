@@ -2951,3 +2951,5 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .done-list .dl-row:first-of-type { border-top: 1px solid var(--divider); }
 .celebrate > .btn.small { align-self: center; padding: 0 18px; }
 .bottombar.empty { display: none; }
+.pick-row { display: flex; flex-direction: row; align-items: center; gap: 12px; text-align: left; border: 0; color: var(--text); }
+.pick-bar { position: sticky; bottom: calc(var(--tabs-h, 80px) + 16px); display: flex; gap: 8px; padding: 8px; border-radius: 18px; background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow); z-index: 5; }

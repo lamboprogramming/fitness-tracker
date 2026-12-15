@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { keepReadyMade } from "@/lib/mine";
 import { ActionMenu, MI, type MenuTop } from "./ActionMenu";
 import { matchExercise } from "@/lib/moves";
-import { shareLink } from "@/lib/share";
+import { exercisesPayload, shareLink, shareUrl } from "@/lib/share";
 import { getData, update } from "@/lib/store";
 import { copyToDays } from "@/lib/repeat";
 import { inQueue, lastLifted, toggleQueue } from "@/lib/queue";
@@ -31,7 +31,8 @@ export function saveShareTops(d: Data | null, name: string, exerciseId?: string)
   const fav = !!d?.favourites.includes(id);
   return [
     ...(id.startsWith("move:") ? [] : [{ icon: MI.bookmark(fav), label: fav ? "Saved" : "Save", on: fav, onClick: () => update((x) => { x.favourites = x.favourites.includes(id) ? x.favourites.filter((f) => f !== id) : [...x.favourites, id]; }) }]),
-    { icon: MI.share, label: "Share", onClick: () => shareLink(name, `${window.location.origin}${page}`) },
+    // One Share on anything (owner, Dec 15): a link; whoever opens it can Save it or build with it.
+    { icon: MI.share, label: "Share", onClick: () => shareLink(name, id.startsWith("move:") ? `${window.location.origin}${page}` : shareUrl(exercisesPayload([[id, name]], d?.profile?.firstName))) },
   ];
 }
 
@@ -46,8 +47,8 @@ export function ExerciseMenu({ d, e }: { d: Data; e: Exercise }) {
       label={e.name}
       top={[
         { icon: queued ? MI.added : MI.add, label: queued ? "Added" : "Add", on: queued, onClick: () => toggleQueue(e.id) },
-        { icon: MI.bookmark(fav), label: fav ? "Saved" : "Save", on: fav, onClick: () => update((x) => { x.favourites = x.favourites.includes(e.id) ? x.favourites.filter((f) => f !== e.id) : [...x.favourites, e.id]; }) },
-        { icon: MI.share, label: "Share", onClick: () => shareLink(e.name, `${window.location.origin}/exercises/${e.id}`) },
+        ...saveShareTops(d, e.name, e.id).slice(0, 1),
+        ...saveShareTops(d, e.name, e.id).slice(1),
       ]}
       groups={[
         // Small menu (owner, Dec 15): 3 actions on top, at most 3 rows. Building happens from the bag after Add.

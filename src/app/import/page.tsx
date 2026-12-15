@@ -82,6 +82,24 @@ function Body({ d }: { d: Data }) {
     );
   }
 
+  if (o.t === "x") {
+    const saveAll = () => { update((dd) => { for (const [id] of o.x) if (!dd.favourites.includes(id)) dd.favourites.push(id); }); setMsg("Saved ✓ in Saved › Exercises"); };
+    const build = () => { update((dd) => { for (const [id] of o.x) if (!dd.picks.includes(id)) dd.picks.push(id); }); router.push("/workout/new"); };
+    const one = o.x.length === 1;
+    return (
+      <>
+        <div className="head"><BackButton href="/" /><div className="grow"><span className="label">{one ? "An exercise" : `${o.x.length} exercises`}{o.from ? ` from ${o.from}` : ""}</span><h1 className="title">{one ? o.x[0][1] : "Good together"}</h1></div></div>
+        <section className="card song-list" style={{ gap: 0 }}>
+          {o.x.map(([id, name]) => (
+            <Link key={id} className="set-row saved-link" href={`/exercises/${encodeURIComponent(id)}`}><b>{name}</b><span className="grow" /><span aria-hidden>›</span></Link>
+          ))}
+        </section>
+        <button className="btn primary block big" onClick={build}>Build a workout with {one ? "it" : "these"}</button>
+        <button className="btn block" onClick={saveAll} disabled={!!msg}>{msg || (one ? "Save it" : "Save all")}</button>
+      </>
+    );
+  }
+
   if (o.t === "c") {
     const save = () => {
       const ids = o.ws.map((w) => keepWorkout({ name: w.name, kind: w.kind, blocks: sharedBlocks(w, uid) }));
