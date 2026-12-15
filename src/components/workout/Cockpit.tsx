@@ -281,7 +281,13 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
             );
           })}
         </div>
-        <button className="ck-add" onClick={() => setEx(e.uid, (x) => { const l = x.sets[x.sets.length - 1]; x.sets.push({ done: false, target: l?.target ?? 10, weight: l?.weight ?? "" }); })}>+ Add Set</button>
+        {/* Sets you can take away too (owner, Dec 15): − drops the last set you haven't done, down to one. Only the
+            sets you check off are logged, so doing fewer is always fine. */}
+        <div className="ck-addrow">
+          <button className="ck-add" disabled={e.sets.length <= 1 || !e.sets.some((s) => !s.done)} aria-label="Remove a set"
+            onClick={() => setEx(e.uid, (x) => { let j = -1; x.sets.forEach((s, k) => { if (!s.done) j = k; }); if (j >= 0 && x.sets.length > 1) x.sets.splice(j, 1); })}>− Remove Set</button>
+          <button className="ck-add" onClick={() => setEx(e.uid, (x) => { const l = x.sets[x.sets.length - 1]; x.sets.push({ done: false, target: l?.target ?? 10, weight: l?.weight ?? "" }); })}>+ Add Set</button>
+        </div>
         {i < list.length - 1 && <button className="ck-upnext" onClick={() => setI(i + 1)}><span className="small muted">Up next</span> <b>{list[i + 1].e.name}</b> ›</button>}
         <div className="ck-nav">
           <button disabled={i === 0} onClick={() => setI(i - 1)}>Prev</button>

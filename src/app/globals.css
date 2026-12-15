@@ -1539,6 +1539,8 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .plates-side.left::before { content: ""; width: 14px; height: 6px; background: #9ca3af; border-radius: 3px; }
 .plates-side i { width: 9px; border-radius: 3px; display: block; }
 .ck-add { height: 42px; border-radius: 14px; border: 1.5px dashed var(--border); background: none; font-weight: 800; color: var(--text-2); }
+.ck-addrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ck-add:disabled { opacity: .4; }
 .ck-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ck-nav button { height: 48px; border-radius: 16px; border: 0; background: var(--surface-2); font-weight: 800; font-size: 16px; color: var(--text); }
 .ck-nav button:disabled { opacity: .4; }

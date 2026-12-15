@@ -653,8 +653,9 @@ function WorkoutView({ d }: { d: Data }) {
           return <MediaStrip items={mine} owner={{ where: "workout", workoutId: w.id, date: w.date }} size={56} canAdd={false} />;
         })()}
 
-        {w.status !== "planned" && <section className="card journal">
-          {/* After the workout (owner, Dec 12): no mood check. A proud word, and one tap on how hard it was, used
+        {w.status === "completed" && <section className="card journal">
+          {/* Only once it's finished (owner, Dec 15): nothing in the way while you're still training.
+              After the workout (owner, Dec 12): no mood check. A proud word, and one tap on how hard it was, used
               only so next time can move you up (Easy → a little more). It never makes a workout easier. */}
           <div className="between" style={{ gap: 10 }}>
             <span className="card-title">{w.status === "completed" ? "You showed up. Be proud of that." : "How hard was that?"}</span>
