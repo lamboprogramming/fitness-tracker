@@ -4,10 +4,15 @@
 // expand my queue, and then delete it altogether." A round button with the count sits above the tab bar on every
 // screen while anything is queued (Dec 12: merged with the Review & Go tray into one bar); it opens a sheet to take moves out one by one, or clear the lot.
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { bagItems, clearBag, queueSummary, removeFromBag } from "@/lib/queue";
-import type { Data } from "@/lib/types";
+import { bagBlocks, bagItems, clearBag, queueSummary, removeFromBag } from "@/lib/queue";
+import { autoCooldown, autoWarmup } from "@/lib/sections";
+import { keepWorkout } from "@/lib/mine";
+import { uid, update } from "@/lib/store";
+import { todayKey } from "@/lib/dates";
+import { BookmarkIcon } from "./LibraryCards";
+import type { Data, Extra } from "@/lib/types";
 import { BagIcon, PlayIcon, XIcon } from "./Icons";
 import { howtoFor, videoUrl } from "@/lib/content/howto";
 
@@ -22,6 +27,28 @@ export function GymBag({ d }: { d: Data }) {
   useEffect(() => { if (!items.length) { setOpen(false); setSure(false); } }, [items.length]);
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 3500); return () => clearTimeout(t); }, [sure]);
   const onBuilder = path.startsWith("/workout/new");
+  const router = useRouter();
+  const [kept, setKept] = useState<string | null>(null);
+  useEffect(() => { setKept(null); }, [items.length]);
+  const parts = () => [...new Set(bagBlocks(d).map((b) => b.part as string))];
+  const nameOf = () => { const ps = parts(); return ps.length > 2 ? "My workout" : ps.join(" & ") || "My workout"; };
+  const extrasOf = (): Extra[] => {
+    const ps = parts();
+    const own = d.draft?.extras ?? [];
+    const w = own.find((x) => x.where === "warmup") ?? (d.draft?.noWarmup ? null : { uid: uid(), ...autoWarmup(ps), where: "warmup" as const, done: false });
+    const c = own.find((x) => x.where === "after") ?? (d.draft?.noCooldown ? null : { uid: uid(), ...autoCooldown(ps), where: "after" as const, done: false });
+    return [w, c].filter((x): x is Extra => !!x);
+  };
+  const keep = () => setKept(keepWorkout({ name: nameOf(), kind: "", blocks: bagBlocks(d), extras: extrasOf() }));
+  const startNow = () => {
+    const id = uid();
+    const blocks = bagBlocks(d);
+    update((dd) => {
+      dd.workouts[id] = { id, name: d.draft?.name?.trim() || nameOf(), kind: d.draft?.kind ?? "", date: todayKey(), status: "in_progress", createdAt: Date.now(), elapsedMs: 0, startedAt: Date.now(), runningSince: Date.now(), blocks, extras: extrasOf(), note: "" };
+      delete dd.draft; dd.picks = []; delete dd.pickPairs; delete dd.queueRounds;
+    });
+    router.push(`/workout/${id}`);
+  };
   // Mid-workout the bag would sit on your sets (clash sweep, Dec 12): it waits until you finish.
   const onLive = Object.values(d.workouts).some((w) => (w.status === "in_progress" || w.status === "paused") && path === `/workout/${w.id}`);
   // On the builder the bag is the list you're looking at, so the floating button would only cover it (Dec 12).
@@ -50,6 +77,8 @@ export function GymBag({ d }: { d: Data }) {
                 <b style={{ fontSize: 18 }}>Your workout bag</b>
                 <div className="small muted num">{items.length} move{items.length === 1 ? "" : "s"} · ~{s.minutes} min{s.balance ? ` · ${s.balance}` : ""}</div>
               </div>
+              {/* Start at the top (owner, Dec 15): the first thing you'd tap once the moves look right. */}
+              {!onBuilder && <button className="btn small primary" onClick={startNow}>Start</button>}
               <button className="icon-btn sm plain" aria-label="Close" onClick={() => setOpen(false)}><XIcon size={20} /></button>
             </div>
             {/* The same cards as the workout's "Watch the moves" list (owner, Dec 15): see the moves you've picked the
@@ -79,15 +108,18 @@ export function GymBag({ d }: { d: Data }) {
                 );
               })}
             </div>
-            <Link className="link small" href="/workout/categories" style={{ alignSelf: "flex-start" }}>+ Add another move</Link>
-            <div className="row" style={{ gap: 10 }}>
-              <button className={`btn bag-clear ${sure ? "sure" : ""}`} onClick={() => (sure ? clearBag() : setSure(true))}>
-                {sure ? "Tap again to empty" : "Clear all"}
-              </button>
-              {onBuilder
-                ? <button className="btn primary grow" onClick={() => setOpen(false)}>Done</button>
-                : <Link className="btn primary grow" href="/workout/new">Review &amp; Go →</Link>}
+            <div className="between">
+              <Link className="link small" href="/workout/categories">+ Add another move</Link>
+              <button className={`link small bag-clear-link ${sure ? "sure" : ""}`} onClick={() => (sure ? clearBag() : setSure(true))}>{sure ? "Tap again to empty" : "Clear all"}</button>
             </div>
+            {/* Bottom (owner, Dec 15): keep it for later, or extend it and put it on the calendar. */}
+            {!onBuilder && (
+              <div className="row" style={{ gap: 10 }}>
+                <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to My workouts" : "Save for later"} onClick={keep}><BookmarkIcon on={!!kept} size={22} /></button>
+                <Link className="btn grow" href="/workout/new?extend=1">Extend / Add to calendar</Link>
+              </div>
+            )}
+            {kept && <Link className="small accent" href="/workout?tab=mine">Saved to My workouts. Open it to change it, start it or plan it ›</Link>}
           </div>
         </div>
       )}

@@ -6,11 +6,11 @@ import { BackButton, Screen } from "@/components/Chrome";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { exerciseCount, muscle, type PartName } from "@/lib/parts";
+import { exerciseCount, muscle, partInfo, partsIn, type PartName } from "@/lib/parts";
 import { MoveBook } from "@/components/PartShelf";
 import { allExercises } from "@/lib/workouts";
-import { BodyFigure } from "@/components/BodyFigure";
-import type { Data } from "@/lib/types";
+import { BodyFigure, TONES, toneOf } from "@/components/BodyFigure";
+import type { Data, Exercise } from "@/lib/types";
 
 // Muscle groups first (owner, Dec 15): Upper body, Abs & core, Lower body, Full body. Then the 12 areas a complete
 // strength routine covers: chest, back, shoulders and arms (biceps, triceps, forearms) up top, abs & deep core,
@@ -31,10 +31,31 @@ const figOf = (n: string) => FIG[n] ?? n;
 /** Where a card goes: a group opens its areas, a muscle opens its moves, a body part opens its book. */
 function hrefOf(n: string, from?: string) {
   if (INSIDE[n]) return `/workout/categories?g=${encodeURIComponent(n)}`;
-  if (muscle(n)) return `/workout/categories?m=${encodeURIComponent(n)}${from ? `&from=${encodeURIComponent(from)}` : ""}`;
-  return `/workout/browse?part=${encodeURIComponent(n)}`;
+  return `/workout/categories?m=${encodeURIComponent(n)}${from ? `&from=${encodeURIComponent(from)}` : ""}`;
 }
 const countOf = (d: Data, n: string) => { const m = muscle(n); return m ? allExercises(d).filter(m.has).length : exerciseCount(n as PartName); };
+// One moves page for every area (owner, Dec 15: one way to show the same thing): a muscle (Biceps), a body part
+// (Chest) or a whole group (All upper body) all open here with their moves; ready-made workouts live in Find a workout.
+const LINE: Record<string, string> = {
+  Core: "Abs and deep core: they brace your spine.", Back: "Upper, mid and lower back: rows and pulls.",
+  Shoulders: "Front, side and rear delts: presses and raises.", Chest: "Pushing: presses, push-ups and flys.",
+};
+const UPPER = new Set(["Chest", "Back", "Shoulders", "Arms"]);
+type Area = { name: string; line: string; has: (e: Exercise) => boolean; up: string };
+/** Moves whose main job is this area first (owner, Dec 15 walkthrough: a glutes list should open on hip thrusts
+ *  and bridges, not squats), then the big moves that also work it. */
+function sortArea(list: Exercise[], n: string): Exercise[] {
+  const main = (e: Exercise) => (n === "Glutes" ? e.body_part === "Glutes" : (e.target ?? "").toLowerCase() === n.toLowerCase());
+  return [...list.filter(main), ...list.filter((e) => !main(e))];
+}
+function areaFor(n: string): Area | undefined {
+  const m = muscle(n);
+  if (m) return { name: m.name, line: m.line, has: m.has, up: m.part === "Arms" ? "Arms" : "Lower body" };
+  if (n === "Upper body" || n === "Lower body" || n === "Arms") return { name: `All ${n.toLowerCase()}`, line: `Every ${n.toLowerCase()} move in one list.`, has: (e) => (partsIn(n as PartName) as readonly string[]).includes(e.body_part), up: n === "Arms" ? "Arms" : n };
+  const p = partInfo(n);
+  if (!p || !["Chest", "Back", "Shoulders", "Core"].includes(n)) return undefined;
+  return { name: label(n), line: LINE[n] ?? p.line, has: (e) => e.body_part === n, up: UPPER.has(n) ? "Upper body" : "" };
+}
 
 // Tall cards, 2 per row (owner, Dec 15, picked look B over rows and a big figure + list): a zoomed body with the
 // area lit on a soft lime glow, name and move count under it.
@@ -50,7 +71,7 @@ function Fig({ part, h, fem }: { part: string; h: number; fem: boolean }) {
   const fh = Math.round(h * k);
   const top = Math.min(0, Math.max(h - fh, Math.round(h / 2 - focus * fh)));
   return (
-    <span className="bt-fig" data-view={view} style={{ height: h }}>
+    <span className="bt-fig" data-view={view} style={{ height: h, "--tone": TONES[toneOf(part)].text } as React.CSSProperties}>
       <span className="bt-glow" aria-hidden />
       <span className="bt-fig-in" style={{ top }}><BodyFigure part={part} female={fem} height={fh} /></span>
     </span>
@@ -58,7 +79,7 @@ function Fig({ part, h, fem }: { part: string; h: number; fem: boolean }) {
 }
 function Tile({ name, href, fem, n, label: shown }: { name: string; href: string; fem: boolean; n: number; label?: string }) {
   return (
-    <Link href={href} className="bt-tall">
+    <Link href={href} className="bt-tall" style={{ "--tone": TONES[toneOf(figOf(name))].text } as React.CSSProperties}>
       <Fig part={figOf(name)} h={190} fem={fem} />
       <span className="bt-cap"><b>{shown ?? label(name)}</b><small>{n} moves</small></span>
     </Link>
@@ -73,12 +94,12 @@ function Body({ d }: { d: Data }) {
   const sp = useSearchParams();
   const g = sp.get("g");
   const group = g && INSIDE[g] ? g : null;
-  const m = muscle(sp.get("m") ?? "");
+  const m = areaFor(sp.get("m") ?? "");
   const from = sp.get("from");
   const fem = d.mapBody === "female";
   const items = group ? INSIDE[group] : TOP;
   const all = group && group !== "Full body" ? group : null;
-  const back = m ? hrefOf(from && INSIDE[from] ? from : m.part === "Arms" ? "Arms" : "Lower body") : group ? (UP[group] ? hrefOf(UP[group]) : "/workout/categories") : "/workout";
+  const back = m ? (from && INSIDE[from] ? hrefOf(from) : m.up ? hrefOf(m.up) : "/workout/categories") : group ? (UP[group] ? hrefOf(UP[group]) : "/workout/categories") : "/workout";
   return (
     <>
       <div className="head">
@@ -87,16 +108,16 @@ function Body({ d }: { d: Data }) {
       </div>
       {m ? (
         <>
-          <span className="bt-hero"><Fig part={figOf(m.name)} h={220} fem={fem} /></span>
+          <span className="bt-hero"><Fig part={figOf(sp.get("m")!)} h={150} fem={fem} /></span>
           <p className="small muted" style={{ margin: 0 }}>{m.line} Tap + on the moves you want.</p>
-          <MoveBook d={d} pool={allExercises(d).filter(m.has)} label={m.name} />
+          <MoveBook d={d} pool={sortArea(allExercises(d).filter(m.has), sp.get("m")!)} label={m.name} />
         </>
       ) : (
         <>
           <p className="small muted" style={{ margin: 0 }}>{group ? `Pick an area, or open all of ${group.toLowerCase()} at once.` : "Pick a muscle group, then an area, and tap + on the moves you want."}</p>
           <div className="bt-list">
             {items.map((n) => <Tile key={n} name={n} n={countOf(d, n)} fem={fem} href={hrefOf(n, group ?? undefined)} />)}
-            {all && <Tile name={all} label={`All ${all.toLowerCase()}`} n={countOf(d, all)} fem={fem} href={`/workout/browse?part=${encodeURIComponent(all)}`} />}
+            {all && <Tile name={all} label={`All ${all.toLowerCase()}`} n={countOf(d, all)} fem={fem} href={`/workout/categories?m=${encodeURIComponent(all)}`} />}
           </div>
         </>
       )}

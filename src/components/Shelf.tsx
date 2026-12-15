@@ -9,7 +9,7 @@ import { CATEGORIES, LIBRARY, SHOWN_CATEGORIES, category, isRebuild, type Fit, t
 import { fitsFirst, fitsMe, myLimits } from "@/lib/limits";
 import { todayKey } from "@/lib/dates";
 import { ChevronRight } from "./Icons";
-import { BodyFigure } from "./BodyFigure";
+import { BodyFigure, TONES, toneOf } from "./BodyFigure";
 import { MUSCLE_GROUPS, PARTS, partInfo } from "@/lib/parts";
 import { WHO, type WhoKey } from "@/lib/book";
 import { CategoryIcon } from "./CategoryIcons";
@@ -157,7 +157,7 @@ const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders:
 export function PartCard({ part, female, color, to, href, label }: { part: string; female: boolean; color: string; to: string; href?: string; label?: string }) {
   return (
     <Link href={href ?? `/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look" aria-label={label ?? part}>
-      <span className="shelf-art part-art" style={{ "--from": color, "--to": to, "--c": color } as CSSProperties}>
+      <span className="shelf-art part-art" style={{ "--from": color, "--to": to, "--c": color, "--tone": TONES[toneOf(part)].text } as CSSProperties}>
         <span className="part-fig" data-zoom={ZOOM[part] ?? "full"}><BodyFigure part={part} female={female} height={104} color="#FF5A1F" /></span>
         <span className="shelf-word sm part-word">{label ?? part}</span>
       </span>

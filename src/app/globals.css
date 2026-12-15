@@ -657,7 +657,7 @@ button.yw-tile { text-align: left; width: 100%; }
 
 .amenu-back { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .2); }
 .amenu {
-  --amenu-bg: #1c201c;
+  --amenu-bg: var(--surface, #1c201c);
   position: fixed; width: min(320px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto;
   background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-line); border-radius: 26px; box-shadow: 0 20px 60px rgba(15,23,42,.25);
@@ -2628,7 +2628,7 @@ html[data-partlook] .part-look .shelf-art.part-art::before, .cat-hero.part-hero:
 html[data-partlook] .part-look .part-fig svg, html[data-partlook="b"] .part-look .part-fig svg, .cat-hero.part-hero .body-fig svg { filter: none; }
 .cat-hero.part-hero .name { color: #fff; }
 html[data-partlook] .part-word { color: #fff; }
-.part-look .part-word { color: #fff !important; }
+.part-look .part-word { color: var(--tone, #fff) !important; }
 .part-look .shelf-art.part-art { border-color: rgba(255,255,255,.08) !important; box-shadow: none !important; outline: none; }
 /* Build my own tall cards (owner picked look B, Dec 15). One body look: grey figure, red muscles, dark grey; lime glow behind. */
 
@@ -2637,15 +2637,24 @@ html[data-partlook] .part-word { color: #fff; }
 .bt-fig-in { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
 .bt-fig[data-view="front"] .bt-fig-in svg + svg { display: none; }
 .bt-fig[data-view="back"] .bt-fig-in svg:first-child:not(:only-child) { display: none; }
-.bt-glow { position: absolute; inset: 0; background: radial-gradient(55% 50% at 50% 50%, rgba(184,242,39,.28), transparent 70%); }
+.bt-glow { position: absolute; inset: 0; background: radial-gradient(55% 50% at 50% 50%, color-mix(in srgb, var(--tone, #B8F227) 30%, transparent), transparent 70%); }
 .bt-tall, .bt-hero { background: radial-gradient(ellipse at 50% 35%, #4E534E 0%, #2E322E 70%, #252825 100%); border-radius: 20px; overflow: hidden; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.06); }
 .bt-tall { display: flex; flex-direction: column; }
 .bt-tall .bt-cap { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 2px; }
-.bt-tall .bt-cap b { font-family: var(--font-head); font-size: 18px; }
-.bt-tall .bt-cap small { color: #B8F227; font-weight: 800; }
+.bt-tall .bt-cap b { font-family: var(--font-head); font-size: 18px; color: var(--tone, #fff); }
+.bt-tall .bt-cap small { color: rgba(255,255,255,.7); font-weight: 700; }
 .bt-hero { display: block; margin-bottom: 4px; }
 
 /* Giddit recommends a superset partner (owner, Dec 15), right under the move you just added. */
-.pair-card { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px 12px; padding: 12px 12px 10px; border-radius: 16px; background: color-mix(in srgb, var(--accent-fill, #B8F227) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent-fill, #B8F227) 35%, transparent); }
+.pair-card { scroll-margin-bottom: 200px; display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px 12px; padding: 12px 12px 10px; border-radius: 16px; background: color-mix(in srgb, var(--accent-fill, #B8F227) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent-fill, #B8F227) 35%, transparent); }
 .pair-row { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
 .pair-row a { display: flex; flex-direction: column; gap: 1px; color: var(--text); text-decoration: none; }
+/* Builder bookmark (owner, Dec 15): square icon button beside Start; filled once kept. */
+.kept-btn { width: 52px; height: 52px; flex: none; border-radius: 16px; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); color: var(--text); }
+.kept-btn.on { color: var(--accent); }
+.kept-note { flex-direction: row !important; align-items: center; gap: 8px; color: var(--text); text-decoration: none; }
+/* ⋯ stands on its own (owner, Dec 15, like the music app): wide, spaced dots with room around them, never
+   squeezed against the + button, so it reads as "tap me for more". */
+.dots-btn { width: 44px; height: 44px; margin-left: 6px; margin-right: -10px; border-radius: 12px; opacity: .9; }
+.dots-btn:active { background: var(--surface-2, rgba(127,127,127,.12)); }
+.list-item .li-add + .dots-btn { margin-left: 10px; }

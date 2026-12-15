@@ -12,10 +12,11 @@ import { DayPlanner, RestWarning, type DayPlan } from "@/components/RepeatSheet"
 import { applyPlan, repeatDays } from "@/lib/repeat";
 import { defaultFit } from "@/lib/library";
 import { SaveRoutine } from "@/components/SaveRoutine";
-import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { getData, uid, update } from "@/lib/store";
-import { BAG_EVENT } from "@/lib/queue";
+import { BAG_EVENT, bagBlocks } from "@/lib/queue";
+import { keepWorkout } from "@/lib/mine";
+import { BookmarkIcon } from "@/components/LibraryCards";
 import { COOLDOWNS, autoCooldown, autoWarmup } from "@/lib/sections";
 import { WARMUPS } from "@/lib/workouts";
 import { BODY_PARTS, KINDS_OF_DAY, type Block, type BlockPart, type Data, type Extra, type Workout, type WorkoutExercise } from "@/lib/types";
@@ -66,36 +67,12 @@ function Builder({ d }: { d: Data }) {
   const [blocks, setBlocks] = useState<Block[]>(() => {
     if (fromWorkout) return copyBlocks(fromWorkout.blocks, plugInLabel(fromWorkout));
     if (baseRoutine) return copyBlocks(baseRoutine.blocks, params.get("edit") ? undefined : baseRoutine.name);
-    // The saved draft, then exercises added with + since (one section per body part, in the order picked).
-    const out: Block[] = structuredClone(saved?.blocks ?? []);
-    const pairs = fresh ? {} : getData().pickPairs ?? {};
-    for (const id of fresh ? [] : getData().picks) {
-      const ex = findExercise(d, id);
-      if (!ex) continue;
-      // Paired by "Giddit recommends" (owner, Dec 15): into its partner's slot, right after it, as a superset.
-      const anchor = pairs[id];
-      const host = anchor ? out.find((x) => x.exercises.some((e) => e.exerciseId === anchor)) : undefined;
-      if (host) {
-        const used = new Set(out.flatMap((b) => b.exercises.map((e) => e.superset)).filter(Boolean) as string[]);
-        const at = host.exercises.findIndex((e) => e.exerciseId === anchor);
-        const letter = host.exercises[at].superset ?? ("ABCDEFGHIJKLMNOP".split("").find((l) => !used.has(l)) ?? "Z");
-        host.exercises[at] = { ...host.exercises[at], superset: letter };
-        let end = at + 1;
-        while (end < host.exercises.length && host.exercises[end].superset === letter) end++;
-        host.exercises.splice(end, 0, { ...newWorkoutExercise(ex), superset: letter });
-        continue;
-      }
-      let b = out.find((x) => x.part === ex.body_part);
-      if (!b) { b = { uid: uid(), part: ex.body_part, exercises: [] }; out.push(b); }
-      b.exercises.push(newWorkoutExercise(ex));
-    }
-    return out;
+    // The saved draft, then exercises added with + since (lib/queue bagBlocks: paired picks become supersets).
+    return fresh ? structuredClone(saved?.blocks ?? []) : bagBlocks(getData(), saved?.blocks ?? []);
   });
   const editId = params.get("edit") && baseRoutine ? baseRoutine.id : undefined; // changing one of your workouts
   const [savingRoutine, setSavingRoutine] = useState(!!editId);
-  const [saveOpen, setSaveOpen] = useState(false); // Save… (owner, Dec 10): today, another day, or as a routine
-  const [sentMsg, setSentMsg] = useState("");
-  const [otherDay, setOtherDay] = useState(addDays(todayKey(), 1));
+  const [kept, setKept] = useState<string | null>(null); // saved with the bookmark (owner, Dec 15)
   const [picking, setPicking] = useState(false);
   // Step 1 (owner, Dec 12): what you're working on and how you count it, set once; every move you pick starts there.
   const [focus, setFocus] = useState<BlockPart | "">(() => (blocks[0]?.part ?? ""));
@@ -245,7 +222,9 @@ function Builder({ d }: { d: Data }) {
     return { ...b, exercises: left.length === 1 ? ex.map((x) => (x.uid === left[0].uid ? { ...x, superset: undefined } : x)) : ex };
   });
   const [dayPlan, setDayPlan] = useState<DayPlan>({});
-  const [moreOpen, setMoreOpen] = useState(false);
+  // "Extend / Add to calendar" in the bag opens here with the extend card open (owner, Dec 15).
+  const [moreOpen, setMoreOpen] = useState(params.get("extend") === "1");
+  useEffect(() => { if (params.get("extend") === "1") setTimeout(() => document.getElementById("extend")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400); }, [params]);
   const [undoBlocks, setUndoBlocks] = useState<{ text: string; blocks: Block[] } | null>(null);
   useEffect(() => {
     if (!undoBlocks) return;
@@ -441,9 +420,9 @@ function Builder({ d }: { d: Data }) {
       </div>
 
       {nEx > 0 && !buddy && (
-        <section className="card" style={{ gap: 10 }}>
+        <section className="card" id="extend" style={{ gap: 10, scrollMarginTop: 16 }}>
           <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit", textAlign: "left" }} onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
-            <span><b>Just {date === today ? "today" : "this day"}, or more days?</b><span className="small muted" style={{ display: "block" }}>{nMore ? `Also on ${nMore} more day${nMore === 1 ? "" : "s"}. Each one is its own copy you can change.` : "Put it on any other days this week, with a stretch or easy cardio in between if you like. You can also do this after you finish."}</span></span>
+            <span><b>Want to extend?</b><span className="small muted" style={{ display: "block" }}>{nMore ? `Also on ${nMore} more day${nMore === 1 ? "" : "s"}. Each one is its own copy you can change.` : "Put it on more days this week, with a stretch or easy cardio in between. You can also do it after you finish."}</span></span>
             <span className="link">{moreOpen ? "Hide" : nMore ? "Change" : "Pick"}</span>
           </button>
           {moreOpen && (
@@ -456,35 +435,16 @@ function Builder({ d }: { d: Data }) {
       )}
 
       <div id="save-routine" />
-      {nEx > 0 && (savingRoutine ? (
+      {/* Editing one of your workouts keeps its own Save changes; a new one is kept with the bookmark below. */}
+      {nEx > 0 && editId && (savingRoutine ? (
         <SaveRoutine name={name.trim() || finalKind} kind={finalKind} blocks={blocks} editId={editId} onClose={() => setSavingRoutine(false)} />
       ) : (
-        <button className="btn block" onClick={() => setSavingRoutine(true)}>{editId ? "Save changes" : "Keep as my workout"}</button>
+        <button className="btn block" onClick={() => setSavingRoutine(true)}>Save changes</button>
       ))}
-
-      {saveOpen && (
-        <div className="sheet-back" onClick={() => setSaveOpen(false)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Save this workout" onClick={(ev) => ev.stopPropagation()}>
-            <div className="between"><h2 className="h2" style={{ margin: 0 }}>Save this workout</h2><button className="icon-btn sm" aria-label="Close" onClick={() => setSaveOpen(false)}>✕</button></div>
-            <button className="add-opt" onClick={() => { setSaveOpen(false); save(false); }}>
-              <span className="add-opt-ic" aria-hidden>📌</span><span className="grow" style={{ textAlign: "left" }}><b>For today</b><span className="small muted" style={{ display: "block" }}>It waits on Home; start it when you&apos;re ready.</span></span>
-            </button>
-            <div className="add-opt" style={{ flexWrap: "wrap" }}>
-              <span className="add-opt-ic" aria-hidden>📅</span>
-              <span className="grow" style={{ textAlign: "left" }}><b>Another day</b><span className="small muted" style={{ display: "block" }}>Put it on your calendar.</span></span>
-              <div className="row" style={{ gap: 8, width: "100%" }}>
-                <input className="input sm grow" type="date" value={otherDay} min={todayKey()} onChange={(ev) => ev.target.value && setOtherDay(ev.target.value)} aria-label="Day" />
-                <button className="btn small primary" onClick={() => { setSaveOpen(false); save(false, otherDay); }}>Plan it</button>
-              </div>
-            </div>
-            <button className="add-opt" onClick={async () => setSentMsg(await shareLink(name.trim() || finalKind || "Workout", shareUrl(workoutPayload({ name: name.trim() || finalKind || "Workout", kind: finalKind, blocks }, d.profile?.firstName))))}>
-              <span className="add-opt-ic" aria-hidden>↗</span><span className="grow" style={{ textAlign: "left" }}><b>Send to someone</b><span className="small muted" style={{ display: "block" }}>{sentMsg || "A private link: they open it to start it or put it on a day. Only the workout and your first name go with it."}</span></span>
-            </button>
-            <button className="add-opt" onClick={() => { setSaveOpen(false); setSavingRoutine(true); setTimeout(() => document.getElementById("save-routine")?.scrollIntoView({ behavior: "smooth", block: "center" }), 100); }}>
-              <span className="add-opt-ic" aria-hidden>🔁</span><span className="grow" style={{ textAlign: "left" }}><b>As a routine</b><span className="small muted" style={{ display: "block" }}>Reuse it any time, or repeat it every week.</span></span>
-            </button>
-          </div>
-        </div>
+      {kept && (
+        <Link className="panel small kept-note" href="/workout?tab=mine">
+          <BookmarkIcon on size={16} /><span className="grow">Saved to My workouts. Open it any time to change it, start it or put it on your calendar.</span><span className="link">›</span>
+        </Link>
       )}
 
       <div className="bottombar">
@@ -496,7 +456,9 @@ function Builder({ d }: { d: Data }) {
         <div className="row">
           {date === today ? (
             <>
-              <button className="btn grow" disabled={!nEx} onClick={() => setSaveOpen(true)} aria-haspopup="dialog">Save…</button>
+              {/* Bookmark (owner, Dec 15): keep it for later, then open it to change, start or put it on the calendar. */}
+              <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!nEx || !!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to My workouts" : "Save for later"}
+                onClick={() => setKept(keepWorkout({ name: name.trim() || finalKind || "My workout", kind: finalKind, blocks, extras }))}><BookmarkIcon on={!!kept} size={22} /></button>
               <button className="btn primary grow" disabled={!nEx} onClick={() => save(true)}>Start</button>
             </>
           ) : (

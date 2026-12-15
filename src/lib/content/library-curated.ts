@@ -263,9 +263,11 @@ export const CURATED_WORKOUTS: LibWorkout[] = [
     desc: "Biceps and triceps supersets with a burnout at the end. Big arms come from steady weight increases, not ego lifts.",
     prep: UPPER_PREP,
     blocks: [
+      // Big mover first (owner, Dec 15): dips load the triceps, chest and shoulders before the single-joint pairs.
+      { name: "Dips First", rounds: [2, 3, 3], rest: 90, part: "Arms", items: [[["Bench dip", "Triceps dip", "Triceps dip"], [10, 10, 12]]] },
       { name: "Curl + Extend", rounds: [3, 3, 4], rest: 75, part: "Arms", items: [[["Dumbbell biceps curl · 15 lb", "Barbell curl", "Barbell curl"], [12, 10, 8]], [["Dumbbell seated triceps extension · 15 lb", "Dumbbell seated triceps extension · 30 lb", "Dumbbell seated triceps extension · 50 lb"], [12, 10, 8]]] },
       { name: "Hammer + Pushdown", rounds: [2, 3, 3], rest: 60, part: "Arms", items: [[["Dumbbell hammer curl · 15 lb", "Dumbbell hammer curl · 25 lb", "Dumbbell hammer curl · 35 lb"], SMALL], ["Triceps pushdown (cable rope)", SMALL]] },
-      { name: "Burnout", rounds: [1, 1, 2], rest: 45, part: "Arms", items: [["Cable curl", ["30s", "40s", "45s"], "Light, nonstop"], [["Bench dip", "Triceps dip", "Triceps dip"], [10, 12, 15]]] },
+      { name: "Burnout", rounds: [1, 1, 2], rest: 45, part: "Arms", items: [["Cable curl", ["30s", "40s", "45s"], "Light, nonstop"], [["Incline push-up", "Close-grip push-up", "Close-grip push-up"], [10, 12, 15], "Hands under your shoulders, elbows in"]] },
     ],
     cool: UPPER_COOL,
   },

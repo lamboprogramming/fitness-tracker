@@ -69,9 +69,10 @@ export const GLUTES: LibWorkout[] = [
     desc: "Lighter weights, more reps, steady tempo: biceps, triceps and shoulders in pairs so you keep moving. Great with a glute day for a full week.",
     prep: [["Arm circles", "30s", "Small to big, both ways"], ["Band pull-apart", 15], ["Wall push-up", 10]],
     blocks: [
+      // Big mover first (owner, Dec 15: compound, multi-joint moves while you have the most energy).
+      { name: "Push-ups First", rounds: [1, 2, 2], rest: 45, part: "Chest", items: [[["Incline push-up", "Knee push-up", "Push-up"], [8, 10, 12]]] },
       { name: "Biceps + Triceps", rounds: [2, 3, 3], rest: 45, part: "Arms", items: [[["Dumbbell curl · 5 lb", "Dumbbell curl · 12 lb", "Hammer curl · 20 lb"], SMALL], [["Bench dip", "Overhead dumbbell extension · 12 lb", "Overhead dumbbell extension · 25 lb"], SMALL]] },
       { name: "Shoulders", rounds: [2, 3, 3], rest: 45, part: "Shoulders", items: [[["Lateral raise · 5 lb", "Lateral raise · 8 lb", "Lateral raise · 12 lb"], SMALL], [["Band pull-apart", "Rear-delt fly · 8 lb", "Rear-delt fly · 12 lb"], SMALL]] },
-      { name: "Push-up Finish", rounds: [1, 2, 2], rest: 30, part: "Chest", items: [[["Incline push-up", "Knee push-up", "Push-up"], [8, 10, 12]]] },
     ],
     cool: UPPER_COOL,
   },

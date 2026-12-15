@@ -1063,9 +1063,9 @@
   "source_name": "cable kickback",
   "body_part": "Glutes",
   "equipment": "Cable",
-  "target": "triceps",
+  "target": "glutes",
   "secondary": [
-   "shoulders"
+   "hamstrings"
   ],
   "steps": [
    "Hold a low cable handle in one hand and hinge forward, elbow bent at your side.",

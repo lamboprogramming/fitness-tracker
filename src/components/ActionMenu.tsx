@@ -95,5 +95,8 @@ export const MI = {
   history: <svg {...s}><path d="M4 19h16M6 15l4-5 3 3 5-6" /></svg>,
   similar: <svg {...s}><path d="M7 7h10v10H7z" /><path d="M4 4h10M4 4v10" /></svg>,
   list: <svg {...s}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>,
+  superset: <svg {...s}><path d="M9.5 14.5l5-5" /><path d="M10.5 7.5l1.6-1.6a3.5 3.5 0 015 5l-1.6 1.6M13.5 16.5l-1.6 1.6a3.5 3.5 0 01-5-5l1.6-1.6" /></svg>,
+  edit: <svg {...s}><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>,
+  extend: <svg {...s}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M12 12v6" /></svg>,
   less: <svg {...s}><path d="M7 14V4M7 14l3.5 6.5c1.2 0 2-1 1.7-2.2L11.5 15H17a2 2 0 002-2.3l-1-6A2 2 0 0016 5H7M4 4h3v10H4z" /></svg>,
 };

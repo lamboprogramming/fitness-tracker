@@ -49,6 +49,33 @@ export function queueBlocks(d: Data): Block[] {
   return out;
 }
 
+/** The whole bag as workout sections: the draft, then picks (one section per body part, in the order picked). A pick
+ *  paired by "Giddit recommends" goes into its partner's slot, right after it, as a superset (owner, Dec 15). */
+export function bagBlocks(d: Data, base: Block[] = d.draft?.blocks ?? []): Block[] {
+  const out: Block[] = structuredClone(base);
+  const pairs = d.pickPairs ?? {};
+  for (const id of d.picks) {
+    const ex = findExercise(d, id);
+    if (!ex) continue;
+    const anchor = pairs[id];
+    const host = anchor ? out.find((x) => x.exercises.some((e) => e.exerciseId === anchor)) : undefined;
+    if (host) {
+      const used = new Set(out.flatMap((b) => b.exercises.map((e) => e.superset)).filter(Boolean) as string[]);
+      const at = host.exercises.findIndex((e) => e.exerciseId === anchor);
+      const letter = host.exercises[at].superset ?? ("ABCDEFGHIJKLMNOP".split("").find((l) => !used.has(l)) ?? "Z");
+      host.exercises[at] = { ...host.exercises[at], superset: letter };
+      let end = at + 1;
+      while (end < host.exercises.length && host.exercises[end].superset === letter) end++;
+      host.exercises.splice(end, 0, { ...newWorkoutExercise(ex), superset: letter });
+      continue;
+    }
+    let b = out.find((x) => x.part === ex.body_part);
+    if (!b) { b = { uid: uid(), part: ex.body_part, exercises: [] }; out.push(b); }
+    b.exercises.push(newWorkoutExercise(ex));
+  }
+  return out;
+}
+
 /** Sets per move for one body part in the queue (the "⟳ 3x" on its card). */
 export function roundsFor(d: Data, part: string): number {
   return d.queueRounds?.[part] ?? 3;

@@ -56,6 +56,8 @@ function Body({ d }: { d: Data }) {
   useEffect(() => { if (new URLSearchParams(window.location.search).get("plan")) setTimeout(() => document.getElementById("lib-actions")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); }, []);
   const [info, setInfo] = useState(false);
   const [build, setBuild] = useState(false);
+  // Opened from the ⋯ menu (owner, Dec 15: one menu for every option): ?extend=1 opens Extend.
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("extend")) setBuild(true); }, []);
   const [detail, setDetailS] = useState(false);
   useEffect(() => { setDetailS(localStorage.getItem("giddit:lib-detail") === "1"); }, []);
   const setDetail = (on: boolean) => { setDetailS(on); localStorage.setItem("giddit:lib-detail", on ? "1" : "0"); };

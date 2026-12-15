@@ -5,13 +5,13 @@
 // a big + that puts it in the workout queue (✓ when it's in; tap again to take it out).
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { hasPartner, pairMoves, pairTip, pairedTo } from "@/lib/pairs";
 import { wants } from "@/lib/helpWith";
 import { allExercises } from "@/lib/workouts";
 import { MUSCLE_GROUPS, exerciseCount, partInfo, partsIn, workoutsFor, type PartInfo , muscleNote } from "@/lib/parts";
 import { ExerciseMenu } from "./RowMenus";
-import { BodyFigure } from "./BodyFigure";
+import { BodyFigure, TONES, toneOf } from "./BodyFigure";
 
 /** Lit muscles on the body part cards: red-orange, so the part reads on every card colour (owner, Dec 10). */
 export const MUSCLE_HOT = "#FF5A1F";
@@ -114,7 +114,7 @@ function NamedMoveRow({ d, id, name }: { d: Data; id: string; name: string }) {
   const href = `/moves?name=${encodeURIComponent(name)}`;
   return (
     <div className={`list-item ${on ? "on" : ""}`}>
-      <Link href={href} className="li-art" style={{ "--from": info?.color ?? "#555", "--to": info?.to ?? "#222" } as CSSProperties} aria-hidden tabIndex={-1}>
+      <Link href={href} className="li-art" style={{ "--from": TONES[toneOf(part)].lo, "--to": TONES[toneOf(part)].edge } as CSSProperties} aria-hidden tabIndex={-1}>
         <span className="li-letter">{name[0]}</span>
       </Link>
       <Link href={href} className="li-txt">
@@ -135,7 +135,7 @@ export function MoveRow({ d, e }: { d: Data; e: Exercise }) {
   const info = partInfo(e.body_part);
   return (
     <div className={`list-item ${on ? "on" : ""}`}>
-      <Link href={`/exercises/${e.id}`} className="li-art" style={{ "--from": info?.color ?? "#555", "--to": info?.to ?? "#222" } as CSSProperties} aria-hidden tabIndex={-1}>
+      <Link href={`/exercises/${e.id}`} className="li-art" style={{ "--from": TONES[toneOf(e.body_part)].lo, "--to": TONES[toneOf(e.body_part)].edge } as CSSProperties} aria-hidden tabIndex={-1}>
         <span className="li-letter">{EQUIP_TAG[e.equipment] ?? e.name[0]}</span>
       </Link>
       <Link href={`/exercises/${e.id}`} className="li-txt">
@@ -153,9 +153,12 @@ export function MoveRow({ d, e }: { d: Data; e: Exercise }) {
 /** "Giddit recommends · superset it with": one line why, then 1 or 2 moves, each one tap to pair. */
 function PairCard({ d, e, onClose }: { d: Data; e: Exercise; onClose: () => void }) {
   const tip = pairTip(d, e);
+  // Bring it into view above the bag bar when it appears, without jumping the page.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, []);
   if (!tip) return null;
   return (
-    <div className="pair-card" role="note" aria-label="Giddit recommends">
+    <div className="pair-card" ref={ref} role="note" aria-label="Giddit recommends">
       <div className="between" style={{ alignItems: "flex-start", gap: 8 }}>
         <span className="stack-sm" style={{ gap: 2 }}>
           <span className="label accent">Giddit recommends · superset it</span>

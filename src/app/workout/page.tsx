@@ -213,7 +213,7 @@ function CuratedCards() {
         <Link href="/workout/categories" className="cur-card" style={{ "--from": "#56657A", "--to": "#121820" } as React.CSSProperties}>
           <span className="cur-ic" aria-hidden><CategoryIcon k="build" size={34} /></span>
           <b>Build your own workout</b>
-          <span className="small">Pick a body part or muscle group, add the moves you want.</span>
+          <span className="small">Pick a muscle group, then tap + on the moves you want.</span>
         </Link>
         {CURATED.map((c) => (
           <Link key={c.key} href={`/workout/curated/${c.key}`} className="cur-card" style={{ "--from": c.from, "--to": c.to } as React.CSSProperties}>

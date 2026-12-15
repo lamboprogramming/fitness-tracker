@@ -1,6 +1,8 @@
 "use client";
 
-// What's in each ⋯ menu (owner, Dec 10). Exercise: Add to queue · Favourite · Share, then Do it next / Build a
+// One ⋯ menu everywhere (owner, Dec 15, from the music app; first built Dec 10). A move: Add · Save · Share, then
+// Superset it / Build a workout, How-to steps / Watch on YouTube, Your history. A workout: Start · Save · Share, then
+// Edit / Add to calendar / Extend, then Add its moves / See the moves. Earlier (Dec 10): Exercise: Add to queue · Favourite · Share, then Do it next / Build a
 // workout with this, then How to do it / Your history / More like this. Ready-made workout: Start · Save · Share,
 // then Add its moves to my queue / Plan it for a day, then See the plan / More like this.
 import { muscleNote } from "@/lib/parts";
@@ -10,7 +12,9 @@ import { ActionMenu, MI } from "./ActionMenu";
 import { shareLink } from "@/lib/share";
 import { getData, update } from "@/lib/store";
 import { inQueue, lastLifted, toggleQueue } from "@/lib/queue";
-import { category, defaultFit, toWorkout, type LibWorkout } from "@/lib/library";
+import { defaultFit, toWorkout, type LibWorkout } from "@/lib/library";
+import { pairMoves, pairTip } from "@/lib/pairs";
+import { videoUrl } from "@/lib/content/howto";
 import { isSaved, toggleSaved } from "@/lib/routines";
 import { findExercise } from "@/lib/workouts";
 import { todayKey } from "@/lib/dates";
@@ -21,23 +25,28 @@ export function ExerciseMenu({ d, e }: { d: Data; e: Exercise }) {
   const queued = inQueue(d, e.id);
   const fav = d.favourites.includes(e.id);
   const last = lastLifted(d, e.id, e.equipment);
+  const mate = pairTip(d, e)?.picks[0]?.ex;
   return (
     <ActionMenu
       label={e.name}
       top={[
-        { icon: queued ? MI.added : MI.add, label: queued ? "Queued" : "Add", on: queued, onClick: () => toggleQueue(e.id) },
+        { icon: queued ? MI.added : MI.add, label: queued ? "Added" : "Add", on: queued, onClick: () => toggleQueue(e.id) },
         { icon: MI.bookmark(fav), label: fav ? "Saved" : "Save", on: fav, onClick: () => update((x) => { x.favourites = x.favourites.includes(e.id) ? x.favourites.filter((f) => f !== e.id) : [...x.favourites, e.id]; }) },
         { icon: MI.share, label: "Share", onClick: () => shareLink(e.name, `${window.location.origin}/exercises/${e.id}`) },
       ]}
       groups={[
+        // Build with it (owner, Dec 15: superset from the same menu).
         [
-          { icon: MI.next, label: "Do it next", sub: "First in your workout", onClick: () => update((x) => { x.picks = [e.id, ...x.picks.filter((p) => p !== e.id)]; }) },
+          ...(mate ? [{ icon: MI.superset, label: "Superset it", sub: `With ${mate.name}`, onClick: () => { if (!inQueue(getData(), e.id)) toggleQueue(e.id); pairMoves(e.id, mate.id); return "Both added as a superset ✓"; } }] : []),
           { icon: MI.build, label: "Build a workout with this", onClick: () => { if (!inQueue(getData(), e.id)) toggleQueue(e.id); router.push("/workout/new"); } },
         ],
+        // Learn it: the same two buttons as the move page.
         [
-          { icon: MI.info, label: "How to do it", sub: `Works ${muscleNote(e.body_part, e.target) || e.body_part.toLowerCase()}`, href: `/exercises/${e.id}` },
+          { icon: MI.info, label: "How-to steps", sub: `Works ${muscleNote(e.body_part, e.target) || e.body_part.toLowerCase()}`, href: `/exercises/${e.id}` },
+          { icon: MI.play, label: "Watch on YouTube", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); } },
+        ],
+        [
           { icon: MI.history, label: "Your history", sub: last ? `Last: ${last}` : "Not done yet", href: `/exercises/${e.id}` },
-          { icon: MI.similar, label: "More like this", sub: `${e.body_part} · ${e.target || e.equipment}`, href: `/exercises?q=${encodeURIComponent(e.target || e.body_part)}` },
         ],
       ]}
     />
@@ -47,7 +56,6 @@ export function ExerciseMenu({ d, e }: { d: Data; e: Exercise }) {
 export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
   const router = useRouter();
   const saved = isSaved(d, `l:${w.key}`);
-  const c = category(w.cat);
   const moveIds = () => {
     const ids = toWorkout(w, defaultFit(getData()), todayKey(), "planned").blocks.flatMap((b) => b.exercises.map((x) => x.exerciseId));
     return [...new Set(ids)].filter((id) => findExercise(getData(), id));
@@ -61,22 +69,19 @@ export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
         { icon: MI.share, label: "Share", onClick: () => shareLink(w.name, `${window.location.origin}/workout/browse/${w.key}`) },
       ]}
       groups={[
+        // The same three jobs everywhere (owner, Dec 15): change it, put it on the calendar, extend it.
+        [
+          { icon: MI.edit, label: "Edit", sub: "Make it yours, then change anything", onClick: () => { const id = keepReadyMade(w.key); if (id) router.push(`/workout/new?routine=${id}&edit=1`); } },
+          { icon: MI.calendar, label: "Add to calendar", href: `/workout/browse/${w.key}?plan=1` },
+          { icon: MI.extend, label: "Extend", sub: "A few days, or up to 3 months", href: `/workout/browse/${w.key}?extend=1` },
+        ],
         [
           { icon: MI.queue, label: "Add its moves to my workout", sub: "Mix them with your own", onClick: () => {
             const ids = moveIds();
             update((x) => { x.picks = [...x.picks, ...ids.filter((id) => !x.picks.includes(id))]; });
             return ids.length ? `${ids.length} move${ids.length === 1 ? "" : "s"} added to your workout ✓` : "No moves to add from this one";
           } },
-          { icon: MI.calendar, label: "Plan it for a day", href: `/workout/browse/${w.key}?plan=1` },
-        ],
-        // The build chain (owner, Dec 12): any ready-made workout can become yours and go into a plan.
-        [
-          { icon: MI.bookmark(false), label: "Keep as my workout", sub: "Change it any time", onClick: () => (keepReadyMade(w.key) ? "In My workouts ✓" : "Couldn't keep that one") },
-          { icon: MI.list, label: "Put it in a plan", sub: "Your own week, 2 weeks to a year", onClick: () => { keepReadyMade(w.key); router.push("/programs/mine"); } },
-        ],
-        [
-          { icon: MI.list, label: "See the plan", sub: w.format, href: `/workout/browse/${w.key}` },
-          { icon: MI.similar, label: "More like this", sub: c?.name, href: `/workout/browse?c=${w.cat}` },
+          { icon: MI.list, label: "See the moves", sub: w.format, href: `/workout/browse/${w.key}` },
         ],
       ]}
     />
