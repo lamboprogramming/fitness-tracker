@@ -2573,3 +2573,18 @@ html[data-partlook="b"] .part-look .part-fig[data-zoom="glutes"] svg + svg { dis
 html[data-partlook="b"] .part-look .part-fig[data-zoom="full1"] { align-items: start; padding-top: 6px; }
 html[data-partlook="b"] .part-look .part-fig[data-zoom="full1"] > span { transform: scale(1.15); transform-origin: 50% 0; }
 html[data-partlook="b"] .part-look .part-fig[data-zoom="full1"] svg + svg { display: none; }
+/* Curated tiles (owner, Dec 15, "like Apple Music"): square art, name under it, lots of room. */
+.cur-title { margin: 0; font-family: var(--font-head); font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.cur-grid.tiles { gap: 22px 14px; }
+.cur-tile { display: flex; flex-direction: column; gap: 3px; color: var(--text); min-width: 0; }
+.cur-tile:active { transform: scale(.98); }
+.cur-art { position: relative; display: block; aspect-ratio: 1; border-radius: 16px; overflow: hidden; margin-bottom: 8px;
+  background: radial-gradient(85% 75% at 50% 35%, color-mix(in srgb, var(--c) 38%, #14171a), var(--from, #0b0d0f) 70%, #07080a);
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 0 1px rgba(255,255,255,.06); }
+.cur-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.14), transparent 35%); pointer-events: none; }
+.cur-art .part-fig { position: absolute; inset: 0; display: flex; justify-content: center; }
+.cur-art .part-fig svg { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--c) 55%, transparent)); }
+.cur-badge { position: absolute; left: 10px; top: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.cur-name { font-family: var(--font-head); font-size: 17px; line-height: 1.15; }
+.cur-line { font-size: 13.5px; line-height: 1.3; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cur-art { --bf-body: rgba(255,255,255,.05); --bf-line: rgba(255,255,255,.16); --bf-off: rgba(255,255,255,.06); --bf-off-line: rgba(255,255,255,.12); --bf-on: var(--c); }

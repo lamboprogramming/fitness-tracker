@@ -16,6 +16,7 @@ import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows
 import { TrainAtSwitch } from "@/components/TrainAt";
 import { CURATED } from "@/lib/curated";
 import { CategoryIcon } from "@/components/CategoryIcons";
+import { BodyFigure } from "@/components/BodyFigure";
 import { PlanRow, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { SentToYou } from "@/components/SentToYou";
 import { keywordMatch } from "@/lib/queue";
@@ -162,11 +163,6 @@ function Body({ d }: { d: Data }) {
             <span aria-hidden className="muted">›</span>
           </Link>
         )}
-        <Link className="build-own" href="/workout/categories">
-          <span aria-hidden style={{ fontSize: 22 }}>＋</span>
-          <span className="grow"><b>Build my own</b><span className="small muted" style={{ display: "block" }}>Pick a body part or muscle group, add the moves you want.</span></span>
-          <span aria-hidden className="muted">›</span>
-        </Link>
       </>}
 
       {!text && filter === "plan" && <>
@@ -209,19 +205,39 @@ function Body({ d }: { d: Data }) {
   );
 }
 
-/** The 6 Curated by Giddit cards (owner, Dec 15). */
+/** Curated by Giddit (owner, Dec 15): Build your own workout first, then the curated cards. Big square art tiles
+ *  with the name under them and room to breathe, like a music app's shelves. The art is the glowing body figure from
+ *  the body part cards, lit where that kind of training works. */
+const ART: Record<string, { part: string; zoom: string; female?: boolean; color: string; from: string }> = {
+  build: { part: "Full body", zoom: "full1", color: "#B8F227", from: "#2a3a0c" },
+  quick: { part: "Full body", zoom: "full1", female: true, color: "#FACC15", from: "#3d2e02" },
+  women: { part: "Glutes", zoom: "glutes", female: true, color: "#F472B6", from: "#481036" },
+  men: { part: "Upper body", zoom: "upper", color: "#A8E030", from: "#1a2806" },
+  athlete: { part: "Legs", zoom: "legs", color: "#B07CFF", from: "#260d4f" },
+  rehab: { part: "Back", zoom: "upper", female: true, color: "#D9BC8C", from: "#3a2c18" },
+  stretch: { part: "Core", zoom: "mid", female: true, color: "#2CC9B0", from: "#03362f" },
+  cardio: { part: "Legs", zoom: "legs", female: true, color: "#FF7A3D", from: "#4a1606" },
+};
+function CurTile({ k, href, name, line, icon }: { k: string; href: string; name: string; line: string; icon: string }) {
+  const a = ART[k] ?? ART.build;
+  return (
+    <Link href={href} className="cur-tile">
+      <span className="cur-art part-look" style={{ "--c": a.color, "--from": a.from } as React.CSSProperties}>
+        <span className="part-fig" data-zoom={a.zoom}><BodyFigure part={a.part} female={!!a.female} height={150} color="#FF5A1F" /></span>
+        <span className="cur-badge" aria-hidden>{icon === "plus" ? <span style={{ fontSize: 22, lineHeight: 1 }}>＋</span> : <CategoryIcon k={icon} size={22} />}</span>
+      </span>
+      <b className="cur-name">{name}</b>
+      <span className="cur-line">{line}</span>
+    </Link>
+  );
+}
 function CuratedCards() {
   return (
-    <section className="stack-sm" aria-label="Curated by Giddit">
-      <div className="cur-head"><span className="label">Curated by Giddit</span><h2 className="shelf-title">Find your starting point</h2><span className="small muted">Every category is for everyone. Start where it fits, try the rest any time.</span></div>
-      <div className="cur-grid">
-        {CURATED.map((c) => (
-          <Link key={c.key} href={`/workout/curated/${c.key}`} className="cur-card" style={{ "--from": c.from, "--to": c.to } as React.CSSProperties}>
-            <span className="cur-ic" aria-hidden><CategoryIcon k={c.icon} size={34} /></span>
-            <b>{c.name}</b>
-            <span className="small">{c.line}</span>
-          </Link>
-        ))}
+    <section className="stack" aria-label="Curated by Giddit" style={{ gap: 14 }}>
+      <div className="cur-head"><span className="label">Curated by Giddit</span><h2 className="cur-title">Find your starting point</h2></div>
+      <div className="cur-grid tiles">
+        <CurTile k="build" href="/workout/categories" name="Build your own workout" line="Pick a body part, add the moves you want." icon="plus" />
+        {CURATED.map((c) => <CurTile key={c.key} k={c.key} href={`/workout/curated/${c.key}`} name={c.name} line={c.line} icon={c.icon} />)}
       </div>
     </section>
   );

@@ -203,11 +203,6 @@ function Body({ d }: { d: Data }) {
           <span aria-hidden>🏃</span><span className="grow"><b>Track your run</b><span className="small muted" style={{ display: "block" }}>Outdoor GPS miles and pace, or treadmill</span></span><span aria-hidden>›</span>
         </Link>
       )}
-      {/* Extend (owner, Dec 15): every workout is one day; take it to 1–7 days or a plan of up to 3 months. */}
-      <button className="build-on" onClick={() => setBuild(true)}>
-        <b>Want to extend?</b><span className="small muted">Do it for a few days, or for up to 3 months</span>
-      </button>
-      {build && <ExtendSheet d={d} w={w} fit={fit} onClose={() => setBuild(false)} />}
 
       <section className={`card more-fold ${info ? "" : "closed"}`} style={{ gap: 12 }}>
         <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit" }} onClick={() => setInfo(!info)} aria-expanded={info}>
@@ -223,6 +218,11 @@ function Body({ d }: { d: Data }) {
           </ul>
         </>}
       </section>
+      {/* Extend (owner, Dec 15): every workout is one day; take it to 1–7 days or a plan of up to 3 months. */}
+      <button className="build-on" onClick={() => setBuild(true)}>
+        <b>Want to extend?</b><span className="small muted">Do it for a few days, or for up to 3 months</span>
+      </button>
+      {build && <ExtendSheet d={d} w={w} fit={fit} onClose={() => setBuild(false)} />}
       {sheet === "switch" && (
         <SwitchSheet
           options={switchOptions(d, todayKey(), w)} started={false}
