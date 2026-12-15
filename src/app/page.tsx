@@ -126,12 +126,8 @@ function HomeBody({ d }: { d: Data }) {
           {show("today") && <TodayHero d={d} />}
           {/* Quick icons (owner, Dec 15): 3–6 round icons you pick; Journal, Water, Build to start. */}
           {!newcomer && <QuickRow d={d} />}
-          {!newcomer && (
-            <div className="home-ways">
-              <Link href="/workout" className="home-way primary"><b>Find a workout</b><small>Curated by Giddit</small></Link>
-              <Link href="/workout/categories" className="home-way"><b>Build my own</b><small>Pick the moves</small></Link>
-            </div>
-          )}
+          {/* No big Find / Build buttons (owner, Dec 15): the Build icon goes straight to the builder, and Workouts
+              has Find a workout and Build your own. */}
           {show("goals") && (giddOn(d) ? <GoalsCard /> : <TryPlanCard d={d} />)}
           {show("try") && <TryPlanCard d={d} />}
           {show("program") && <ProgramTimeline d={d} />}
