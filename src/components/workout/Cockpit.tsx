@@ -11,14 +11,13 @@ import { Sparkle, openAssistant } from "../Assistant";
 // session so an identical set is one tap on ✓, + Add Set, the barbell plate calculator (tap the underlined weight),
 // Prev / Next. Co-Train adds a "You | Partner" switcher: on the partner's side you adjust their weight and reps
 // between sets (spotter mode); Leave goes back to solo.
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { clock } from "@/lib/dates";
-import { howtoHref } from "@/lib/moves";
 import { partnerSets } from "@/lib/together";
 import type { Data, Extra, SetEntry, Workout, WorkoutExercise } from "@/lib/types";
 import { uid } from "@/lib/store";
-import { elapsedSeconds, lastTime } from "@/lib/workouts";
+import { allExercises, elapsedSeconds, lastTime } from "@/lib/workouts";
+import { howtoFor, videoUrl } from "@/lib/content/howto";
 import { countDown, nudge, timerMs, type Timer } from "./timer";
 import { OpenClose, XIcon } from "../Icons";
 
@@ -242,7 +241,6 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
               </button>
           </span>
         </div>
-        {info && <span className="small muted">{e.exerciseId.startsWith("move:") ? "Move from a ready-made workout." : <Link className="link" href={howtoHref(e.name, e.exerciseId)}>See how to do it ›</Link>}</span>}
 
         <div className="ck-sets">
           {timer && restRow}
@@ -284,6 +282,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
           })}
         </div>
         <button className="ck-add" onClick={() => setEx(e.uid, (x) => { const l = x.sets[x.sets.length - 1]; x.sets.push({ done: false, target: l?.target ?? 10, weight: l?.weight ?? "" }); })}>+ Add Set</button>
+        {i < list.length - 1 && <button className="ck-upnext" onClick={() => setI(i + 1)}><span className="small muted">Up next</span> <b>{list[i + 1].e.name}</b> ›</button>}
         <div className="ck-nav">
           <button disabled={i === 0} onClick={() => setI(i - 1)}>Prev</button>
           <button disabled={i >= list.length - 1} onClick={() => setI(i + 1)}>Next</button>
@@ -292,6 +291,45 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
       )}
       {!warmView && warm.length > 0 && i === 0 && <button className="link small" style={{ alignSelf: "center" }} onClick={() => setWarmView(true)}>‹ Back to the warm-up</button>}
       <button className="link small" style={{ alignSelf: "center" }} onClick={onList}>See all exercises ›</button>
+      {info && <HowToSheet d={d} name={e.name} exerciseId={e.exerciseId} list={list.map((x) => x.e.name)} at={i} onPick={(k) => { setI(k); }} onClose={() => setInfo(false)} />}
+    </div>
+  );
+}
+
+/** ⓘ during a workout (owner, Dec 15: "way too much going on"): just how to do it and a YouTube button, a back
+ *  button to the workout, and the other moves in this workout to hop to. Nothing else. */
+function HowToSheet({ d, name, exerciseId, list, at, onPick, onClose }: { d: Data; name: string; exerciseId: string; list: string[]; at: number; onPick: (i: number) => void; onClose: () => void }) {
+  const h = howtoFor(name);
+  const ex = allExercises(d).find((x) => x.id === exerciseId);
+  const steps = (ex?.steps?.length ? ex.steps : h?.steps) ?? [];
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet howto-sheet" role="dialog" aria-modal="true" aria-label={`How to do ${name}`} onClick={(ev) => ev.stopPropagation()}>
+        <button className="link howto-back" onClick={onClose}>‹ Back to the workout</button>
+        <h2 className="title" style={{ fontSize: 24, margin: 0 }}>{name}</h2>
+        <div className="howto-tabs">
+          <span className="howto-tab on">How to do it</span>
+          <a className="howto-tab yt" href={videoUrl(name, h)} target="_blank" rel="noopener noreferrer">▶ YouTube</a>
+        </div>
+        {steps.length === 0 && <span className="small muted">No written steps for this one yet. The video shows how it&apos;s done.</span>}
+        {steps.map((t, k) => (
+          <div key={k} className="row" style={{ alignItems: "flex-start" }}><span className="step-n">{k + 1}</span><span style={{ color: "var(--text-2)" }}>{t}</span></div>
+        ))}
+        {(h?.feel || h?.avoid) && (
+          <div className="stack-sm" style={{ gap: 6 }}>
+            {h?.feel && <span className="small"><b className="accent">Feel it in:</b> {h.feel}</span>}
+            {h?.avoid && <span className="small"><b style={{ color: "var(--warn)" }}>Avoid:</b> {h.avoid}</span>}
+          </div>
+        )}
+        <div className="howto-list">
+          <span className="label">In this workout</span>
+          {list.map((n, k) => (
+            <button key={k} className={`howto-item ${k === at ? "on" : ""}`} onClick={() => { onPick(k); onClose(); }}>
+              <span className="num muted">{k + 1}</span><span className="grow">{n}</span>{k === at ? <span className="small muted">Now</span> : <span aria-hidden>›</span>}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
