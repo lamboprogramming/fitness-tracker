@@ -8,9 +8,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
-import { DayReceipt, FuelCard, FutureDay, MealPlanCard, QuickRow, TodayHero, WeighStrip } from "@/components/HomeToday";
+import { DayReceipt, FuelCard, FutureDay, QuickRow, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
 import { GidCoachCard, isNewcomer } from "@/components/GidCoach";
+import { TodayFood } from "@/components/food/TodayFood";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
@@ -158,7 +159,8 @@ function HomeBody({ d }: { d: Data }) {
           {show("try") && <TryPlanCard d={d} />}
           {show("program") && <ProgramTimeline d={d} />}
           {show("fuel") && <FuelCard d={d} />}
-          {show("meals") && <MealPlanCard d={d} />}
+          {/* Today's food (owner, Dec 15): eaten ✓ and planned ○, macros, micros behind a tap; your meal plan's meals too. */}
+          {show("meals") && <TodayFood d={d} />}
           {show("weight") && <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />}
           {show("runs") && <RunsCard d={d} />}
           {show("journal") && <JournalCard d={d} today={today} />}

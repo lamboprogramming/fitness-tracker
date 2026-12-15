@@ -20,7 +20,7 @@ export const C_CARB = "#2ab3a6", C_FAT = "#7c3aed", C_PRO = "#f2a93b";
 
 /** Goal − Food = Left, then the three macro bars. */
 export function CaloriesLeft({ d, date }: { d: Data; date: string }) {
-  const meals = (d.journal[date]?.meals ?? []).filter((m) => m.text.trim());
+  const meals = (d.journal[date]?.meals ?? []).filter((m) => m.text.trim() && !m.planned);
   const t = totals(meals);
   const mic = sumMicros(meals.map((m) => m.micros));
   const g = targets(d);
@@ -120,13 +120,14 @@ export const MEAL_OPTIONS: [MealCategory, string][] = [["breakfast", "Breakfast"
 export const mealNow = (): MealCategory => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack"; };
 
 /** Put a food on one or more days, and remember it for next time. */
-export function logFood(f: SavedFood, n: number, cat: MealCategory, days: string[]) {
+/** A future day goes in as planned (owner, Dec 15); `said` keeps the words it came from. */
+export function logFood(f: SavedFood, n: number, cat: MealCategory, days: string[], said?: string, planned?: boolean) {
   const today = todayKey();
   const k = (v: number) => Math.round(v * n);
   update((x) => {
     for (const date of days) {
       const j = (x.journal[date] ??= blankEntry(date));
-      const m: Meal = { uid: uid(), cat, time: date === today ? nowHM() : "", text: f.brand && !f.name.toLowerCase().includes(f.brand.toLowerCase()) ? `${f.brand} ${f.name}` : f.name, serving: n === 1 ? f.serving : `${+n.toFixed(2)} × ${f.serving}`, kcal: k(f.kcal), protein: k(f.protein), carbs: k(f.carbs), fat: k(f.fat), src: f.src || "You entered", ...(f.micros ? { micros: scaleMicros(f.micros, n) } : {}) };
+      const m: Meal = { uid: uid(), cat, time: date === today && !planned ? nowHM() : "", text: f.brand && !f.name.toLowerCase().includes(f.brand.toLowerCase()) ? `${f.brand} ${f.name}` : f.name, serving: n === 1 ? f.serving : `${+n.toFixed(2)} × ${f.serving}`, kcal: k(f.kcal), protein: k(f.protein), carbs: k(f.carbs), fat: k(f.fat), src: f.src || "You entered", ...(f.micros ? { micros: scaleMicros(f.micros, n) } : {}), ...(said ? { said } : {}), ...((planned ?? date > today) ? { planned: true } : {}) };
       j.meals.push(m);
       j.updatedAt = Date.now();
     }

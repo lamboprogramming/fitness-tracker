@@ -173,12 +173,13 @@ export function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
           <b className="food-name">{m.text}</b>
           <span className="small muted">{[m.serving, m.time ? hm(m.time).replace(/a$/, " AM").replace(/p$/, " PM") : "", m.protein ? `${m.protein}g protein` : ""].filter(Boolean).join(" · ") || "Tap to edit"}</span>
           {/* Where the numbers came from (accuracy, Dec 12). */}
-          <span className={`src-tag ${m.counted === "none" ? "miss" : ""}`}>{srcOf(m)}</span>
+          <span className={`src-tag ${m.counted === "none" ? "miss" : ""}`}>{m.planned ? "Planned · " : ""}{srcOf(m)}</span>
         </span>
         <span className="food-kcal num">{m.kcal ? `${m.counted === "auto" && !m.src ? "≈" : ""}${m.kcal}` : "–"}</span>
       </button>
       {open && (
         <div className="food-acts">
+          {m.planned && <button onClick={() => { set((j) => { j.meals = j.meals.map((x) => (x.uid === m.uid ? { ...x, planned: undefined } : x)); }); setOpen(false); }}>Ate it ✓</button>}
           <button onClick={() => setEdit(true)}>Edit</button>
           <button onClick={() => file.current?.click()}>{photo ? "Change photo" : "Add photo"}</button>
           <button className="danger" onClick={() => { set((j) => { j.meals = j.meals.filter((x) => x.uid !== m.uid); }); if (photo) void removeMedia(photo.id); }}>Remove</button>

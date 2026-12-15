@@ -13,14 +13,27 @@ import { macroCheck } from "@/lib/nutrition";
 import { scaleMicros } from "@/lib/micros";
 import { MicrosFold } from "./Micros";
 import type { MealCategory, SavedFood } from "@/lib/types";
+import { useData } from "@/lib/store";
+import { addDays, shortDate, todayKey } from "@/lib/dates";
+import { copyGroup, logWhole, recentGroups } from "@/lib/dayMeals";
+import { mealsOf, perServing } from "@/lib/meals";
+import { mealPicks, type MealPick } from "@/lib/mealPicks";
+import { BarcodeIcon } from "../Icons";
 
 type Row = { key: number; label: string; source: string | null; food: SavedFood | null; servings: number };
 
-export function QuickLog({ date, onClose, listen = false, initialText = "" }: { date: string; onClose: () => void; listen?: boolean; initialText?: string }) {
+// One sheet for food (owner, Dec 15: "simple is best and I don't want ppl … typing each and every food"): When (today,
+// tomorrow or any day: a future day goes in as planned), which meal, your meals again in one tap, Giddit's 2 picks,
+// then type, say or scan only if it's something new.
+export function QuickLog({ date: start, onClose, listen = false, initialText = "", meal }: { date: string; onClose: () => void; listen?: boolean; initialText?: string; meal?: MealCategory }) {
+  const d = useData();
+  const today = todayKey();
+  const [date, setDate] = useState(start);
+  const [other, setOther] = useState(start !== today && start !== addDays(today, 1));
   const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [cat, setCat] = useState<MealCategory>(mealNow());
+  const [cat, setCat] = useState<MealCategory>(meal ?? mealNow());
   const [hearing, setHearing] = useState(false);
   const rec = useRef<Recognition | null>(null);
 
@@ -49,7 +62,22 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
   const set = (k: number, fn: (r: Row) => Row) => setRows((rs) => rs?.map((r) => (r.key === k ? fn(r) : r)) ?? null);
   const ready = rows?.filter((r) => r.food) ?? [];
   const total = ready.reduce((s, r) => s + r.food!.kcal * r.servings, 0);
-  const save = () => { for (const r of ready) logFood(r.food!, r.servings, cat, [date]); onClose(); };
+  const later = date > today;
+  const save = () => { for (const r of ready) logFood(r.food!, r.servings, cat, [date], r.label); onClose(); };
+  // One tap: a meal you had or saved goes straight onto the day.
+  const again = d ? [
+    ...mealsOf(d).filter((m) => m.kcal > 0).slice(0, 4).map((m) => ({ key: `s${m.id}`, name: m.name, kcal: perServing(m).kcal, go: () => logWhole(date, cat, m.name, { ...perServing(m), micros: m.micros && m.makes > 1 ? undefined : m.micros }, "Your meal · USDA / Open Food Facts", m.items) })),
+    ...recentGroups(d, today).filter((g) => g.date !== date).map((g) => ({ key: `r${g.date}${g.cat}`, name: g.text, kcal: g.kcal, go: () => copyGroup(g, cat, [date]) })),
+  ] : [];
+  const picks = d && !initialText ? mealPicks(d, date, cat) : [];
+  // Not twice: a meal Giddit recommends isn't in Again as well.
+  const againShown = again.filter((a) => !picks.some((p) => p.name.toLowerCase() === a.name.toLowerCase())).slice(0, 8);
+  const usePick = (p: MealPick) => {
+    if (p.meal) { logWhole(date, cat, p.meal.name, { ...perServing(p.meal) }, "Your meal · USDA / Open Food Facts", p.meal.items); onClose(); return; }
+    if (p.group) { copyGroup(p.group, cat, [date]); onClose(); return; }
+    const t = p.items.split("\n").join(", ");
+    setText(t); void look(t);
+  };
   // 4/4/9 check (accuracy, Dec 12): rows whose numbers don't add up must be ticked before logging.
   const [sure, setSure] = useState<number[]>([]);
   const flagged = ready.filter((r) => macroCheck(r.food!, r.servings) && !sure.includes(r.key));
@@ -58,9 +86,39 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet quick-log" role="dialog" aria-modal="true" aria-label="Log food" onClick={(e) => e.stopPropagation()}>
         <div className="between">
-          <h2 className="h2" style={{ margin: 0 }}>What did you eat?</h2>
+          <h2 className="h2" style={{ margin: 0 }}>{later ? "Plan food" : "Log food"}</h2>
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </div>
+        <div className="ql-when">
+          <div className="seg" role="group" aria-label="When">
+            <button className={date === today && !other ? "on" : ""} aria-pressed={date === today && !other} onClick={() => { setOther(false); setDate(today); }}>Today</button>
+            <button className={date === addDays(today, 1) && !other ? "on" : ""} aria-pressed={date === addDays(today, 1) && !other} onClick={() => { setOther(false); setDate(addDays(today, 1)); }}>Tomorrow</button>
+            <button className={other ? "on" : ""} aria-pressed={other} onClick={() => setOther(true)}>{other ? shortDate(date) : "Other day"}</button>
+          </div>
+          {other && <input className="input sm" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Pick a day" />}
+        </div>
+        <div className="seg full" role="group" aria-label="Meal">
+          {MEAL_OPTIONS.map(([k, l]) => <button key={k} className={cat === k ? "on" : ""} aria-pressed={cat === k} onClick={() => setCat(k)}>{l}</button>)}
+        </div>
+        {!rows && againShown.length > 0 && (
+          <div className="stack-xs">
+            <span className="label">Again · one tap</span>
+            <div className="chips nowrap ql-again">
+              {againShown.map((a) => <button key={a.key} className="chip" onClick={() => { a.go(); onClose(); }}><span className="qa-name">{a.name}</span><small className="num muted">{a.kcal} cal</small></button>)}
+            </div>
+          </div>
+        )}
+        {!rows && picks.length > 0 && (
+          <div className="ql-picks">
+            <span className="label"><b className="accent">Giddit recommends</b></span>
+            {picks.map((p) => (
+              <button key={p.key} className="ql-pick" onClick={() => usePick(p)}>
+                <span className="grow" style={{ minWidth: 0 }}><b>{p.name}</b><small className="muted">{p.why}</small></span>
+                <span className="small num">{p.n ? `${p.n.kcal} cal` : "Look up ›"}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="ql-input">
           <textarea className="textarea" rows={2} placeholder="2 eggs, 1 cup rice and 6 oz chicken" value={text} onChange={(e) => setText(e.target.value)} />
           {getRecognition() && (
@@ -70,7 +128,10 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
           )}
         </div>
         {hearing && <span className="small accent">Listening… say each food and how much.</span>}
-        <button className="btn primary block" disabled={!text.trim() || busy} onClick={() => look()}>{busy ? "Looking up real numbers…" : rows ? "Look up again" : "Fill in the numbers"}</button>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn primary grow" disabled={!text.trim() || busy} onClick={() => look()}>{busy ? "Looking up real numbers…" : rows ? "Look up again" : "Fill in the numbers"}</button>
+          <Link className="btn" href={`/food/add?scan=1&meal=${cat}${date !== today ? `&date=${date}` : ""}`} aria-label="Scan a barcode"><BarcodeIcon size={18} /> Scan</Link>
+        </div>
 
         {rows && (
           <div className="ql-rows">
@@ -103,10 +164,7 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
                 </div>
               </div>
             ))}
-            <div className="seg full" role="group" aria-label="Meal">
-              {MEAL_OPTIONS.map(([k, l]) => <button key={k} className={cat === k ? "on" : ""} aria-pressed={cat === k} onClick={() => setCat(k)}>{l}</button>)}
-            </div>
-            <button className="btn primary block big" disabled={!ready.length || flagged.length > 0} onClick={save}>Log {ready.length} food{ready.length === 1 ? "" : "s"} · {Math.round(total)} cal</button>
+            <button className="btn primary block big" disabled={!ready.length || flagged.length > 0} onClick={save}>{later ? "Plan" : "Log"} {ready.length} food{ready.length === 1 ? "" : "s"}{later ? ` for ${date === addDays(today, 1) ? "tomorrow" : shortDate(date)}` : ""} · {Math.round(total)} cal</button>
             <span className="small faint">Numbers from USDA and Open Food Facts. Change any of them before you log.</span>
           </div>
         )}

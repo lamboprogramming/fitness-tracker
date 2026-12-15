@@ -23,6 +23,7 @@ import { elapsedSeconds, estimateSeconds, workoutsOn } from "@/lib/workouts";
 import { LogSheetModal, waterOz, hm } from "./DayLog";
 import { latestWeight, setWeight } from "./ProfileSheet";
 import { AddToDay } from "./AddToDay";
+import { TodayFood } from "./food/TodayFood";
 import { DoneMenu } from "./DoneMenu";
 import { PlayIcon, XIcon } from "./Icons";
 
@@ -256,7 +257,9 @@ export function FutureDay({ d, date, onToday }: { d: Data; date: string; onToday
       {!ws.length && !rs.length && (
         <div className="between quiet-line"><span className="muted">Rest &amp; recover</span><button className="pill-btn" onClick={() => setAdding(true)}>+ Plan</button></div>
       )}
-      {(g.kcal > 0 || g.protein > 0) && (
+      {/* Plan the day's food ahead (owner, Dec 15): tomorrow's breakfast, lunch and dinner. */}
+      {wants(d, "food") && <TodayFood d={d} date={date} />}
+      {!wants(d, "food") && (g.kcal > 0 || g.protein > 0) && (
         <section className="card"><span className="sec-label">Targets</span><b className="num">{g.kcal ? `${g.kcal.toLocaleString()} kcal` : ""}{g.kcal && g.protein ? " · " : ""}{g.protein ? `${g.protein}g protein` : ""} · {g.water} oz water</b></section>
       )}
       {adding && <AddToDay date={date} onClose={() => setAdding(false)} />}

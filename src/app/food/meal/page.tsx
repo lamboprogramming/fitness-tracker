@@ -8,7 +8,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton, Screen } from "@/components/Chrome";
 import { ActionMenu, MI } from "@/components/ActionMenu";
 import { MealParts } from "@/components/food/SharedMeals";
-import { mealCatOf, saveLog } from "@/lib/assistant";
+import { logWhole } from "@/lib/dayMeals";
+import { ScheduleSheet } from "@/components/ScheduleSheet";
+import { todayKey } from "@/lib/dates";
 import { addToPlan, countSavedMeal, editMeal, findMeal, FOOD_GROUPS, newMeal, perServing, removeMeal } from "@/lib/meals";
 import { mealsPayload, shareLink, shareUrl } from "@/lib/share";
 import { mealNow } from "@/components/food/FoodBits";
@@ -26,6 +28,7 @@ function Body({ d }: { d: Data }) {
   const [naming, setNaming] = useState(params.get("new") === "1");
   const [group, setGroup] = useState<string | null>(null);
   const [undo, setUndo] = useState<null | (() => void)>(null);
+  const [cal, setCal] = useState(false);
   const back = params.get("from") === "plan" ? "/food/plan" : "/saved?tab=meals";
 
   // Make one when opened as /food/meal (no id yet).
@@ -44,7 +47,8 @@ function Body({ d }: { d: Data }) {
   const per = perServing(m);
   const add = (line: string) => editMeal(m.id, (x) => { x.items = [x.items.trim(), line].filter(Boolean).join("\n"); });
   const share = () => shareLink(m.name, shareUrl(mealsPayload(m.name, [m], undefined, d.profile?.firstName)));
-  const log = () => { saveLog({ meals: [{ text: `${m.name}${m.makes > 1 ? " (1 serving)" : ""}`, kcal: per.kcal, protein: per.protein, cat: mealCatOf(mealNow()) }], waterOz: 0, weightLb: 0, note: "" }); return "Logged for today ✓"; };
+  // With its own numbers (one serving), not looked up again from the name.
+  const log = () => { logWhole(todayKey(), mealNow(), m.name, { ...per, micros: m.makes > 1 ? undefined : m.micros }, "Your meal · USDA / Open Food Facts", m.items, false); return "Logged for today ✓"; };
 
   return (
     <>
@@ -58,9 +62,10 @@ function Body({ d }: { d: Data }) {
         </div>
         <ActionMenu label={m.name} top={[
           { icon: MI.share, label: "Share", onClick: share },
-          { icon: MI.calendar, label: "Meal plan", onClick: () => { addToPlan(m); return "Added to your meal plan ✓"; } },
+          { icon: MI.list, label: "Meal plan", onClick: () => { addToPlan(m); return "Added to your meal plan ✓"; } },
           { icon: MI.added, label: "Log", onClick: log },
         ]} groups={[
+          [{ icon: MI.calendar, label: "Put on calendar", sub: "Once or more often, as planned", onClick: () => setCal(true) }],
           [{ icon: MI.edit, label: "Rename", onClick: () => setNaming(true) }],
           [{ icon: MI.remove, label: "Remove", onClick: () => setUndo(() => removeMeal(m.id)) }],
         ]} />
@@ -101,6 +106,7 @@ function Body({ d }: { d: Data }) {
           <MealParts c={looking || !m.parts ? null : { kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, micros: m.micros, parts: m.parts, missing: m.missing ?? [] }} makes={m.makes} />
         </section>
       )}
+      {cal && <ScheduleSheet name={m.name} often onClose={() => setCal(false)} onPick={(day, more) => { for (const k of [day, ...more]) logWhole(k, mealNow(), m.name, { ...per, micros: m.makes > 1 ? undefined : m.micros }, "Your meal · USDA / Open Food Facts", m.items, true); setCal(false); }} />}
     </>
   );
 }

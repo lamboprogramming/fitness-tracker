@@ -16,6 +16,9 @@ import { Fold } from "@/components/FoldSection";
 import { MicrosFold } from "@/components/food/Micros";
 import { foodEmoji } from "@/components/HomeToday";
 import { mealCatOf, saveLog } from "@/lib/assistant";
+import { logWhole, planOnCalendar } from "@/lib/dayMeals";
+import { todayKey } from "@/lib/dates";
+import { ScheduleSheet } from "@/components/ScheduleSheet";
 import { scaleMicros, sumMicros } from "@/lib/micros";
 import { targets } from "@/lib/nutrition";
 import { getData, update } from "@/lib/store";
@@ -57,6 +60,7 @@ function Body({ d }: { d: Data }) {
   const [open, setOpen] = useState<number | null>(null);
   const [naming, setNaming] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [cal, setCal] = useState(false);
   const [undo, setUndo] = useState<Undo | null>(null);
   const timer = useRef(0);
   const showUndo = (u: Undo) => { setUndo(u); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), 7000); };
@@ -124,6 +128,7 @@ function Body({ d }: { d: Data }) {
             : <h1 className="title plan-title">{p.name?.trim() || "My meal plan"}</h1>}
         </div>
         <ActionMenu label="Meal plan" top={[
+          { icon: MI.calendar, label: "Calendar", close: true, onClick: () => setCal(true) },
           { icon: MI.share, label: "Share", onClick: () => shareLink(p.name || "Meal plan", shareUrl(mealsPayload(p.name?.trim() || "My meal plan", p.meals.filter((m) => m.items.trim()).map((m) => ({ name: m.label, items: m.items, makes: m.makes })), p.days, d.profile?.firstName))) },
         ]} groups={[
           [{ icon: MI.edit, label: "Rename", onClick: () => setNaming(true) }],
@@ -178,6 +183,8 @@ function Body({ d }: { d: Data }) {
       </Fold>
 
       {undoBar}
+      {/* Put the plan on the calendar (owner, Dec 15): its meals go on each day you pick, as planned ○. */}
+      {cal && <ScheduleSheet name={p.name || "Meal plan"} often startMany onClose={() => setCal(false)} onPick={(day, more) => { const r = planOnCalendar(getData(), [day, ...more]); setCal(false); showUndo({ text: `Meals planned on ${r.n} day${r.n === 1 ? "" : "s"}`, fn: r.undo }); }} />}
     </>
   );
 }
@@ -189,7 +196,8 @@ function MealFold({ d, m, i, open, onToggle, onRemove }: { d: Data; m: PlanMeal;
   const set = (fn: (x: PlanMeal) => void) => setPlan((p) => { fn(p.meals[i]); });
   const n = (v: string) => Math.max(0, Math.round(Number(v.replace(/\D/g, "")) || 0));
   const looking = !!m.items.trim() && m.checked !== m.items;
-  const log = () => { saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" }); setLogged(true); return "Logged for today"; };
+  // With its numbers when they were looked up for these words (a recipe's words would count the whole pot).
+  const log = () => { if (m.checked === m.items && m.kcal) logWhole(todayKey(), mealCatOf(m.label), m.label, m, "Meal plan · USDA / Open Food Facts", m.items, false); else saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" }); setLogged(true); return "Logged for today"; };
   const summary = !m.items.trim() ? "Tap to add foods" : `${m.items.replace(/\s\+\s|\n/g, ", ")}${m.kcal ? ` · ${m.kcal} cal${m.makes ? " a serving" : ""}` : ""}`;
   void d;
   return (

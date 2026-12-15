@@ -2991,3 +2991,46 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .meal-part .num { text-align: right; white-space: nowrap; }
 .meal-part.miss small { color: var(--warn); }
 .add-chip { font-size: 14px; }
+
+/* Today's food on Home (owner, Dec 15): eaten ✓ / planned ○, macros, one ⋯ per meal. */
+.food-today { display: flex; flex-direction: column; gap: 12px; }
+.ft-nums { display: flex; flex-direction: column; gap: 8px; }
+.ft-left { font-size: 22px; }
+.ft-bar { display: flex; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.ft-bar i { display: block; height: 100%; background: var(--accent-fill); }
+.ft-bar i.pl { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent-fill) 55%, transparent) 0 4px, transparent 4px 8px); }
+.ft-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ft-macros span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ft-macros b { font-size: 15px; }
+.ft-macros b small { font-weight: 600; color: var(--text-muted); font-size: 12px; }
+.ft-macros i { display: block; height: 4px; border-radius: 99px; max-width: 100%; min-width: 4px; }
+.ft-rows { display: flex; flex-direction: column; border-top: 1px solid var(--line, rgba(127,127,127,.18)); }
+.ft-row { display: flex; align-items: center; gap: 10px; min-height: 56px; border-bottom: 1px solid var(--line, rgba(127,127,127,.18)); }
+.ft-row:last-child { border-bottom: 0; }
+.ft-tick { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--text-muted); background: transparent; color: var(--on-accent); font-weight: 900; font-size: 14px; display: grid; place-items: center; padding: 0; }
+.ft-tick.on { background: var(--accent-fill); border-color: var(--accent-fill); }
+.ft-tick:disabled { opacity: .55; }
+.ft-main { flex: 1; min-width: 0; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.ft-main b { font-size: 15.5px; }
+.ft-main small { color: var(--text-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-kcal { flex: none; font-weight: 800; font-size: 15px; }
+.ft-kcal small { font-weight: 600; color: var(--text-muted); font-size: 12px; }
+.ft-row.planned .ft-main b { color: var(--text-muted); }
+.ft-row.from-plan { padding-right: 44px; }
+.ft-add { margin-top: 2px; }
+
+/* Log sheet: when, meal, again in one tap, Giddit's 2 picks. */
+.ql-when { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ql-when .input { width: auto; flex: 1; min-width: 140px; }
+.ql-again .chip { display: flex; flex-direction: column; align-items: flex-start; gap: 0; height: auto; min-height: 48px; padding: 6px 12px; max-width: 190px; }
+.ql-again .qa-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 166px; }
+.ql-picks { display: flex; flex-direction: column; gap: 8px; }
+.ql-pick { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--text); padding: 10px 14px; min-height: 56px; }
+.ql-pick b { display: block; font-size: 15px; }
+.ql-pick small { display: block; font-size: 13px; }
+.ql-pick .small { flex: none; font-weight: 700; }
+.stack-xs { display: flex; flex-direction: column; gap: 6px; }
+.quick-log .seg { background: var(--surface-2); }
+.quick-log .seg button { height: 40px; }
+.quick-log .seg.full { grid-template-columns: repeat(4, 1fr); }
+.quick-log .seg.full button { padding: 0 6px; }

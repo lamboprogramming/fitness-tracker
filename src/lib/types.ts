@@ -158,6 +158,8 @@ export type Meal = {
   counted?: "auto" | "none"; // auto = numbers filled in from the food databases from the words; none = no food found in them
   src?: string; // where the numbers came from: "USDA", "Open Food Facts · Brand", "Label scan", "You entered" (accuracy, Dec 12)
   micros?: Micros; // fiber, sugar, sodium, vitamins… when the food database had them
+  planned?: boolean; // planned, not eaten yet (owner, Dec 15): a future day, or later today; doesn't count until ticked
+  said?: string; // the words it was logged from ("1.5 chicken breasts"), so it can be saved as a meal and looked up again
 };
 
 /** Journal entry (3.8): one per day. Body weight here is also the day's weigh-in for the weight goal (3.11). */

@@ -182,6 +182,38 @@ ok(microsFromOff({ sodium_100g: 0.0428, "vitamin-d_100g": 0.000002 }, "_100g")?.
   ok(JSON.stringify(decodeLink(encodeLink(o))) === JSON.stringify(o), "meal link decodes the same");
 }
 
+// Food for a day (owner, Dec 15): eaten vs planned, meals grouped, one-tap again, Giddit's 2 picks.
+{
+  const { mealGroups, dayTotals, recentGroups } = require("../src/lib/dayMeals") as typeof import("../src/lib/dayMeals");
+  const { mealPicks } = require("../src/lib/mealPicks") as typeof import("../src/lib/mealPicks");
+  const { totals } = require("../src/lib/food") as typeof import("../src/lib/food");
+  const day = "2026-12-15", prev = "2026-12-14";
+  const fd = structuredClone(d) as Data;
+  fd.journal = {
+    [prev]: { date: prev, notes: "", meals: [
+      { uid: "a", cat: "lunch", time: "12:00", text: "Chicken breast", said: "6 oz chicken breast", kcal: 280, protein: 52, carbs: 0, fat: 6 },
+      { uid: "b", cat: "lunch", time: "12:00", text: "White rice", said: "1 cup white rice", kcal: 205, protein: 4, carbs: 45, fat: 0 },
+    ] },
+    [day]: { date: day, notes: "", meals: [
+      { uid: "c", cat: "breakfast", time: "08:00", text: "Eggs", kcal: 210, protein: 18, carbs: 2, fat: 15 },
+      { uid: "e", cat: "dinner", time: "", text: "Salmon", kcal: 350, protein: 34, carbs: 0, fat: 22, planned: true },
+    ] },
+  } as unknown as Data["journal"];
+  const t = dayTotals(fd, day);
+  ok(t.eaten.kcal === 210 && t.planned.kcal === 350, `eaten ${t.eaten.kcal} / planned ${t.planned.kcal}`);
+  ok(totals(fd.journal[day].meals).kcal === 210, "planned food doesn't count as eaten");
+  const gs = mealGroups(fd, prev);
+  ok(gs.length === 1 && gs[0].kcal === 485 && gs[0].items === "6 oz chicken breast\n1 cup white rice", `lunch group ${JSON.stringify(gs[0]?.items)}`);
+  ok(mealGroups(fd, day).map((g) => g.cat).join() === "breakfast,dinner" && mealGroups(fd, day)[1].planned, "groups in meal order, dinner planned");
+  ok(recentGroups(fd, day).some((g) => g.text === "Chicken breast, White rice"), "recent meals for one tap");
+  for (const c of ["breakfast", "lunch", "dinner", "snack"] as const) {
+    const p = mealPicks(fd, day, c);
+    ok(p.length === 2 && p.every((x) => x.why.length > 5) && new Set(p.map((x) => x.key)).size === 2, `2 picks with reasons for ${c}: ${p.map((x) => x.name).join(" / ")}`);
+  }
+  fd.foodAvoid = ["chicken", "salmon", "beef"];
+  ok(mealPicks(fd, day, "dinner").every((p) => !/chicken|salmon|beef/i.test(p.items)), "picks leave out foods you avoid");
+}
+
 console.log(`${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
 
