@@ -9,6 +9,7 @@ import { Screen } from "@/components/Chrome";
 import type { Data } from "@/lib/types";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
 import { howtoFor, videoUrl } from "@/lib/content/howto";
+import { moveType } from "@/lib/moves";
 
 export default function MovePage() {
   return (
@@ -29,15 +30,4 @@ function Body({ d }: { d: Data }) {
       steps={h?.steps ?? []} feel={h?.feel} avoid={h?.avoid}
     />
   );
-}
-
-/** What kind of move this is, in a word (owner, Dec 15: "Move" told you nothing). Read from the name. */
-function moveType(name: string): string {
-  const n = name.toLowerCase();
-  if (/stretch|pose|child|pigeon|cobra|fold|twist|butterfly|reach/.test(n)) return "Stretch";
-  if (/breath/.test(n)) return "Breathing";
-  if (/circle|swing|cat-cow|march|jumping jack|pull-apart|walk|jog|bike|row machine|roll/.test(n)) return "Warm-up";
-  if (/plank|hold|wall sit|hollow|bird dog|dead bug|crunch|sit-up|v-up|bug/.test(n)) return "Core";
-  if (/sprint|jump|hop|bound|skip|rope|burpee|climber|high knees|shuffle|slam|throw/.test(n)) return "Power & cardio";
-  return "Strength";
 }

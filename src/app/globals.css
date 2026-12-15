@@ -2612,3 +2612,8 @@ html[data-partlook="b"] .part-look .part-fig[data-zoom="full1"] svg + svg { disp
 .ck-head-row .pop-menu { top: 48px; right: 0; }
 .tabbar .train-tab.live.paused .train-ic { animation: none; opacity: .75; }
 .tabbar .train-tab.live .live-clock { font-size: 14px; }
+/* ⓘ mid-workout (owner, Dec 15): the one exercise page, laid over the workout. Same padding as a screen. */
+.move-layer { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; padding: calc(22px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; animation: sheet-up .2s ease-out; }
+.move-layer .float-top { position: absolute; }
+.back-pill { background: var(--surface); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.move-layer > * { flex-shrink: 0; }

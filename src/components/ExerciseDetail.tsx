@@ -11,11 +11,13 @@ import { FoundationCard } from "./FoundationCard";
 export type DetailFact = { v: string; k: string };
 
 export function ExerciseDetail({
-  name, part, facts, video, save, steps, feel, avoid, notes, children, primary, similarHref,
+  name, part, facts, video, save, steps, feel, avoid, notes, children, primary, similarHref, onBack,
 }: {
   name: string; part: string; facts: DetailFact[]; video: string; save?: ReactNode;
   steps: string[]; feel?: string; avoid?: string; notes?: string; children?: ReactNode;
   primary?: { label: string; on?: boolean; onClick: () => void }; similarHref?: string;
+  /** Shown over a live workout (owner, Dec 15): the back button returns to the workout instead of leaving it. */
+  onBack?: () => void;
 }) {
   const pi = partInfo(part);
   const from = pi?.color ?? "#7cc22e", to = pi?.to ?? "#1f3a10";
@@ -26,7 +28,7 @@ export function ExerciseDetail({
         <span className="hero-word">{part}</span>
       </div>
       <div className="float-top" style={{ right: 14, display: "flex", justifyContent: "space-between" }}>
-        <BackButton />
+        {onBack ? <button className="btn small back-pill" onClick={onBack}>‹ Back to the workout</button> : <BackButton />}
         {save && <span style={{ background: "var(--surface)", borderRadius: "50%" }}>{save}</span>}
       </div>
 

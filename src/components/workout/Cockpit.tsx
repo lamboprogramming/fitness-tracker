@@ -16,8 +16,10 @@ import { clock } from "@/lib/dates";
 import { partnerSets } from "@/lib/together";
 import type { Data, Extra, SetEntry, Workout, WorkoutExercise } from "@/lib/types";
 import { uid } from "@/lib/store";
-import { allExercises, elapsedSeconds, lastTime } from "@/lib/workouts";
-import { howtoFor, videoUrl } from "@/lib/content/howto";
+import { elapsedSeconds, lastTime } from "@/lib/workouts";
+import type { Line } from "@/lib/library";
+import { WatchMoves } from "../WatchMoves";
+import { MoveInfo } from "../MoveInfo";
 import { countDown, nudge, timerMs, type Timer } from "./timer";
 import { XIcon } from "../Icons";
 
@@ -299,66 +301,28 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
       )}
       {!warmView && warm.length > 0 && i === 0 && <button className="link small" style={{ alignSelf: "center" }} onClick={() => setWarmView(true)}>‹ Back to the warm-up</button>}
       <button className="link small" style={{ alignSelf: "center" }} onClick={onList}>See all exercises ›</button>
-      {info && <HowToSheet d={d} list={list.map((x) => ({ name: x.e.name, id: x.e.exerciseId, part: w.blocks.indexOf(x.b) + 1, area: x.b.part }))} at={i} onClose={() => setInfo(false)} />}
+      {info && <MoveLayer d={d} title={w.name} list={list.map((x) => x.e)} at={i} onClose={() => setInfo(false)} />}
     </div>
   );
 }
 
-/** ⓘ during a workout (owner, Dec 15: "way too much going on"): just how to do it and a YouTube button, a back
- *  button to the workout, and the other moves in this workout to hop to. Nothing else. */
-function steps(d: Data, name: string, id: string) {
-  const h = howtoFor(name);
-  const ex = allExercises(d).find((x) => x.id === id);
-  return { h, steps: (ex?.steps?.length ? ex.steps : h?.steps) ?? [] };
-}
-
-function HowToSheet({ d, list, at, onClose }: { d: Data; list: { name: string; id: string; part: number; area: string }[]; at: number; onClose: () => void }) {
-  // Info only (owner, Dec 15): tapping another move shows its how-to right here; Back returns to the workout where
-  // you left off. Steps show the first 3, then View more.
+/** ⓘ during a workout (owner, Dec 15: one way to show a move, one way to see them all): the same exercise page as
+ *  everywhere, over the workout, with Back returning to where you were. "View all exercises" opens the same Watch the
+ *  moves list as a workout's page; How-to steps there switches this layer to that move. */
+function MoveLayer({ d, title, list, at, onClose }: { d: Data; title: string; list: WorkoutExercise[]; at: number; onClose: () => void }) {
   const [view, setView] = useState(at);
-  const [more, setMore] = useState(false);
+  const [all, setAll] = useState(false);
   const cur = list[view] ?? list[at];
-  const { h, steps: st } = steps(d, cur.name, cur.id);
-  const shown = more ? st : st.slice(0, 3);
-  const parts = [...new Set(list.filter((_, k) => k !== view).map((x) => x.part))];
-  const pick = (k: number) => { setView(k); setMore(false); document.querySelector(".howto-sheet")?.scrollTo({ top: 0, behavior: "smooth" }); };
+  const lines: Line[] = list.map((e) => {
+    const t = e.sets[0]?.target ?? 10;
+    return { name: e.name, extra: "", amount: "", reps: t, secs: e.kind === "timed" ? t : null, text: e.name };
+  });
+  if (all) return <WatchMoves title={title} lines={lines} onClose={() => setAll(false)} onSteps={(k) => { setView(k); setAll(false); }} />;
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div className="sheet howto-sheet" role="dialog" aria-modal="true" aria-label={`How to do ${cur.name}`} onClick={(ev) => ev.stopPropagation()}>
-        <button className="link howto-back" onClick={onClose}>‹ Back to the workout</button>
-        <span className="small muted">{view === at ? "You're on this one" : `Part ${cur.part} · ${cur.area}`}</span>
-        <h2 className="title" style={{ fontSize: 24, margin: 0 }}>{cur.name}</h2>
-        <div className="howto-tabs">
-          <span className="howto-tab on">How to do it</span>
-          <a className="howto-tab yt" href={videoUrl(cur.name, h)} target="_blank" rel="noopener noreferrer">▶ YouTube</a>
-        </div>
-        {st.length === 0 && <span className="small muted">No written steps for this one yet. The video shows how it&apos;s done.</span>}
-        {shown.map((t, k) => (
-          <div key={k} className="row" style={{ alignItems: "flex-start" }}><span className="step-n">{k + 1}</span><span style={{ color: "var(--text-2)" }}>{t}</span></div>
-        ))}
-        {st.length > 3 && <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setMore(!more)}>{more ? "Show less" : `View more (${st.length - 3})`}</button>}
-        {more && (h?.feel || h?.avoid) && (
-          <div className="stack-sm" style={{ gap: 6 }}>
-            {h?.feel && <span className="small"><b className="accent">Feel it in:</b> {h.feel}</span>}
-            {h?.avoid && <span className="small"><b style={{ color: "var(--warn)" }}>Avoid:</b> {h.avoid}</span>}
-          </div>
-        )}
-        <div className="howto-list">
-          <span className="label">Other moves in this workout</span>
-          {parts.map((pn) => (
-            <div key={pn} className="howto-part">
-              <span className="howto-part-name">Part {pn} · {list.find((x) => x.part === pn)!.area}</span>
-              {list.map((x, k) => x.part !== pn || k === view ? null : (
-                <div key={k} className="howto-item">
-                  <button className="howto-row" onClick={() => pick(k)}>
-                    <span className="grow">{x.name}{k === at && <span className="small muted"> · you&apos;re on this one</span>}</span><span className="muted" aria-hidden>›</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="move-layer" role="dialog" aria-modal="true" aria-label={cur.name}>
+      <MoveInfo key={view} d={d} name={cur.name} id={cur.exerciseId} onBack={onClose}>
+        <button className="btn block" onClick={() => setAll(true)}>View all exercises in this workout · {list.length}</button>
+      </MoveInfo>
     </div>
   );
 }
