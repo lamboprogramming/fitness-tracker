@@ -12,13 +12,17 @@ import { macroCheck, targets } from "@/lib/nutrition";
 import { uid, update } from "@/lib/store";
 import type { Data, Meal, MealCategory, SavedFood } from "@/lib/types";
 import { FoodRow } from "../JournalFuel";
+import { MicrosFold } from "./Micros";
+import { scaleMicros, sumMicros } from "@/lib/micros";
 import { MEAL_CATS } from "../DayLog";
 
 export const C_CARB = "#2ab3a6", C_FAT = "#7c3aed", C_PRO = "#f2a93b";
 
 /** Goal − Food = Left, then the three macro bars. */
 export function CaloriesLeft({ d, date }: { d: Data; date: string }) {
-  const t = totals((d.journal[date]?.meals ?? []).filter((m) => m.text.trim()));
+  const meals = (d.journal[date]?.meals ?? []).filter((m) => m.text.trim());
+  const t = totals(meals);
+  const mic = sumMicros(meals.map((m) => m.micros));
   const g = targets(d);
   const left = g.kcal - t.kcal;
   return (
@@ -41,6 +45,7 @@ export function CaloriesLeft({ d, date }: { d: Data; date: string }) {
           </div>
         ))}
       </div>
+      <MicrosFold m={mic.m} note={mic.withData < meals.length ? `From ${mic.withData} of ${meals.length} foods; the rest had no label numbers.` : undefined} />
       {!g.set && <span className="small muted">These are starting numbers. Set your goal (lose, maintain or gain) for numbers made for you.</span>}
     </section>
   );
@@ -121,7 +126,7 @@ export function logFood(f: SavedFood, n: number, cat: MealCategory, days: string
   update((x) => {
     for (const date of days) {
       const j = (x.journal[date] ??= blankEntry(date));
-      const m: Meal = { uid: uid(), cat, time: date === today ? nowHM() : "", text: f.brand && !f.name.toLowerCase().includes(f.brand.toLowerCase()) ? `${f.brand} ${f.name}` : f.name, serving: n === 1 ? f.serving : `${+n.toFixed(2)} × ${f.serving}`, kcal: k(f.kcal), protein: k(f.protein), carbs: k(f.carbs), fat: k(f.fat), src: f.src || "You entered" };
+      const m: Meal = { uid: uid(), cat, time: date === today ? nowHM() : "", text: f.brand && !f.name.toLowerCase().includes(f.brand.toLowerCase()) ? `${f.brand} ${f.name}` : f.name, serving: n === 1 ? f.serving : `${+n.toFixed(2)} × ${f.serving}`, kcal: k(f.kcal), protein: k(f.protein), carbs: k(f.carbs), fat: k(f.fat), src: f.src || "You entered", ...(f.micros ? { micros: scaleMicros(f.micros, n) } : {}) };
       j.meals.push(m);
       j.updatedAt = Date.now();
     }
@@ -208,6 +213,7 @@ export function FoodDetail({ d, food, date, meal, onAdded, onBack }: { d: Data; 
             <span key={l}><span className="mb-track"><span style={{ width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%`, background: c }} /></span><small className="num">{Math.round((v / Math.max(1, goal)) * 100)}%</small><small className="muted">{l}</small></span>
           ))}
         </div>
+        <MicrosFold m={scaleMicros(f.micros, n)} />
       </div>
 
       {warn && (

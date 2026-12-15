@@ -157,6 +157,7 @@ export type Meal = {
   uid: string; cat: MealCategory; time: string; text: string; serving?: string; kcal?: number; protein?: number; carbs?: number; fat?: number;
   counted?: "auto" | "none"; // auto = numbers filled in from the food databases from the words; none = no food found in them
   src?: string; // where the numbers came from: "USDA", "Open Food Facts · Brand", "Label scan", "You entered" (accuracy, Dec 12)
+  micros?: Micros; // fiber, sugar, sodium, vitamins… when the food database had them
 };
 
 /** Journal entry (3.8): one per day. Body weight here is also the day's weigh-in for the weight goal (3.11). */
@@ -304,8 +305,10 @@ export type Data = {
  * Guided Answers link (/guided#…) that shows exact weights, reps and food portions. */
 export type FoodGoal = { kcal?: number; protein?: number; carbs?: number; fat?: number; aim?: "lose" | "maintain" | "gain"; rate?: number; auto?: boolean; heightIn?: number; sex?: "m" | "f" };
 /** A food with its numbers for one serving (search, scan, or typed). */
-export type SavedFood = { name: string; brand?: string; serving: string; kcal: number; protein: number; carbs: number; fat: number; code?: string; src?: string };
-export type PlanMeal = { label: string; items: string; kcal: number; protein: number; carbs?: number; fat?: number };
+/** Micronutrients and the rest of the label, per serving, only when a food database gave them (never guessed). */
+export type Micros = Partial<Record<"fiber" | "sugar" | "satFat" | "sodium" | "cholesterol" | "potassium" | "calcium" | "iron" | "vitC" | "vitD", number>>;
+export type SavedFood = { name: string; brand?: string; serving: string; kcal: number; protein: number; carbs: number; fat: number; code?: string; src?: string; micros?: Micros };
+export type PlanMeal = { label: string; items: string; kcal: number; protein: number; carbs?: number; fat?: number; micros?: Micros; missing?: string[] /* foods the databases didn't have */; checked?: string /* the words the numbers were looked up for */ };
 /** A meal plan: one day of meals you repeat for `days` days. Built by you, or by the assistant and then edited. */
 export type MealPlan = { createdAt: number; days: number; name?: string; meals: PlanMeal[]; shopping: { aisle: string; items: string[] }[]; by?: "ai" | "me"; checkedAt?: number /* numbers checked against the food databases */ };
 

@@ -10,6 +10,8 @@ import { XIcon } from "../Icons";
 import { MEAL_OPTIONS, logFood, mealNow } from "./FoodBits";
 import { resolveAll, type Resolved } from "@/lib/foodLookup";
 import { macroCheck } from "@/lib/nutrition";
+import { scaleMicros } from "@/lib/micros";
+import { MicrosFold } from "./Micros";
 import type { MealCategory, SavedFood } from "@/lib/types";
 
 type Row = { key: number; label: string; source: string | null; food: SavedFood | null; servings: number };
@@ -86,6 +88,7 @@ export function QuickLog({ date, onClose, listen = false, initialText = "" }: { 
                     </label>
                   ))}
                 </div>
+                <MicrosFold m={scaleMicros(r.food.micros, r.servings)} />
                 {macroCheck(r.food, r.servings) && (
                   <label className="macro-warn"><input type="checkbox" checked={sure.includes(r.key)} onChange={(e) => setSure((xs) => (e.target.checked ? [...xs, r.key] : xs.filter((x) => x !== r.key)))} /><span><b>Double-check</b> {macroCheck(r.food, r.servings)} Tick if it&apos;s right.</span></label>
                 )}

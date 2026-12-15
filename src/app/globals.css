@@ -2963,3 +2963,20 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .set-group-head b { font-size: 16px; }
 .set-group-body { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 12px; }
 .set-group-body > .card { box-shadow: none; }
+
+/* More nutrients (Dec 15): one quiet row that opens the rest of the label. */
+.micros { display: flex; flex-direction: column; gap: 6px; }
+.micros-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-top: 1px solid var(--divider); padding: 10px 0 2px; color: var(--text); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.micros-list { display: flex; flex-direction: column; gap: 2px; }
+.micro-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14.5px; border-bottom: 1px solid var(--divider); }
+.micro-row b { font-weight: 700; }
+.micro-dv { min-width: 42px; text-align: right; font-size: 13px; }
+.scan-torch { position: absolute; right: 10px; bottom: 10px; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; font-size: 14px; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(8px); cursor: pointer; }
+.scan-torch[aria-pressed="true"] { background: var(--accent-fill); color: #111; }
+
+/* Meal plan (Dec 15 clean-up): the plan's name is the title, one total card, meals fold to one line. */
+.plan-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-kcal { font-family: var(--font-head); font-size: 26px; font-weight: 800; }
+.plan-sum .mb-track { height: 8px; }
+.plan-days-row { border-top: 1px solid var(--divider); padding-top: 10px; }
+.quick-log > * { flex-shrink: 0; } /* long result lists scroll; buttons keep their height */

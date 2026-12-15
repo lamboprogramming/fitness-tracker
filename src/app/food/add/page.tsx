@@ -34,6 +34,8 @@ function Body({ d }: { d: Data }) {
   const [msg, setMsg] = useState("");
   const [picked, setPicked] = useState<SavedFood | null>(null);
   const [photoHits, setPhotoHits] = useState<SavedFood[]>([]);
+  const [scanKey, setScanKey] = useState(0);
+  const [scanMiss, setScanMiss] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const back = `/food${date !== todayKey() ? `?date=${date}` : ""}`;
 
@@ -58,7 +60,7 @@ function Body({ d }: { d: Data }) {
     setBusy(true); setMsg(`Looking up ${code}…`);
     const r = await scanCode(code);
     setBusy(false);
-    if ("error" in r) setMsg(r.error); else { setMsg(""); setPicked(r); }
+    if ("error" in r) { setMsg(r.error); setScanMiss(true); } else { setMsg(""); setScanMiss(false); setPicked(r); }
   };
   const photo = async (f?: File) => {
     if (!f) return;
@@ -94,7 +96,8 @@ function Body({ d }: { d: Data }) {
       {msg && <span className="small muted" role="status">{msg}</span>}
       {photoHits.length > 0 && <FoodList title="From your photo" list={photoHits} onPick={setPicked} />}
 
-      {mode === "scan" && <BarcodeScan onCode={scanned} busy={busy} />}
+      {mode === "scan" && <BarcodeScan key={scanKey} onCode={scanned} busy={busy} />}
+      {mode === "scan" && scanMiss && <button className="btn block" onClick={() => { setScanMiss(false); setMsg(""); setScanKey((k) => k + 1); }}>Scan again</button>}
 
       {mode === "search" && (
         <>

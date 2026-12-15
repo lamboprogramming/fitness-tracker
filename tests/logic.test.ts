@@ -7,6 +7,9 @@ import { estimateSeconds, STARTER } from "../src/lib/workouts";
 import { keywordMatch, balanceText } from "../src/lib/queue";
 import { blankEntry, logValue, logsOf, parseClock, removeLog, setValue, sleepBetween } from "../src/lib/journal";
 import type { Data } from "../src/lib/types";
+import { parseFoodText } from "../src/lib/foodLookup";
+import { codeVariants, validCode } from "../src/lib/nutrition";
+import { scaleMicros, sumMicros, microsFromOff } from "../src/lib/micros";
 
 let fails = 0, passes = 0;
 const ok = (cond: boolean, msg: string) => { if (cond) passes++; else { fails++; console.log("FAIL", msg); } };
@@ -146,6 +149,29 @@ ok(balanceText(STARTER.filter((e) => ["Arms", "Legs"].includes(e.body_part)).sli
   for (const k of ["tmpl-universal-20", "tmpl-seated-power", "tmpl-gym-athletic"]) ok(!!LIBRARY_ALL.find((w) => w.key === k), `template ${k}`);
   ok(LIBRARY_ALL.find((w) => w.key === "tmpl-seated-power")!.seated === true, "seated template is seated");
 }
+
+// Food words → items and amounts (Dec 15: "a chicken breast and a half with some rice, yogurt with some nuts").
+{
+  const P = (t: string) => parseFoodText(t).map((x) => `${x.qty}|${x.unit ?? ""}|${x.name}`);
+  const eq = (t: string, want: string[]) => ok(JSON.stringify(P(t)) === JSON.stringify(want), `parse "${t}" → ${JSON.stringify(P(t))}`);
+  eq("a chicken breast and a half with some rice", ["1.5||chicken breast", "1||rice"]);
+  eq("1.5 chicken breasts + 1 cup rice, yogurt with almonds", ["1.5||chicken breasts", "1|cup|rice", "1||yogurt", "1||almonds"]);
+  eq("one and a half cups of rice", ["1.5|cup|rice"]);
+  eq("half a cup of oats", ["0.5|cup|oats"]);
+  eq("1½ cups milk", ["1.5|cup|milk"]);
+  eq("1 1/2 cups rice", ["1.5|cup|rice"]);
+  eq("chicken breast x2", ["2||chicken breast"]);
+  eq("mac and cheese and a banana", ["1||mac and cheese", "1||banana"]);
+  eq("2 eggs, 1 cup rice and 6 oz chicken", ["2||eggs", "1|cup|rice", "6|oz|chicken"]);
+  eq("trail mix 2 cups", ["1||trail mix 2 cups"]);
+}
+// Barcodes: check digits catch misreads; UPC-A and EAN-13 are the same product.
+ok(validCode("3017620422003") && validCode("049000028911") && !validCode("049000028912") && validCode("96385074"), "barcode check digits");
+ok(JSON.stringify(codeVariants("049000028911")) === JSON.stringify(["049000028911", "0049000028911"]), "UPC-A also tried as EAN-13");
+// Micros: scaled and summed, label grams → mg.
+ok(JSON.stringify(scaleMicros({ sodium: 100, fiber: 1.25 }, 1.5)) === JSON.stringify({ sodium: 150, fiber: 1.9 }), "micros scale");
+ok(sumMicros([{ sodium: 100 }, undefined, { sodium: 50, iron: 2 }]).withData === 2 && sumMicros([{ sodium: 100 }, { sodium: 50 }]).m.sodium === 150, "micros sum");
+ok(microsFromOff({ sodium_100g: 0.0428, "vitamin-d_100g": 0.000002 }, "_100g")?.sodium === 43 && microsFromOff({ "vitamin-d_100g": 0.000002 }, "_100g")?.vitD === 2, "Open Food Facts grams → mg / mcg");
 
 console.log(`${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
