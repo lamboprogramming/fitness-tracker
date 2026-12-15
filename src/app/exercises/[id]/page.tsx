@@ -13,6 +13,7 @@ import { helperMuscles, mainMuscle, swapsFor } from "@/lib/muscles";
 import { allExercises, findExercise, sortedWorkouts, weightText } from "@/lib/workouts";
 import { videoUrl } from "@/lib/content/howto";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
+import { moveType } from "@/lib/moves";
 
 // Exercise how-to (3.3), stage 1: muscles worked, steps, and your history. The animated demo and the muscle map
 // come later (handoff section 7, items 2 and 7).
@@ -44,7 +45,7 @@ function Body({ d }: { d: Data }) {
   return (
     <ExerciseDetail
       name={e.name} part={e.body_part} video={videoUrl(e.name)}
-      facts={[{ v: mainMuscle(e) ?? e.body_part, k: "Main muscle" }, { v: e.equipment, k: "Equipment" }, { v: e.secondary.length ? `+${e.secondary.length} more` : "Focused", k: "Helpers" }]}
+      facts={[{ v: mainMuscle(e) ?? e.body_part, k: "Main muscle" }, { v: e.equipment, k: "Equipment" }, { v: moveType(e.name), k: "Type" }]}
       save={<button className="icon-btn" style={{ color: fav ? "var(--accent)" : "var(--text-faint)" }} aria-pressed={fav} aria-label={fav ? "Saved: tap to unsave" : "Save this exercise"}
         onClick={() => update((dd) => { dd.favourites = fav ? dd.favourites.filter((x) => x !== e.id) : [...dd.favourites, e.id]; })}><BookmarkIcon on={fav} size={20} /></button>}
       steps={e.steps} notes={e.notes}

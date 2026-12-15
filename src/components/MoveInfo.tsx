@@ -15,7 +15,7 @@ export function MoveInfo({ d, name, id, onBack, children }: { d: Data; name: str
   if (e) {
     return (
       <ExerciseDetail name={e.name} part={e.body_part} video={videoUrl(e.name)} onBack={onBack}
-        facts={[{ v: mainMuscle(e) ?? e.body_part, k: "Main muscle" }, { v: e.equipment, k: "Equipment" }, { v: e.secondary.length ? `+${e.secondary.length} more` : "Focused", k: "Helpers" }]}
+        facts={[{ v: mainMuscle(e) ?? e.body_part, k: "Main muscle" }, { v: e.equipment, k: "Equipment" }, { v: moveType(e.name), k: "Type" }]}
         steps={e.steps} notes={e.notes}>{children}</ExerciseDetail>
     );
   }
