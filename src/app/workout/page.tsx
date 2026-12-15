@@ -138,7 +138,7 @@ function Body({ d }: { d: Data }) {
           {scope === "w" && wHits.map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} />)}
           {scope === "ex" && exHits.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
           {(scope === "ex" ? !exHits.length : !wHits.length) && (
-            <span className="small muted">No {scope === "ex" ? "exercises" : "workouts"} for “{q.trim()}”.{(scope === "ex" ? wHits.length : exHits.length) ? ` See ${scope === "ex" ? "Workouts" : "Exercises"} above.` : " Try a body part, a move, or equipment like dumbbell."}</span>
+            <span className="small muted">No {scope === "ex" ? "exercises" : "workouts"} for “{q.trim()}”.{(scope === "ex" ? wHits.length : exHits.length) ? ` See ${scope === "ex" ? "Workouts" : "Exercises"} above.` : " Try a body part, an exercise, or equipment like dumbbell."}</span>
           )}
         </div>
       )}
@@ -157,8 +157,8 @@ function Body({ d }: { d: Data }) {
         <TrainAtSwitch d={d} />
         <CuratedCards />
         {(routines.length > 0 || (d.myPlans ?? []).length > 0) && (
-          <Link className="build-own" href="/workout?tab=mine">
-            <span className="grow"><b>My workouts &amp; plans</b><span className="small muted" style={{ display: "block" }}>{[routines.length ? `${routines.length} workout${routines.length === 1 ? "" : "s"}` : "", (d.myPlans ?? []).length ? `${d.myPlans!.length} plan${d.myPlans!.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</span></span>
+          <Link className="build-own" href="/saved?tab=mine">
+            <span className="grow"><b>Made by me</b><span className="small muted" style={{ display: "block" }}>{[routines.length ? `${routines.length} workout${routines.length === 1 ? "" : "s"}` : "", (d.myPlans ?? []).length ? `${d.myPlans!.length} plan${d.myPlans!.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</span></span>
             <span aria-hidden className="muted">›</span>
           </Link>
         )}

@@ -47,9 +47,9 @@ export const RECOMMENDED_SEVEN: SevenChoice = { recovery: "recovery", rest: "res
 export function shortSlots(w: LibWorkout, fit: Fit, n: ShortN, seven: SevenChoice = RECOMMENDED_SEVEN): Slot[] {
   const { sisters, balance } = family(w, fit);
   const s1 = sisters[0] ?? w, s2 = sisters[1] ?? s1, b1 = balance[0] ?? s1, b2 = balance[1] ?? s2;
-  const again: Slot = { kind: "train", w, why: "Same moves again. Add a rep to each set first; once every set hits the top of the range, add a little weight." };
+  const again: Slot = { kind: "train", w, why: "Same exercises again. Add a rep to each set first; once every set hits the top of the range, add a little weight." };
   const T = (x: LibWorkout, why: string): Slot => ({ kind: "train", w: x, why });
-  const sis = "Same goal, different moves, with a day between so those muscles get about 48 hours to recover.";
+  const sis = "Same goal, different exercises, with a day between so those muscles get about 48 hours to recover.";
   const bals = "Splits the week like upper/lower or push/pull/legs, so each area gets about 48 hours before it works hard again.";
   if (n === 1) return [again];
   if (n === 2) return [T(w, "Day 1."), T(s1, sis)];
@@ -88,13 +88,13 @@ export function addShort(slots: Slot[], days: string[], fit: Fit): Workout[] {
 type Week = { stage: string; what: string; why: string; up: 0 | 1 };
 const BUILD: Week[] = [
   { stage: "Learn it", what: "Light weight, 2 sets of 12–15. Stop each set with 2–3 reps left.", why: "Learn the form and keep soreness low so you come back.", up: 0 },
-  { stage: "Settle in", what: "Same weights. Add 1 set to each move.", why: "About 10 hard sets per muscle each week is what builds it.", up: 0 },
+  { stage: "Settle in", what: "Same weights. Add 1 set to each exercise.", why: "About 10 hard sets per muscle each week is what builds it.", up: 0 },
   { stage: "First step up", what: "Add 1–2 reps a set. When every set hits the top of the range, add a little weight.", why: "Reps first, then weight: the job gets a bit harder each week.", up: 0 },
-  { stage: "Check-in", what: "Hold the weights. Write down your best set of each move.", why: "A lighter week lets your body catch up, and gives you a starting number.", up: 0 },
-  { stage: "Build", what: "3–4 sets of 8–12. Harder versions of a few moves.", why: "A new challenge for the same muscles.", up: 1 },
-  { stage: "Build", what: "Add weight again on your main moves.", why: "Keep the climb going.", up: 1 },
+  { stage: "Check-in", what: "Hold the weights. Write down your best set of each exercise.", why: "A lighter week lets your body catch up, and gives you a starting number.", up: 0 },
+  { stage: "Build", what: "3–4 sets of 8–12. Harder versions of a few exercises.", why: "A new challenge for the same muscles.", up: 1 },
+  { stage: "Build", what: "Add weight again on your main exercises.", why: "Keep the climb going.", up: 1 },
   { stage: "Build", what: "Lower every rep slowly (3 seconds) or pause at the hardest point.", why: "Harder without needing heavier gear.", up: 1 },
-  { stage: "Recover", what: "About 20% lighter, same moves.", why: "Rest is where the gains settle in.", up: 0 },
+  { stage: "Recover", what: "About 20% lighter, same exercises.", why: "Rest is where the gains settle in.", up: 0 },
   { stage: "Strong", what: "4 sets of 6–10, heavier.", why: "Now we push strength.", up: 1 },
   { stage: "Strong", what: "Add a superset or a finisher at the end.", why: "More work in the same time.", up: 1 },
   { stage: "Peak", what: "Your heaviest week.", why: "Put the last 10 weeks to work.", up: 1 },
@@ -102,10 +102,10 @@ const BUILD: Week[] = [
 ];
 const REHAB: Week[] = [
   { stage: "Calm it down", what: "Easiest versions, small pain-free range, light or no weight.", why: "Gentle movement helps healing more than full rest.", up: 0 },
-  { stage: "Range", what: "Same moves, a little more range if it stays pain-free.", why: "Get the joint moving fully again before loading it.", up: 0 },
+  { stage: "Range", what: "Same exercises, a little more range if it stays pain-free.", why: "Get the joint moving fully again before loading it.", up: 0 },
   { stage: "Control", what: "Slow every rep: 3 seconds down. Add balance holds.", why: "Control protects the joint when you load it later.", up: 0 },
   { stage: "Check-in", what: "Hold steady. Note how it feels the next morning.", why: "No flare-up the next day means you're ready for more.", up: 0 },
-  { stage: "Strengthen", what: "Next version of each move, a little weight.", why: "Muscles around the injury take the load off it.", up: 1 },
+  { stage: "Strengthen", what: "Next version of each exercise, a little weight.", why: "Muscles around the injury take the load off it.", up: 1 },
   { stage: "Strengthen", what: "Add 1 set or a few reps.", why: "Steady, small steps. No big jumps.", up: 1 },
   { stage: "Longer muscles", what: "Work through the full range, slow on the way down.", why: "Strength at long lengths is what prevents re-injury.", up: 1 },
   { stage: "Ease off", what: "Lighter week, keep the stretching.", why: "Let the new strength settle.", up: 0 },

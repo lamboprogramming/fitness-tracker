@@ -233,7 +233,7 @@ function Profile({ d }: { d: Data }) {
         <div className="field">
           <PickField label="Suggested rest" value={[String(st.rest)]} options={RESTS.map((r) => [String(r), r < 60 ? `${r} sec` : r % 60 ? `${Math.floor(r / 60)} min ${r % 60} s` : `${r / 60} min`])}
             onChange={(v) => v[0] && setSettings((s) => { s.rest = Number(v[0]); })} />
-          <span className="small muted">New moves suggest this rest. Tap ⏱ on a move to time it.</span>
+          <span className="small muted">New exercises suggest this rest. Tap ⏱ on an exercise to time it.</span>
         </div>
         <div className="between">
           <span><b>Auto-start rest</b><span className="small muted" style={{ display: "block" }}>Start the rest timer after every set you check. Circuits and HIIT always do.</span></span>

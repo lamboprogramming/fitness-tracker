@@ -119,7 +119,7 @@ export function PlanShelf({ level = 0 }: { level?: number }) {
   // Round 24 (owner): a few that fit your level, a couple more if you scroll, then View all.
   const fits = PRESETS.map((p, i) => ({ p, i })).sort((a, b) => Math.abs(a.p[3] - Math.min(1, level)) - Math.abs(b.p[3] - Math.min(1, level))).slice(0, 5);
   return (
-    <Shelf title="Complete plans" href="/programs/all" line="Complete and ready to go. Tailor any day or move to fit you, if you like.">
+    <Shelf title="Complete plans" href="/programs/all" line="Complete and ready to go. Tailor any day or exercise to fit you, if you like.">
       {fits.map(({ p, i }) => <PlanCard key={p[0]} i={i} />)}
       <ShowAllCard href="/programs/all" n={PRESETS.length} />
     </Shelf>

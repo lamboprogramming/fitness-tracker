@@ -9,13 +9,13 @@ import { useEffect, useState } from "react";
 import { bagBlocks, bagItems, clearBag, queueSummary, removeFromBag } from "@/lib/queue";
 import { autoCooldown, autoWarmup } from "@/lib/sections";
 import { keepNamed, NameSheet } from "./SavedMenu";
+import { WhenRow } from "./WhenRow";
+import { copyToDays } from "@/lib/repeat";
 import { uid, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
 import { BookmarkIcon } from "./LibraryCards";
-import { ScheduleSheet } from "./ScheduleSheet";
-import { MI } from "./ActionMenu";
 import type { Data, Extra } from "@/lib/types";
-import { BagIcon, PlayIcon, XIcon } from "./Icons";
+import { AddEx, BagIcon, PlayIcon, XIcon } from "./Icons";
 import { howtoFor, videoUrl } from "@/lib/content/howto";
 
 export function GymBag({ d }: { d: Data }) {
@@ -43,15 +43,14 @@ export function GymBag({ d }: { d: Data }) {
   };
   const [naming, setNaming] = useState(false);
   const keep = (name: string, col?: string) => { setKept(keepNamed({ name, kind: "", blocks: bagBlocks(d), extras: extrasOf() }, name, col)); setNaming(false); };
-  const [sched, setSched] = useState(false);
-  const schedule = (day: string) => {
+  const schedule = (day: string, more: string[] = []) => {
     const id = uid();
     update((dd) => {
       dd.workouts[id] = { id, name: d.draft?.name?.trim() || nameOf(), kind: d.draft?.kind ?? "", date: day, status: "planned", createdAt: Date.now(), elapsedMs: 0, blocks: bagBlocks(d), extras: extrasOf(), note: "" };
+      copyToDays(dd, id, more);
       delete dd.draft; dd.picks = []; delete dd.pickPairs; delete dd.queueRounds;
     });
-    setSched(false);
-    router.push("/"); // Home shows the week with it on (same as the builder)
+    router.push(more.length ? "/" : `/workout/${id}?repeat=1`); // the day it's on, with "Repeat it?" as the follow-up
   };
   const startNow = () => {
     const id = uid();
@@ -72,10 +71,10 @@ export function GymBag({ d }: { d: Data }) {
       {/* One bar (Dec 12): the bag and Review & Go together, sitting clear of the tab bar's Train button, so
           nothing stacks on top of anything else. Tap the bag side to see or clear moves. */}
       <div className="bag-bar" role="region" aria-label="Your workout so far">
-        <button className="bag-bar-txt" onClick={() => { setSure(false); setOpen(true); }} aria-label={`Your workout bag: ${items.length} move${items.length === 1 ? "" : "s"}. Tap to see or clear`}>
+        <button className="bag-bar-txt" onClick={() => { setSure(false); setOpen(true); }} aria-label={`Your workout bag: ${items.length} exercise${items.length === 1 ? "" : "s"}. Tap to see or clear`}>
           <span className="bag-bar-ic" aria-hidden><BagIcon size={20} /><span className="bag-count num">{items.length > 99 ? "99+" : items.length}</span></span>
           <span className="grow" style={{ minWidth: 0 }}>
-            <b className="num">{items.length} move{items.length === 1 ? "" : "s"} ready</b>
+            <b className="num">{items.length} exercise{items.length === 1 ? "" : "s"} ready</b>
             <span className="small muted num">~{s.minutes} min{s.balance ? ` · ${s.balance}` : ""}</span>
           </span>
         </button>
@@ -89,10 +88,9 @@ export function GymBag({ d }: { d: Data }) {
               <span className="bag-ic" aria-hidden><BagIcon size={22} /></span>
               <div className="grow" style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 18 }}>Your workout bag</b>
-                <div className="small muted num">{items.length} move{items.length === 1 ? "" : "s"} · ~{s.minutes} min{s.balance ? ` · ${s.balance}` : ""}</div>
+                <div className="small muted num">{items.length} exercise{items.length === 1 ? "" : "s"} · ~{s.minutes} min{s.balance ? ` · ${s.balance}` : ""}</div>
               </div>
               {/* Start at the top (owner, Dec 15): the first thing you'd tap once the moves look right. */}
-              {!onBuilder && <button className="btn small primary" onClick={startNow}>Start</button>}
               <button className="icon-btn sm plain" aria-label="Close" onClick={() => setOpen(false)}><XIcon size={20} /></button>
             </div>
             {/* The same cards as the workout's "Watch the moves" list (owner, Dec 15): see the moves you've picked the
@@ -123,19 +121,11 @@ export function GymBag({ d }: { d: Data }) {
               })}
             </div>
             <div className="between">
-              <Link className="link small" href="/workout/categories">+ Add another move</Link>
+              <Link className="link small" href="/workout/categories" aria-label="Add another exercise"><AddEx /></Link>
               <button className={`link small bag-clear-link ${sure ? "sure" : ""}`} onClick={() => (sure ? clearBag() : setSure(true))}>{sure ? "Tap again to empty" : "Clear all"}</button>
             </div>
-            {/* Bottom (owner, Dec 15): keep it for later, or extend it and put it on the calendar. */}
-            {!onBuilder && (
-              <div className="row" style={{ gap: 10 }}>
-                <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to Made by me" : "Save for later"} onClick={() => setNaming(true)}><BookmarkIcon on={!!kept} size={22} /></button>
-                {/* Calendar = one day; Extend = several days or weeks (owner, Dec 15). */}
-                <button className="icon-btn kept-btn" aria-label="Add to calendar" onClick={() => setSched(true)}>{MI.calendar}</button>
-                <Link className="btn grow" href="/workout/new?extend=1">Want to extend?</Link>
-              </div>
-            )}
-            {sched && <ScheduleSheet name={nameOf()} onClose={() => setSched(false)} onPick={schedule} />}
+            {/* When? (owner, Dec 15): Now, Pick a day, or Later. "Repeat it?" comes after a day is picked. */}
+            {!onBuilder && <WhenRow name={nameOf()} kept={!!kept} onNow={startNow} onDay={schedule} onLater={() => setNaming(true)} />}
             {naming && <NameSheet d={d} suggest={d.draft?.name?.trim() || nameOf()} onClose={() => setNaming(false)} onSave={keep} />}
             {kept && <Link className="small accent" href="/saved?tab=mine">Saved to Made by me. Open it to change it, start it or plan it ›</Link>}
           </div>

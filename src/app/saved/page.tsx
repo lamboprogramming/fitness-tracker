@@ -11,6 +11,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CategoryIcon } from "@/components/CategoryIcons";
 import { NoteBar, SavedItem, takeNote, type Note } from "@/components/SavedMenu";
+import { MI } from "@/components/ActionMenu";
+import { newPlan, planColor } from "@/lib/mine";
 import { collectionRoutines, collectionsOf, looseRoutines, newCollection, tintOf } from "@/lib/collections";
 import { Screen } from "@/components/Chrome";
 import { MoveRow } from "@/components/PartShelf";
@@ -26,7 +28,8 @@ export default function SavedPage() {
 
 function Body({ d }: { d: Data }) {
   const params = useSearchParams();
-  const keys = savedWorkoutKeys(d);
+  // Saved › Workouts = what others made that you kept (owner, Dec 15); what you built lives in Made by me.
+  const keys = savedWorkoutKeys(d).filter((k) => !k.startsWith("r:"));
   const exercises = d.favourites.map((id) => findExercise(d, id)).filter((e): e is Exercise => !!e);
   const [tab, setTab] = useState<"w" | "mine" | "ex">(params.get("tab") === "mine" ? "mine" : keys.length || !exercises.length ? "w" : "ex");
   const [note, setNote] = useState<Note | null>(() => takeNote());
@@ -78,7 +81,6 @@ function Body({ d }: { d: Data }) {
 
       {/* Everything else that's yours, in one place (restructure, Dec 12). */}
       <section className="card song-list" aria-label="Also yours" style={{ gap: 0 }}>
-        <Link className="set-row saved-link" href="/workout?tab=mine"><b>My plans</b><span className="grow" /><span aria-hidden>›</span></Link>
         <Link className="set-row saved-link" href="/workout?tab=sent"><b>Sent &amp; shared</b><span className="grow" /><span aria-hidden>›</span></Link>
         <Link className="set-row saved-link" href="/food/plan"><b>Meal plan</b><span className="grow" /><span aria-hidden>›</span></Link>
       </section>
@@ -124,6 +126,14 @@ function MadeByMe({ d, onNote }: { d: Data; onNote: (n: Note) => void }) {
           </div>
         </div>
       )}
+      {(d.myPlans ?? []).length > 0 && <div className="between" style={{ marginTop: 6 }}><h2 className="shelf-title">Plans</h2><button className="link small" onClick={() => router.push(`/programs/mine?id=${newPlan()}`)}>+ New plan</button></div>}
+      {(d.myPlans ?? []).map((p) => (
+        <Link key={p.id} href={`/programs/mine?id=${p.id}`} className="list-item">
+          <span className="li-art lg" aria-hidden style={{ "--from": planColor(p), "--to": "#111418" } as React.CSSProperties}><span className="min-art">{MI.calendar}</span></span>
+          <span className="li-txt"><b>{p.name || "My plan"}</b><span className="num"><span className="mini-tag plan">Plan</span>{p.days.filter((x) => x.length).length} days a week</span></span>
+          <span aria-hidden className="muted">›</span>
+        </Link>
+      ))}
       {loose.length > 0 && <h2 className="shelf-title" style={{ marginTop: 6 }}>{cols.length ? "On their own" : "Your workouts"}</h2>}
       {loose.map((r) => <SavedItem key={r.id} d={d} k={`r:${r.id}`} mine onNote={onNote} />)}
       {!loose.length && !cols.length && (

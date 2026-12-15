@@ -153,7 +153,7 @@ export const CURATED_WORKOUTS: LibWorkout[] = [
   {
     key: "w-kb-strength", cat: "strength", also: ["cross"], pop: ["women"], name: "Kettlebell Strength", focus: "Glutes, Legs, Core, Shoulders", equipment: "One kettlebell (or a dumbbell)", gear: "home", impact: "low",
     format: "Circuits", fig: "0549", parts: ["Full body", "Glutes"],
-    desc: "One kettlebell, the whole body: deadlifts and swings for the glutes, goblet squats for the quads, halos and planks for the core. Light, moderate or heavy, it's the same moves.",
+    desc: "One kettlebell, the whole body: deadlifts and swings for the glutes, goblet squats for the quads, halos and planks for the core. Light, moderate or heavy, it's the same exercises.",
     prep: [["Hip hinge with a broomstick", 10], ["Goblet squat hold", "20s"], ["Halo", 5, "Each way, light"]],
     blocks: [
       { name: "Hinge + Squat", rounds: [2, 3, 4], rest: 60, part: "Glutes", items: [[["Kettlebell deadlift", "Kettlebell swing", "Kettlebell swing"], [12, 15, 20], "Snap the hips, arms just guide"], ["Kettlebell goblet squat", BUILD, SLOW]] },
@@ -315,7 +315,7 @@ export const CURATED_WORKOUTS: LibWorkout[] = [
   {
     key: "a-game-ready", cat: "athletic", also: ["cross"], pop: ["athlete"], name: "Game Ready Full Body", focus: "Legs, Arms, Core, Every Muscle", equipment: "Medicine ball or a basketball, Dumbbells (optional)", gear: "home", impact: "high",
     format: "Circuits", fig: "0685", parts: ["Full body"],
-    desc: "Built like a team's off-season day: jump, slam, throw, push, pull and balance, so every muscle gets work and the body moves as one.",
+    desc: "Built like a team's off-season day: jump, slam, throw, push, pull and balance, so every muscle gets work and the body exercises as one.",
     prep: [["Jog in place", "2min"], ["Leg swings", 10, "Each side"], ["World's greatest stretch", 3, "Each side"], ["Pogo hops", "20s"]],
     blocks: [
       { name: "Power", rounds: [2, 3, 4], rest: 75, part: "Full body", items: [[["Squat jump, land soft", "Squat jump", "Box jump, step down"], [5, 6, 6], "Land quiet"], [["Medicine ball chest pass", "Medicine ball slam", "Medicine ball slam"], [8, 10, 10], "Slam it like you mean it"], [["Overhead throw to a wall", "Medicine ball rotational throw", "Medicine ball rotational throw"], [6, 8, 8], "Each side, turn from the hips"]] },
@@ -327,7 +327,7 @@ export const CURATED_WORKOUTS: LibWorkout[] = [
   {
     key: "a-hand-eye", cat: "athletic", pop: ["athlete"], name: "Hand-Eye & Balance", focus: "Coordination, Reaction, Balance, Core", equipment: "A ball (tennis ball works) and a wall", gear: "none", impact: "low",
     format: "Drills", fig: "0685", parts: ["Full body", "Core"],
-    desc: "Catch, react and balance. The skills every sport uses: eyes, hands and feet working together, on one leg and on the move.",
+    desc: "Catch, react and balance. The skills every sport uses: eyes, hands and feet working together, on one leg and on the exercise.",
     prep: [["Jog in place", "2min"], ["Arm circles", "30s"], ["Single-leg balance", "20s", "Each side"]],
     blocks: [
       { name: "Hands", rounds: [2, 3, 3], rest: 30, part: "Full body", items: [[["Wall ball toss and catch", "Wall ball toss and catch, one hand", "Wall ball toss and catch, alternate hands fast"], ["30s", "40s", "45s"]], [["Ball drop and catch", "Ball drop and catch", "Ball drop and catch, from higher"], [8, 10, 12], "A partner drops, you react. Solo: drop from your own hand"]] },

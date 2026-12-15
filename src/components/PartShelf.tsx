@@ -42,6 +42,7 @@ export function MoveBook({ d, pool, label, hint, named = [], children, groups }:
   groups?: { label: string; pool: Exercise[]; href: string }[] }) {
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
+  const [openG, setOpenG] = useState<Record<string, boolean>>({});
   const p = { part: label };
   const list = pool.filter((e) => keywordMatch(e, q));
   const shown = all || q ? list : list.slice(0, 6);
@@ -75,8 +76,9 @@ export function MoveBook({ d, pool, label, hint, named = [], children, groups }:
 
       {groups && !q ? groups.map((g) => (
         <Fragment key={g.label}>
-          <div className="between mb-group"><b>{g.label}</b>{g.pool.length > 6 && <Link className="link small" href={g.href}>All {g.pool.length} ›</Link>}</div>
-          {g.pool.slice(0, 6).map((e) => (
+          {/* Every move of every area lives here (owner, Dec 15): top 6 per area, "Show all N" opens the rest in place. */}
+          <div className="between mb-group"><b>{g.label}</b>{g.pool.length > 6 && <button className="link small" aria-expanded={!!openG[g.label]} onClick={() => setOpenG((o) => ({ ...o, [g.label]: !o[g.label] }))}>{openG[g.label] ? "Show fewer" : `Show all ${g.pool.length}`}</button>}</div>
+          {(openG[g.label] ? g.pool : g.pool.slice(0, 6)).map((e) => (
             <Fragment key={e.id}>
               <MoveRow d={d} e={e} />
               {e.id === anchor && <PairCard d={d} e={e} onClose={() => setHidden((h) => [...h, e.id])} />}

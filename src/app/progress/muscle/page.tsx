@@ -31,8 +31,8 @@ function Body({ d }: { d: Data }) {
       <BodyPair lit={Object.fromEntries((AREA_LIT[a] ?? []).map((x) => [x, 1]))} tone={g.tone} size="md" />
       <StatCard name={name} sub="Sets per week, last 7 weeks" color={TONES[g.tone].lo} bars={weeks.map((w) => w.sets.get(a) ?? 0)}
         {...bigOf(weeks, a)} />
-      <h2 className="h2">Your moves</h2>
-      {moves.length === 0 && <span className="small muted">No {name.toLowerCase()} moves logged yet.</span>}
+      <h2 className="h2">Your exercises</h2>
+      {moves.length === 0 && <span className="small muted">No {name.toLowerCase()} exercises logged yet.</span>}
       {moves.map((m) => (
         <section key={m.id} className="card" style={{ gap: 8 }}>
           <MoveRow id={m.id} name={m.name} bodyPart={m.ex?.body_part} href={`/exercises/${m.id}`} line={`${m.times} time${m.times === 1 ? "" : "s"} · last ${shortDate(m.last)}`} />

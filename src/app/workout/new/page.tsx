@@ -9,18 +9,19 @@ import { BackButton, Screen } from "@/components/Chrome";
 import { ExerciseControls, REST_OPTIONS, restText } from "@/components/ExerciseControls";
 import { ExerciseChecklist, type Checked } from "@/components/ExerciseChecklist";
 import { DayPlanner, RestWarning, type DayPlan } from "@/components/RepeatSheet";
-import { applyPlan, repeatDays } from "@/lib/repeat";
+import { applyPlan, copyToDays, repeatDays } from "@/lib/repeat";
 import { defaultFit } from "@/lib/library";
 import { SaveRoutine } from "@/components/SaveRoutine";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { getData, uid, update } from "@/lib/store";
 import { BAG_EVENT, bagBlocks } from "@/lib/queue";
 import { keepNamed, NameSheet } from "@/components/SavedMenu";
+import { WhenRow } from "@/components/WhenRow";
 import { BookmarkIcon } from "@/components/LibraryCards";
 import { autoCooldown, autoWarmup, cooldownsFor, warmupsFor } from "@/lib/sections";
 import { BODY_PARTS, KINDS_OF_DAY, type Block, type BlockPart, type Data, type Extra, type Workout, type WorkoutExercise } from "@/lib/types";
 import { FoldChevron, useFolds } from "@/components/Fold";
-import { RepeatTimes } from "@/components/Icons";
+import { AddEx, RepeatTimes } from "@/components/Icons";
 import { SectionMenu } from "@/components/RowMenus";
 import { WatchMoves } from "@/components/WatchMoves";
 import type { Line } from "@/lib/library";
@@ -261,7 +262,7 @@ function Builder({ d }: { d: Data }) {
   })();
   const nMore = Object.keys(later).length;
 
-  const save = (start: boolean, day = date) => {
+  const save = (start: boolean, day = date, ask = false, more: string[] = []) => {
     const id = uid();
     update((dd) => {
       dd.workouts[id] = {
@@ -272,12 +273,13 @@ function Builder({ d }: { d: Data }) {
       };
       const later = Object.fromEntries(Object.entries(dayPlan).filter(([k]) => k !== day));
       if (Object.keys(later).length) applyPlan(dd, { ...dd.workouts[id], status: "planned" }, later, "same", defaultFit(dd));
+      copyToDays(dd, id, more);
       delete dd.draft;
       dd.picks = [];
       delete dd.pickPairs;
     });
     // Planned for a day: back to Home, where the week shows it (owner, Dec 10: the next screen should make sense).
-    router.replace(start ? `/workout/${id}` : "/");
+    router.replace(start ? `/workout/${id}` : ask && !more.length ? `/workout/${id}?repeat=1` : "/");
   };
 
   return (
@@ -320,13 +322,13 @@ function Builder({ d }: { d: Data }) {
 
       <section className="card plan-step">
         <span className="plan-n">{cameWithMoves ? 1 : 2}</span>
-        <b>Pick your moves</b>
+        <b>Pick exercises</b>
         {cameWithMoves && (
-          <div className="seg plan-seg sm" role="group" aria-label="Count new moves">
+          <div className="seg plan-seg sm" role="group" aria-label="Count new exercises">
             {STYLES.map((x) => <button key={x.id} className={style === x.id ? "on" : ""} aria-pressed={style === x.id} onClick={() => setStyle(x.id)}>{x.label}</button>)}
           </div>
         )}
-        <button className="btn primary" onClick={() => setPicking(true)}>+ {nEx ? "Add more moves" : focus ? `Add ${focus.toLowerCase()} moves` : "Add moves"}</button>
+        <button className="btn primary" onClick={() => setPicking(true)} aria-label={focus ? `Add ${focus.toLowerCase()} exercises` : "Add exercises"}><AddEx size={18} /></button>
         <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setFromSheet(true)}>Or start from one of yours</button>
       </section>
 
@@ -338,7 +340,7 @@ function Builder({ d }: { d: Data }) {
             {/* Superset starts from a part's ⋯ (one way, Dec 15); this only ends pairing. */}
             {pairing !== false && <button className="btn tiny primary" onClick={() => setPairing(false)}>Done pairing</button>}
           </div>
-          <span className="small muted">{pairing === false ? "Tap a move to change its sets, reps, weight or time." : pairing ? "Now tap the move to pair it with." : "Tap two moves to do them back to back."}</span>
+          <span className="small muted">{pairing === false ? "Tap an exercise to change its sets, reps, weight or time." : pairing ? "Now tap the exercise to pair it with." : "Tap two exercises to do them back to back."}</span>
         </div>
       )}
       {extraRow("warmup")}
@@ -353,7 +355,7 @@ function Builder({ d }: { d: Data }) {
               <div className="sec-head">
                 <button className="row sec-toggle" style={{ gap: 12, alignItems: "center" }} onClick={() => folds.toggle(b.uid)} aria-expanded={open}>
                   <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + 1}</span>
-                  <span className="sec-titles"><h3>{b.from === "Run" ? "Run" : b.part}</h3><small className="num">{b.from && b.from !== "Run" ? `${b.from} · ` : ""}{b.exercises.length} move{b.exercises.length === 1 ? "" : "s"} · about {Math.max(1, Math.round(estimateSeconds([b]) / 60))} min</small></span>
+                  <span className="sec-titles"><h3>{b.from === "Run" ? "Run" : b.part}</h3><small className="num">{b.from && b.from !== "Run" ? `${b.from} · ` : ""}{b.exercises.length} exercise{b.exercises.length === 1 ? "" : "s"} · about {Math.max(1, Math.round(estimateSeconds([b]) / 60))} min</small></span>
                   <FoldChevron open={open} />
                 </button>
                 <button className={`repeat-badge ${sets > 1 ? "" : "one"}`} style={{ background: "none", border: 0 }} onClick={() => cycleSets(b.uid)} aria-label={`${sets} sets each. Tap to change`}>
@@ -445,9 +447,10 @@ function Builder({ d }: { d: Data }) {
         </div>
       )}
 
-      {nEx > 0 && (
+      {/* Extend is a follow-up, not a choice up front (owner, Dec 15): this only shows when you came here to extend. */}
+      {nEx > 0 && (params.get("extend") === "1" || nMore > 0) && (
         <section className="card" id="extend" style={{ gap: 10, scrollMarginTop: 16 }}>
-          <span><b>Which days?</b><span className="small muted" style={{ display: "block" }}>{nMore ? `${shortDate(date)}, then ${nMore} more day${nMore === 1 ? "" : "s"}. Each one is its own copy you can change.` : `${date === today ? "Today" : shortDate(date)} is ticked. Want to extend? Tap more days, with a stretch or easy cardio in between.`}</span></span>
+          <b>Which days?</b>
           <DayPlanner d={d} from={today} days={stripDays} name={name.trim() || finalKind || "This workout"} plan={dayPlan} onChange={pickDays} fit={defaultFit(d)} />
           {laterPick
             ? <input className="input" type="date" min={today} onChange={(e) => { const k = e.target.value; if (k) { pickDays({ ...dayPlan, [k]: "this" }); setLaterPick(false); } }} aria-label="Pick a later day" />
@@ -474,20 +477,17 @@ function Builder({ d }: { d: Data }) {
       <div className="bottombar">
         <div className="between small">
           {/* Same words as the bag bar you tapped to get here (owner, Dec 12: two bars, one meaning; only one shows at a time). */}
-          <span><b>{nEx} move{nEx === 1 ? "" : "s"}</b> · {nSets} set{nSets === 1 ? "" : "s"}{nMore ? <span className="accent"> · +{nMore} day{nMore === 1 ? "" : "s"}</span> : null}</span>
+          <span><b>{nEx} exercise{nEx === 1 ? "" : "s"}</b> · {nSets} set{nSets === 1 ? "" : "s"}{nMore ? <span className="accent"> · +{nMore} day{nMore === 1 ? "" : "s"}</span> : null}</span>
           <span className="muted">{finalKind ? `${finalKind} · ` : ""}{nEx ? `~${duration(est)}` : ""}</span>
         </div>
         <div className="row">
-          {date === today ? (
-            <>
-              {/* Bookmark (owner, Dec 15): keep it for later, then open it to change, start or put it on the calendar. */}
-              <button className={`icon-btn kept-btn ${kept ? "on" : ""}`} disabled={!nEx || !!kept} aria-pressed={!!kept} aria-label={kept ? "Saved to Made by me" : "Save for later"}
-                onClick={() => setNaming(true)}><BookmarkIcon on={!!kept} size={22} /></button>
-              <button className="btn primary grow" disabled={!nEx} onClick={() => save(true)}>Start</button>
-            </>
+          {date === today && !nMore ? (
+            // When? (owner, Dec 15): Now, Pick a day, or Later. Repeating it is asked after a day is picked.
+            <WhenRow name={name.trim() || finalKind || "This workout"} disabled={!nEx} kept={!!kept}
+              onNow={() => save(true)} onDay={(day, more) => save(false, day, true, more)} onLater={() => setNaming(true)} />
           ) : (
             <button className="btn primary block" disabled={!nEx} onClick={() => save(false)}>
-              {date > today ? `Plan for ${shortDate(date)}` : `Save to ${shortDate(date)}`}
+              {date > today ? `Plan for ${shortDate(date)}` : date === today ? "Save" : `Save to ${shortDate(date)}`}
             </button>
           )}
         </div>
@@ -515,17 +515,17 @@ function StartFrom({ d, onPick, onClose }: { d: Data; onPick: (blocks: Block[], 
         {routines.length > 0 && <span className="label">My workouts</span>}
         {routines.map((r) => (
           <button key={r.id} className="pick-row" onClick={() => onPick(copyBlocks(r.blocks).map((b) => ({ ...b, from: undefined })), r.name, [])}>
-            <b>{r.name}</b><span className="muted small">{r.blocks.reduce((t, b) => t + b.exercises.length, 0)} moves</span>
+            <b>{r.name}</b><span className="muted small">{r.blocks.reduce((t, b) => t + b.exercises.length, 0)} exercises</span>
           </button>
         ))}
         {recent.length > 0 && <span className="label">Recent workouts</span>}
         {recent.map((w) => (
           <button key={w.id} className="pick-row" onClick={() => onPick(copyBlocks(w.blocks, plugInLabel(w)), w.name, strip(w.extras))}>
-            <b>{w.name || "Workout"}</b><span className="muted small">{shortDate(w.date)} · {countExercises(w)} moves</span>
+            <b>{w.name || "Workout"}</b><span className="muted small">{shortDate(w.date)} · {countExercises(w)} exercises</span>
           </button>
         ))}
         {!routines.length && !recent.length && <span className="small muted">Nothing yet. Finish a workout or keep one as yours and it shows up here.</span>}
-        <Link className="link small" href="/workout/browse">Or a ready-made workout: ⋯ → Add its moves ›</Link>
+        <Link className="link small" href="/workout/browse">Or a ready-made workout: ⋯ → Add its exercises ›</Link>
       </div>
     </div>
   );
@@ -568,9 +568,9 @@ function BuilderControls({ e, hiit, last, onChange }: {
 // How a picked move starts (owner, Dec 12): set once in step 1, changed per move with a tap.
 type Style = "muscle" | "strength" | "timed";
 const STYLES: { id: Style; label: string; about: string; sets: number; target: number }[] = [
-  { id: "muscle", label: "Reps", about: "Build muscle: moves start at 3 sets of 10.", sets: 3, target: 10 },
-  { id: "strength", label: "Heavy", about: "Get stronger: moves start at 5 sets of 5, heavier weight.", sets: 5, target: 5 },
-  { id: "timed", label: "Timed", about: "On the clock: moves start at 3 rounds of 40 seconds.", sets: 3, target: 40 },
+  { id: "muscle", label: "Reps", about: "Build muscle: exercises start at 3 sets of 10.", sets: 3, target: 10 },
+  { id: "strength", label: "Heavy", about: "Get stronger: exercises start at 5 sets of 5, heavier weight.", sets: 5, target: 5 },
+  { id: "timed", label: "Timed", about: "On the clock: exercises start at 3 rounds of 40 seconds.", sets: 3, target: 40 },
 ];
 const FOCUS_KIND: Partial<Record<BlockPart, string>> = {
   Chest: "Push day", Back: "Pull day", Shoulders: "Upper body", Arms: "Arms", Legs: "Leg day", Glutes: "Glutes",

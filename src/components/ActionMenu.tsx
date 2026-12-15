@@ -84,6 +84,7 @@ export function ActionMenu({ label, top, groups }: { label: string; top: MenuTop
 // Line icons for menus, same stroke as the rest of the app.
 const s = { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
 export const MI = {
+  addEx: <svg {...s}><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12" /></svg>,
   add: <svg {...s}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M12 8v8M8 12h8" stroke="var(--amenu-bg, #1a1d1a)" strokeWidth="2.2" /></svg>,
   added: <svg {...s}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M8 12.5l2.7 2.7L16 9.5" stroke="var(--amenu-bg, #1a1d1a)" strokeWidth="2.2" /></svg>,
   star: (on: boolean) => <svg {...s}><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill={on ? "currentColor" : "none"} /></svg>,
@@ -100,7 +101,7 @@ export const MI = {
   list: <svg {...s}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>,
   superset: <svg {...s}><path d="M9.5 14.5l5-5" /><path d="M10.5 7.5l1.6-1.6a3.5 3.5 0 015 5l-1.6 1.6M13.5 16.5l-1.6 1.6a3.5 3.5 0 01-5-5l1.6-1.6" /></svg>,
   edit: <svg {...s}><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>,
-  extend: <svg {...s}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M12 12v6" /></svg>,
+  extend: <svg {...s}><path d="M17 3l3 3-3 3" /><path d="M4 11V9a3 3 0 013-3h13" /><path d="M7 21l-3-3 3-3" /><path d="M20 13v2a3 3 0 01-3 3H4" /></svg>,
   swap: <svg {...s}><path d="M4 9h14l-3-3M20 15H6l3 3" /></svg>,
   rounds: <svg {...s}><path d="M19 12a7 7 0 11-2.05-4.95M19 4v4h-4" /></svg>,
   up: <svg {...s}><path d="M12 19V5M6 11l6-6 6 6" /></svg>,

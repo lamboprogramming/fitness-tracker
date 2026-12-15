@@ -30,7 +30,7 @@ const PARTNER: Record<string, { to: string; why: string }> = {
   Quads: { to: "Hamstrings", why: "Front and back of the thigh: balanced legs protect your knees." },
   Hamstrings: { to: "Quads", why: "Back and front of the thigh, one after the other." },
   Glutes: { to: "Core", why: "A strong core lets your glutes push harder and guards your lower back." },
-  Calves: { to: "Core", why: "Calves recover fast: a core move fills the rest." },
+  Calves: { to: "Core", why: "Calves recover fast: a core exercise fills the rest." },
   Core: { to: "Glutes", why: "Core and glutes hold your hips steady together." },
 };
 
@@ -77,7 +77,7 @@ const SHORT: Record<string, string> = {
   Biceps: "front and back of the arm", Triceps: "a full arm in the same time", Forearms: "grip works while your triceps rest",
   Chest: "push then pull keeps your shoulders healthy", Back: "pull then push, no waiting around", Shoulders: "it balances the back of the shoulder",
   "Rear delts": "front and back of the shoulder", Quads: "balanced legs protect your knees", Hamstrings: "back and front of the thigh",
-  Glutes: "a strong core guards your lower back", Calves: "a core move fills the rest", Core: "core and glutes hold your hips steady",
+  Glutes: "a strong core guards your lower back", Calves: "a core exercise fills the rest", Core: "core and glutes hold your hips steady",
 };
 
 export type Rec = { ex: Exercise; why: string };
@@ -120,9 +120,9 @@ export function recsFor(d: Data, { swap, moves, part, have }: { swap?: Exercise;
   if (last && p) push(pool.filter(inArea(p.to)).sort(byGear(last.equipment))[0], `Supersets with ${last.name}: ${SHORT[areaOf(last)] ?? "opposite muscles"}.`);
   const covered = new Set([...moves.map(areaOf), ...out.map((r) => areaOf(r.ex))]);
   const missing = (PART_AREAS[part ?? ""] ?? []).find((a) => !covered.has(a));
-  if (missing) push(pool.filter(inArea(missing)).sort(byGear(mainGear))[0], `No ${missing.toLowerCase()} move in your ${String(part).toLowerCase()} yet. This rounds it out.`);
+  if (missing) push(pool.filter(inArea(missing)).sort(byGear(mainGear))[0], `No ${missing.toLowerCase()} exercise in your ${String(part).toLowerCase()} yet. This rounds it out.`);
   const inPart = pool.filter((e) => e.body_part === part).sort(byGear(mainGear));
-  if (out.length < 2) push(inPart.find((e) => !out.some((r) => r.ex.id === e.id)), mainGear ? `Fits this part, with ${GEAR_WORD[mainGear] ?? mainGear.toLowerCase()} like the rest of your workout.` : "A solid main move to build this part on.");
+  if (out.length < 2) push(inPart.find((e) => !out.some((r) => r.ex.id === e.id)), mainGear ? `Fits this part, with ${GEAR_WORD[mainGear] ?? mainGear.toLowerCase()} like the rest of your workout.` : "A solid main exercise to build this part on.");
   if (out.length < 2) push(inPart.find((e) => !out.some((r) => r.ex.id === e.id) && e.equipment !== out[0]?.ex.equipment), "Same part, different gear, so it hits it a new way.");
   return out.slice(0, 2);
 }

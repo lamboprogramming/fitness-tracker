@@ -90,7 +90,7 @@ export function levelWord(fit: Fit) {
 
 /** A ready-made workout, music-list style (owner, Dec 10): square picture, name, grey line, ⋯ for Start, Save,
  * Share, Add its moves to my workout, Plan it, See the plan, More like this. */
-export function LibRow({ d, w, fit, showCat = true, menu }: { d: Data; w: LibWorkout; fit: Fit; showCat?: boolean; /** a different ⋯ (Saved) */ menu?: ReactNode }) {
+export function LibRow({ d, w, fit, showCat = true, menu, tag }: { d: Data; w: LibWorkout; fit: Fit; showCat?: boolean; /** a different ⋯ (Saved) */ menu?: ReactNode; /** small pill before the details (Saved: "Curated") */ tag?: string }) {
   const c = category(w.cat)!;
   const gear = w.gear === "none" ? "No equipment" : w.gear === "gym" ? "Full gym" : w.equipment.split(",")[0];
   const saved = isSaved(d, `l:${w.key}`);
@@ -99,9 +99,9 @@ export function LibRow({ d, w, fit, showCat = true, menu }: { d: Data; w: LibWor
     <div className="list-item">
       <Link href={`/workout/browse/${w.key}`} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={wash(c)}><span className="min-art"><CategoryIcon k={w.cat} size={30} /></span></Link>
       <Link href={`/workout/browse/${w.key}`} className="li-txt">
-        <b>{w.name}{saved && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
+        <b>{w.name}{saved && !tag && <span className="li-saved" aria-label="Saved"> <BookmarkIcon on size={13} /></span>}</b>
         {/* One line (owner, Dec 15 walkthrough): minutes · where · what it works. Level, reps and rest show once opened. */}
-        <span className="num">{[`${plan(w, fit).minutes} min`, gear, detailsOf(w)[0], w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
+        <span className="num">{tag && <span className="mini-tag">{tag}</span>}{[`${plan(w, fit).minutes} min`, gear, detailsOf(w)[0], w.impact === "low" ? "Low impact" : null].filter(Boolean).join(" · ")}</span>
         {hit.length > 0 && <span className="li-limit">⚠ {clashLine(hit)}</span>}
       </Link>
       {menu ?? <WorkoutMenu d={d} w={w} />}

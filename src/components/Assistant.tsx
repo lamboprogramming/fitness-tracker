@@ -254,7 +254,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
 
 /** 3 asks that fit the screen you opened Giddit from. */
 export function suggestFor(d: Data, where = whereAmI()): string[] {
-  if (liveOf(d)) return ["Set my rest to 90 seconds", "Swap this move", "Add 5 lb to my next sets"];
+  if (liveOf(d)) return ["Set my rest to 90 seconds", "Swap this exercise", "Add 5 lb to my next sets"];
   const part = /^(.+) section$/.exec(where)?.[1];
   if (part) return [`Build me a ${part.toLowerCase()} workout`, `${part} plus another body part`, `${part} with supersets`];
   if (where.startsWith("workout page")) return ["Make this one shorter", "Make it easier for me", "Put this on my week"];
@@ -263,7 +263,7 @@ export function suggestFor(d: Data, where = whereAmI()): string[] {
   if (where === "You") return ["How am I doing?", "Change my goals", "Plan my next month"];
   if (where === "Train") return ["Build my workout for today", "Something quick, 20 minutes", "I don't have a machine, swap it"];
   if (where === "Running") return ["Plan a run for me", "Help me run a faster mile", "Build me a 5K plan"];
-  if (where === "Saved") return ["Plan my week with my saved workouts", "Mix my saved moves into a workout", "Build a meal plan"];
+  if (where === "Saved") return ["Plan my week with my saved workouts", "Mix my saved exercises into a workout", "Build a meal plan"];
   return ["What should I do today?", "Build me a plan", "Log my water"];
 }
 
@@ -296,7 +296,7 @@ function LiveChips({ onSend }: { onSend: (t: string) => void }) {
     <div className="ai-quick">
       <span className="label">Change this workout</span>
       <div className="ai-chips">
-        {["Swap the move I'm on", "This hurts, give me something easier", "Make the rest of it shorter", "Add a core finisher", "Go heavier with fewer reps"].map((t) => <button key={t} className="chip" onClick={() => onSend(t)}>{t}</button>)}
+        {["Swap the exercise I'm on", "This hurts, give me something easier", "Make the rest of it shorter", "Add a core finisher", "Go heavier with fewer reps"].map((t) => <button key={t} className="chip" onClick={() => onSend(t)}>{t}</button>)}
       </div>
     </div>
   );
@@ -339,7 +339,7 @@ function PlanCard({ d, p, onChange, onClose }: { d: Data; p: ChatPlan; onChange:
   };
   return (
     <div className="ai-card">
-      <div className="between"><b>{p.name}</b><span className="small muted num">{p.items.length} moves · ~{mins} min</span></div>
+      <div className="between"><b>{p.name}</b><span className="small muted num">{p.items.length} exercises · ~{mins} min</span></div>
       {p.items.map((it, i) => {
         const e = exerciseById(it.exId);
         return (

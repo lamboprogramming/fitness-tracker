@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import type { CSSProperties } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
 import { CategoryIcon } from "@/components/CategoryIcons";
-import { LibRow } from "@/components/LibraryCards";
+import { LibRow, SaveButton } from "@/components/LibraryCards";
 import { TrainAtSwitch } from "@/components/TrainAt";
 import { curated, subOf, subWorkouts } from "@/lib/curated";
 import { defaultFit } from "@/lib/library";
@@ -42,7 +42,8 @@ function Body({ d }: { d: Data }) {
         ))}
       </div>
       <section className="stack-sm">
-        <h2 className="shelf-title">{s.name}</h2>
+        {/* Save the whole group (owner, Dec 15): it lands in Saved › Workouts as a Curated plan. */}
+        <div className="between"><h2 className="shelf-title">{s.name}</h2><SaveButton d={d} k={`c:${c.key}/${s.key}`} name={s.name} /></div>
         <span className="small muted">{s.line}</span>
         <div className="stack-sm">{subWorkouts(s).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={false} />)}</div>
       </section>

@@ -143,7 +143,7 @@ export function SavedCard({ d }: { d: Data }) {
   return (
     <Link href="/saved" className="card home-mini">
       <span className="hm-ic" aria-hidden>🔖</span>
-      <span className="grow"><b>Saved · {d.saved.length}</b><span className="small muted">{d.saved.length ? "Your bookmarked workouts and moves" : "Tap the bookmark on any workout to keep it here"}</span></span>
+      <span className="grow"><b>Saved · {d.saved.length}</b><span className="small muted">{d.saved.length ? "Your bookmarked workouts and exercises" : "Tap the bookmark on any workout to keep it here"}</span></span>
       <span aria-hidden>›</span>
     </Link>
   );

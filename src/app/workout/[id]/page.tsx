@@ -33,6 +33,7 @@ import type { Line } from "@/lib/library";
 import { Celebrate } from "@/components/Celebrate";
 import { streaks } from "@/lib/achievements";
 import { RepeatSheet } from "@/components/RepeatSheet";
+import { RepeatAsk } from "@/components/WhenRow";
 import { RepeatIcon } from "@/components/Icons";
 import { defaultFit, libWorkout, placeOf, switchOptions, toWorkout } from "@/lib/library";
 import { suggestWeight } from "@/lib/swap";
@@ -80,6 +81,10 @@ function WorkoutView({ d }: { d: Data }) {
   const [switching, setSwitching] = useState(false);
   const [justDone, setJustDone] = useState(false); // the celebration plays once, right after Finish
   const [repeating, setRepeating] = useState(false);
+  const [repeatN, setRepeatN] = useState<number | undefined>(undefined);
+  // "Repeat it?" (owner, Dec 15): shown once, right after a day was picked (…?repeat=1).
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("repeat") === "1") setAsk(true); }, []);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   // Fold any block (owner, Dec 10): close the warm-up or a section when you're done with it, open it to change it.
   const folds = useFolds(`w:${id}`);
@@ -313,7 +318,7 @@ function WorkoutView({ d }: { d: Data }) {
   const saveEdit = () => setSnapshot(null);
 
   const banner = {
-    planned: { title: w.date === todayKey() ? "Planned for today" : `Planned for ${shortDate(w.date)}`, line: `${total} sets · about ${duration(est)} with rests`, clock: "0:00" },
+    planned: { title: w.date === todayKey() ? "Planned for today" : `Planned for ${shortDate(w.date)}`, line: `${total} sets · about ${duration(est)}`, clock: "0:00" },
     in_progress: { title: "In progress", line: doneSets + skippedSets >= total && total > 0 ? `All ${total} sets ${skippedSets ? `done or skipped (${skippedSets} skipped)` : "done"}` : `${doneSets} of ${total} sets${skippedSets ? ` · ${skippedSets} skipped` : ""} · about ${duration(Math.round((est * (total - doneSets - skippedSets)) / Math.max(1, total)))} left`, clock: clock(elapsed) },
     paused: { title: "Paused", line: "The clock is stopped", clock: clock(elapsed) },
     completed: { title: "Completed · saved", line: `Took ${duration(elapsed)} · we estimated ${duration(est)}${skippedSets ? ` · ${skippedSets} sets skipped` : ""}`, clock: clock(elapsed) },
@@ -399,6 +404,7 @@ function WorkoutView({ d }: { d: Data }) {
       {shared && <span className="small accent" role="status" style={{ wordBreak: "break-all" }}>{shared}</span>}
       {/* Actions row (v5): Pause / Resume, Mark incomplete, Delete… */}
       {/* Live: one ⋯ in the clock bar opens these as cards; no row of buttons above the workout (owner, Dec 10). */}
+      {ask && w.status === "planned" && !editing && <RepeatAsk onClose={() => setAsk(false)} onPick={(n) => { setAsk(false); setRepeatN(n); setRepeating(true); }} />}
       {!editing && wants(d, "water") && <WaterNudge d={d} w={w} />}
       {!editing && w.status === "planned" && <SuggestRow s={sugg} onOp={onSugg} />}
       {/* One clean row (owner, Dec 12): Switch and Share; the rest (open all, delete) sits behind ⋯. */}
@@ -411,7 +417,7 @@ function WorkoutView({ d }: { d: Data }) {
           {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} />}
           {(() => { const keys = [...(w.extras.some((x) => x.where === "warmup") ? ["warmup"] : []), ...w.blocks.map((b) => b.uid), ...(w.extras.some((x) => x.where === "after") ? ["after"] : [])]; const allOpen = keys.every((k) => folds.isOpen(k));
             // The same small ⋯ as everywhere (owner, Dec 15).
-            return <ActionMenu label={w.name} top={[]} groups={[[
+            return <ActionMenu label={w.name} top={w.status === "planned" || w.status === "completed" ? [{ icon: MI.extend, label: "Extend", close: true, onClick: () => setRepeating(true) }] : []} groups={[[
               { icon: MI.list, label: allOpen ? "Close every part" : "Open every part", onClick: () => folds.setAll(keys, !allOpen) },
               ...(reordered(w) ? [{ icon: MI.rounds, label: "Reset to recommended order", onClick: () => mutate((x) => resetOrder(x)) }] : []),
               { icon: MI.remove, label: w.status === "planned" ? "Delete plan" : "Delete workout", onClick: () => setConfirm("delete") },
@@ -616,7 +622,7 @@ function WorkoutView({ d }: { d: Data }) {
           }}
         />
       )}
-      {repeating && <RepeatSheet d={d} w={w} onClose={() => setRepeating(false)} />}
+      {repeating && <RepeatSheet d={d} w={w} preset={repeatN} onClose={() => { setRepeating(false); setRepeatN(undefined); }} />}
       {undo && (
         <div className="undo-bar" role="status">
           <span className="grow">{undo.text}</span>
@@ -648,14 +654,11 @@ function WorkoutView({ d }: { d: Data }) {
         <div data-part="after" className="part-anchor" />
         <ExtrasCard canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
           onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />
-        {/* Want to extend? sits at the very end, after the cool-down (owner, Dec 15). */}
-        {(w.status === "completed" || w.status === "planned") && !editing && (
+        {/* Extend is a follow-up (owner, Dec 15): after finishing, "Liked it? Make it a plan." Planned days get it from ⋯. */}
+        {w.status === "completed" && !editing && (
           <button className="card repeat-card" onClick={() => setRepeating(true)}>
-            <span className="repeat-ic" aria-hidden><RepeatIcon size={22} /></span>
-            <span className="grow" style={{ textAlign: "left" }}>
-              <b style={{ display: "block" }}>Want to extend?</b>
-              <span className="small muted">{w.status === "completed" ? "Build on this exact workout: a few more days, or weeks. Same, or a little heavier." : "Same workout on more days you pick."}</span>
-            </span>
+            <span className="repeat-ic" aria-hidden>{MI.extend}</span>
+            <b className="grow" style={{ textAlign: "left" }}>Liked it? Make it a plan.</b>
             <span className="link">›</span>
           </button>
         )}

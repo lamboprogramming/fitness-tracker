@@ -27,7 +27,7 @@ const YOU = ["/you", "/food", "/journal", "/friends", "/learn", "/places", "/pro
 function trainTarget(d: Data): { href: string; live: boolean; label: string; w?: Workout } {
   const ws = Object.values(d.workouts);
   const live = ws.find((w) => w.status === "in_progress" || w.status === "paused");
-  if (live) return { href: `/workout/${live.id}`, live: true, label: "Live", w: live };
+  if (live) return { href: `/workout/${live.id}`, live: true, label: "Train", w: live };
   // Train is navigation only (owner, Dec 15): it opens the Train page (next workout + its one Start). The Start bar on
   // a workout page is the only way to start it, so the tab never looks like a second Start.
   return { href: "/train", live: false, label: "Train" };
@@ -88,8 +88,9 @@ function LiveTab({ w, here }: { w: Workout; here: boolean }) {
   const run = t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}h` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
   return (
     <>
-      <span className="train-ic"><span className="live-dot" aria-hidden /><span className="live-clock">{resting ? (left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Go") : run}</span></span>
-      <span className="train-label">{resting ? "Rest" : w.status === "paused" ? "Paused" : w.waiting ? "Ready" : "Live"}</span>
+      <span className="train-ic"><span className="live-dot" aria-hidden /><span className="live-clock">{resting ? (left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Go") : w.status === "paused" ? "❚❚" : run}</span></span>
+      {/* One steady label (owner, Dec 15): the state (rest countdown, Go, paused, clock) sits on the button itself. */}
+      <span className="train-label">Train</span>
     </>
   );
 }

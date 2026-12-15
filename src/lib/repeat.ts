@@ -111,3 +111,9 @@ export function repeatWorkout(dd: Data, w: Workout, picked: string[], how: Repea
   }
   return ids;
 }
+
+/** The same workout on more days (Add to calendar › Several days, owner Dec 15): planned copies, nothing else changes. */
+export function copyToDays(dd: Data, id: string, days: string[]): string[] {
+  const w = dd.workouts[id];
+  return w && days.length ? repeatWorkout(dd, w, days, "same") : [];
+}

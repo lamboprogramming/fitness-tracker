@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { ActionMenu, MI, type MenuItem, type MenuTop } from "./ActionMenu";
 import { CategoryIcon } from "./CategoryIcons";
 import { LibRow } from "./LibraryCards";
+import { curatedSub } from "./SavedRows";
 import { scheduleLib } from "./RowMenus";
 import { ScheduleSheet } from "./ScheduleSheet";
 import { XIcon } from "./Icons";
@@ -48,21 +49,36 @@ export function SavedItem({ d, k, mine = false, onNote }: { d: Data; k: string; 
   const menu = <SavedMenu d={d} k={k} mine={mine} onNote={onNote} />;
   if (k.startsWith("l:")) {
     const w = libWorkout(id);
-    return w ? <LibRow d={d} w={w} fit={defaultFit(d)} menu={menu} /> : null;
+    return w ? <LibRow d={d} w={w} fit={defaultFit(d)} menu={menu} tag="Curated" /> : null;
+  }
+  if (k.startsWith("c:")) {
+    // A whole Curated group, saved as a plan (owner, Dec 15): its workouts, from Giddit.
+    const cs = curatedSub(k);
+    if (!cs) return null;
+    const href = `/workout/curated/${cs.c.key}?s=${cs.s.key}`;
+    return (
+      <div className="list-item">
+        <Link href={href} className="li-art lg cat-look" aria-hidden tabIndex={-1} style={{ "--from": cs.c.from, "--to": cs.c.to, "--c": cs.c.color } as React.CSSProperties}>
+          <span className="min-art"><CategoryIcon k={cs.c.icon} size={30} /></span>
+        </Link>
+        <Link href={href} className="li-txt"><b>{cs.s.name}</b><span className="num"><span className="mini-tag">Curated</span><span className="mini-tag plan">Plan</span>{cs.s.workouts.length} workouts</span></Link>
+        {menu}
+      </div>
+    );
   }
   let name = "", sub = "", href = "", color = "#56657A";
   if (k.startsWith("r:")) {
     const r = d.routines[id];
     if (!r) return null;
     name = r.name; href = `/workout/new?routine=${r.id}`;
-    sub = [routineParts(r), plural(moves(r), "move"), r.timesUsed ? `done ${r.timesUsed}×` : null].filter(Boolean).join(" · ");
+    sub = [routineParts(r), plural(moves(r), "exercise"), r.timesUsed ? `done ${r.timesUsed}×` : null].filter(Boolean).join(" · ");
     color = r.blocks[0] ? partColor(r.blocks[0].part) : color;
   } else if (k.startsWith("w:")) {
     const w = d.workouts[id];
     if (!w) return null;
     const done = w.status === "completed" || w.status === "incomplete";
     name = w.name; href = done ? `/day/${w.id}` : `/workout/${w.id}`;
-    sub = `${shortDate(w.date)} · ${plural(moves(w), "move")}`;
+    sub = `${shortDate(w.date)} · ${plural(moves(w), "exercise")}`;
     color = w.blocks[0] ? partColor(w.blocks[0].part) : color;
   } else {
     const p = d.programs.find((x) => x.id === id);
@@ -141,6 +157,16 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
       { icon: MI.share, label: "Share", onClick: () => shareLink(w.name, shareUrl(workoutPayload(w, getData().profile?.firstName || undefined))) },
       { icon: MI.remove, label: "Remove", onClick: () => onNote(unsave(w.name)) },
     ];
+  } else if (k.startsWith("c:")) {
+    const cs = curatedSub(k);
+    if (!cs) return null;
+    label = cs.s.name;
+    const href = `/workout/curated/${cs.c.key}?s=${cs.s.key}`;
+    top = [{ icon: MI.list, label: "Open", close: true, onClick: () => go(href) }];
+    rows = [
+      { icon: MI.share, label: "Share", onClick: () => shareLink(cs.s.name, `${window.location.origin}${href}`) },
+      { icon: MI.remove, label: "Remove", onClick: () => onNote(unsave(cs.s.name)) },
+    ];
   } else {
     const p = d.programs.find((x) => x.id === id);
     if (!p) return null;
@@ -151,7 +177,7 @@ export function SavedMenu({ d, k, mine, onNote }: { d: Data; k: string; mine: bo
   return (
     <>
       <ActionMenu label={label} top={top} groups={[rows]} />
-      {sched && <ScheduleSheet name={label} onClose={() => setSched(false)} onPick={(day) => { book(day); setSched(false); onNote(booked(day)); }} />}
+      {sched && <ScheduleSheet name={label} onClose={() => setSched(false)} onPick={(day, more) => { [day, ...more].forEach((x) => book(x)); setSched(false); onNote(more.length ? { text: `On your calendar: ${more.length + 1} days ✓`, href: "/" } : booked(day)); }} />}
     </>
   );
 }

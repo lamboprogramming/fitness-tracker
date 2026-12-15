@@ -52,7 +52,7 @@ function sortArea(list: Exercise[], n: string): Exercise[] {
 function areaFor(n: string): Area | undefined {
   const m = muscle(n);
   if (m) return { name: m.name, line: m.line, has: m.has, up: m.part === "Arms" ? "Arms" : "Lower body" };
-  if (n === "Upper body" || n === "Lower body" || n === "Arms") return { name: `All ${n.toLowerCase()}`, line: `The best moves for each area. Search for the rest.`, has: (e) => (partsIn(n as PartName) as readonly string[]).includes(e.body_part), up: n === "Arms" ? "Arms" : n };
+  if (n === "Upper body" || n === "Lower body" || n === "Arms") return { name: `All ${n.toLowerCase()}`, line: `The best exercises for each area. Search for the rest.`, has: (e) => (partsIn(n as PartName) as readonly string[]).includes(e.body_part), up: n === "Arms" ? "Arms" : n };
   const p = partInfo(n);
   if (!p || !["Chest", "Back", "Shoulders", "Core"].includes(n)) return undefined;
   return { name: label(n), line: LINE[n] ?? p.line, has: (e) => e.body_part === n, up: UPPER.has(n) ? "Upper body" : "" };
@@ -71,7 +71,7 @@ function Tile({ name, href, fem, n, label: shown }: { name: string; href: string
   return (
     <Link href={href} className="bt-tall" style={{ "--tone": TONES[toneOf(figOf(name))].lo } as React.CSSProperties}>
       <Fig part={figOf(name)} fem={fem} />
-      <span className="bt-cap"><b>{shown ?? label(name)}</b><small>{n} moves</small></span>
+      <span className="bt-cap"><b>{shown ?? label(name)}</b><small>{n} exercises</small></span>
     </Link>
   );
 }
@@ -100,7 +100,7 @@ function Body({ d }: { d: Data }) {
         <>
           {/* BodyPair (one layout, Dec 15): front and back, this area lit in its group colour. */}
           {(() => { const k = figOf(sp.get("m")!); return <BodyPair lit={litOf(k)} tone={toneOf(k)} female={fem} size="md" />; })()}
-          <p className="small muted" style={{ margin: 0 }}>{m.line} Tap + on the moves you want.</p>
+          <p className="small muted" style={{ margin: 0 }}>{m.line}</p>
           <MoveBook d={d} pool={sortArea(allExercises(d).filter(m.has), sp.get("m")!)} label={m.name}
             groups={INSIDE[sp.get("m")!] ? INSIDE[sp.get("m")!].flatMap((a) => (a === "Arms" ? INSIDE.Arms : [a])).map((a) => {
               const am = areaFor(a);
@@ -109,10 +109,10 @@ function Body({ d }: { d: Data }) {
         </>
       ) : (
         <>
-          <p className="small muted" style={{ margin: 0 }}>{group ? `Pick an area, or open all of ${group.toLowerCase()} at once.` : "Pick a muscle group, then an area, and tap + on the moves you want."}</p>
           <div className="bt-list">
-            {items.map((n) => <Tile key={n} name={n} n={countOf(d, n)} fem={fem} href={hrefOf(n, group ?? undefined)} />)}
+            {/* "All …" first in every group (owner, Dec 15): the one most people tap first. */}
             {all && <Tile name={all} label={`All ${all.toLowerCase()}`} n={countOf(d, all)} fem={fem} href={`/workout/categories?m=${encodeURIComponent(all)}`} />}
+            {items.map((n) => <Tile key={n} name={n} n={countOf(d, n)} fem={fem} href={hrefOf(n, group ?? undefined)} />)}
           </div>
         </>
       )}

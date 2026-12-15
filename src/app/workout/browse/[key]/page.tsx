@@ -17,6 +17,7 @@ import { SaveButton } from "@/components/LibraryCards";
 import { shortDate, todayKey } from "@/lib/dates";
 import { planMove, addWholeToDraft, timeOptions, switchOptions, sided, sectionInDraft, toggleSection, LEVEL_NAMES, TRAIN_AT, withTrainAt, category, defaultFit, libWorkout, libraryHistory, placesOf, plan, swappedCount, toWorkout, type Fit, type Level, type Line } from "@/lib/library";
 import { update } from "@/lib/store";
+import { copyToDays } from "@/lib/repeat";
 import { getPlanFor, setPlanFor } from "@/lib/planFor";
 import { howtoHref, matchExercise } from "@/lib/moves";
 import { STARTER_BY_ID } from "@/lib/workouts";
@@ -159,7 +160,7 @@ function Body({ d }: { d: Data }) {
       </div>
       {changed > 0 && (
         <span className="small" style={{ color: "var(--accent)" }}>
-          {changed} move{changed === 1 ? "" : "s"} changed to fit {d.trainAt === "home" ? "what you have at home" : d.trainAt === "none" ? "no equipment" : place ? "what you have" : "your swaps"}.
+          {changed} exercise{changed === 1 ? "" : "s"} changed to fit {d.trainAt === "home" ? "what you have at home" : d.trainAt === "none" ? "no equipment" : place ? "what you have" : "your swaps"}.
         </span>
       )}
       {/* One view (owner, Dec 15 cleanup): the plain list, with a ⋯ on each part and each move. */}
@@ -169,11 +170,11 @@ function Body({ d }: { d: Data }) {
             <div key={i} className="pp-group">
               <div className={`pp-head ${openParts[i] ? "" : "shut"}`}>
                 {/* Every part starts folded (owner, Dec 15: "start with a compressed menu"): one line, tap to open. */}
-                <button className="grow pp-toggle" style={{ minWidth: 0 }} onClick={() => setOpenParts((o) => ({ ...o, [i]: !o[i] }))} aria-expanded={!!openParts[i]}>
-                  <b>{b.name}</b>
-                  <span className="small muted" style={{ display: "block" }}>{b.lines.length} move{b.lines.length === 1 ? "" : "s"} · {b.rounds > 1 ? `${b.rounds} rounds${b.rest ? `, rest ${clock(b.rest)}` : ""}` : "once through"}</span>
+                <button className="grow pp-toggle row" style={{ minWidth: 0, gap: 12, alignItems: "center" }} onClick={() => setOpenParts((o) => ({ ...o, [i]: !o[i] }))} aria-expanded={!!openParts[i]}>
+                  <span className="grow" style={{ minWidth: 0 }}><b>{b.name}</b>
+                  <span className="small muted" style={{ display: "block" }}>{b.lines.length} exercise{b.lines.length === 1 ? "" : "s"}{b.rounds > 1 ? ` · ${b.rounds} rounds${b.rest ? `, rest ${clock(b.rest)}` : ""}` : ""}</span></span>
+                  <FoldChevron open={!!openParts[i]} />
                 </button>
-                <FoldChevron open={!!openParts[i]} />
                 {(() => { const bi = i - (p.prep.length ? 1 : 0); const ok = bi >= 0 && bi < p.blocks.length; return (
                   <SectionMenu label={b.name} rounds={b.rounds} viaCopy onAddMove={editCopy} onWatch={() => setWatch({ title: b.name, lines: b.lines })}
                     onEdit={editCopy} onRounds={editCopy} onSuperset={editCopy} onRemove={editCopy}
@@ -185,7 +186,7 @@ function Body({ d }: { d: Data }) {
                 const ok = bi >= 0 && bi < p.blocks.length;
                 return (
                   <div key={j} className="pp-line">
-                    <Link className="grow" href={howtoHref(l.name)} style={{ color: "inherit", minWidth: 0 }}>{l.name}{l.was && <span className="small faint"> · instead of {l.was}</span>}{worksOf(l.name) && <span className="pp-works">{worksOf(l.name)}</span>}</Link>
+                    <Link className="grow" href={howtoHref(l.name)} style={{ color: "inherit", minWidth: 0 }}>{l.name}{l.was && <span className="small faint"> · instead of {l.was}</span>}</Link>
                     <span className="pp-amt">{plainAmt(l)}</span>
                     <MoveMenu name={l.name} onSwap={ok ? () => setSwapAt([bi, j]) : undefined} onHowto={() => router.push(howtoHref(l.name))} onEdit={editCopy} edit={l.secs ? "Edit sets & time" : undefined}
                       {...(() => { const m = ok ? planMove(w, fit, bi, l.name, j) : null; return m ? { onAddToMine: () => toggleNamedMove(m.e.exerciseId, m.e.name, m.part), inMine: inQueue(d, m.e.exerciseId) } : {}; })()} />
@@ -195,7 +196,7 @@ function Body({ d }: { d: Data }) {
               {openParts[i] && tipAt(i)}
             </div>
           ))}
-          <button className="watch-btn" onClick={() => setWatch({ title: w.name, lines: planSecs.flatMap((b) => b.lines) })}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the moves</button>
+          <button className="watch-btn" onClick={() => setWatch({ title: w.name, lines: planSecs.flatMap((b) => b.lines) })}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the exercises</button>
         </div>
       )}
 
@@ -205,11 +206,11 @@ function Body({ d }: { d: Data }) {
         {/* Plan button removed (owner, Dec 15): curated workouts are used as they are; it only shows when you came here from a calendar day. */}
         {planFor && <button className="btn grow" onClick={toQueue}>{`Plan for ${shortDate(planFor).replace(/^\w+, /, "")}`}</button>}
         <button className="btn primary grow" onClick={start}>{`Start · ${p.minutes} min`}</button>
-        {/* Calendar = one day (owner, Dec 15); Save is the bookmark up top, Extend the "Want to extend?" card. */}
+        {/* When? (owner, Dec 15): Start now, Calendar = one day, Save = the bookmark up top. */}
         <button className="icon-btn cal-btn" aria-label="Add to calendar" onClick={() => setSched(true)}>{MI.calendar}</button>
         <MusicButton d={d} />
       </div>
-      {sched && <ScheduleSheet name={w.name} onClose={() => setSched(false)} onPick={(day) => { scheduleLib(w, day); setSched(false); setFlash(`On your calendar for ${day === todayKey() ? "today" : shortDate(day)} ✓`); }} />}
+      {sched && <ScheduleSheet name={w.name} onClose={() => setSched(false)} onPick={(day, more) => { const id = scheduleLib(w, day); setSched(false); if (more.length) { update((x) => { copyToDays(x, id, more); }); setFlash(`On your calendar: ${more.length + 1} days ✓`); } else router.push(`/workout/${id}?repeat=1`); }} />}
       {flash && <div className="undo-bar" role="status"><span className="grow">{flash}</span><Link className="link" href="/">See it</Link></div>}
       {/* Runs live in Workouts now (owner, Dec 12); the GPS / treadmill tracker launches from here. */}
       {(key.startsWith("run-") || key.startsWith("track-")) && (
@@ -232,10 +233,7 @@ function Body({ d }: { d: Data }) {
           </ul>
         </>}
       </section>
-      {/* Extend (owner, Dec 15): every workout is one day; take it to 1–7 days or a plan of up to 3 months. */}
-      <button className="build-on" onClick={() => setBuild(true)}>
-        <b>Want to extend?</b>
-      </button>
+      {/* Extend is a follow-up (owner, Dec 15): after a day is picked ("Repeat it?"), after finishing, or from ⋯ (?extend=1). */}
       {build && <ExtendSheet d={d} w={w} fit={fit} onClose={() => setBuild(false)} />}
       {sheet === "switch" && (
         <SwitchSheet
@@ -257,7 +255,7 @@ function Body({ d }: { d: Data }) {
                 <div className="seg full">
                   {LEVEL_NAMES.map((l, i) => <button key={l} className={fit.level === i ? "on" : ""} aria-pressed={fit.level === i} onClick={() => setFit({ ...fit, level: i as Level })}>{l}</button>)}
                 </div>
-                <span className="small muted">Changes the version of each move, the reps and the rounds. Your usual level is in Profile.</span>
+                <span className="small muted">Changes the version of each exercise, the reps and the rounds. Your usual level is in Profile.</span>
               </>
             )}
             {sheet === "time" && (
@@ -284,7 +282,7 @@ function Body({ d }: { d: Data }) {
               <div className="stack">
                 <TrainAtSwitch d={d} compact />
                 <div className="stack-sm">
-                  <button className={`pick-row ${!place ? "on" : ""}`} onClick={() => setPlace(null)}><b>Any equipment</b><span className="muted">Moves as written</span></button>
+                  <button className={`pick-row ${!place ? "on" : ""}`} onClick={() => setPlace(null)}><b>Any equipment</b><span className="muted">Exercises as written</span></button>
                   <button className={`pick-row ${place ? "on" : ""}`} onClick={() => setPlace("mine")}>
                     <b>Only what I have</b><span className="muted small">{placeSummary(places[0])}</span>
                   </button>
@@ -326,7 +324,6 @@ const LOAD = ["Light", "Moderate", "Heavy"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const firstSentence = (t: string) => (t.match(/^[^.]*\./)?.[0] ?? t);
 /** What a move works, from GIDDIT's exercise list ("Legs", "Back"…); warm-up stretches have none. */
-const worksOf = (name: string) => STARTER_BY_ID.get(matchExercise(name).id)?.body_part;
 // Plain words for beginners: "10 reps", "30 sec", "10 each side".
 const plainAmt = (l: Line) => {
   if (l.secs !== null) return l.secs >= 60 ? `${clock(l.secs)} min` : `${l.secs} sec`;

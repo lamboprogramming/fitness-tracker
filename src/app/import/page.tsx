@@ -97,7 +97,7 @@ function Body({ d }: { d: Data }) {
           {o.ws.map((w, i) => (
             <div key={i} className="between small">
               <span>{w.name}</span>
-              <span className="muted">{w.blocks.reduce((n, b) => n + b.x.length, 0)} moves</span>
+              <span className="muted">{w.blocks.reduce((n, b) => n + b.x.length, 0)} exercises</span>
             </div>
           ))}
         </section>

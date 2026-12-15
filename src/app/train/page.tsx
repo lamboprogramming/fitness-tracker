@@ -54,7 +54,7 @@ function Body({ d }: { d: Data }) {
         <section className="train-empty">
           <span className="te-ic" aria-hidden><PlayIcon size={26} /></span>
           <h2>No workout to preview yet</h2>
-          <p className="muted">Want to start something? Pick a ready-made workout or build one from the moves you like.</p>
+          <p className="muted">Want to start something? Pick a ready-made workout or build one from the exercises you like.</p>
           <div className="row" style={{ gap: 10, alignSelf: "stretch" }}>
             <Link className="btn primary grow" href="/workout">Find a workout</Link>
             <Link className="btn grow" href="/workout/new">Build my own</Link>
@@ -72,8 +72,8 @@ const dayName = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString("en-
 function nextWorkout(d: Data, today: string) {
   const to = addDays(today, 14);
   const ws = Object.values(d.workouts).filter((w) => w.status === "planned" && w.date >= today && w.date <= to)
-    .map((w) => ({ date: w.date, name: w.name || "Workout", look: lookOf(w.blocks, w.kind, w.name), sub: `${countExercises(w)} moves · about ${duration(estimateSeconds(w.blocks, w.extras))}`, href: `/workout/${w.id}` as string | null, w, occ: null as Occurrence | null, moves: w.blocks.flatMap((b) => b.exercises.map((e) => e.name)) }));
-  const os = occurrences(d, today, to).map((o) => ({ date: o.date, name: o.routine.name, look: lookOf(o.routine.blocks, o.routine.kind, o.routine.name), sub: `${o.routine.blocks.reduce((n, b) => n + b.exercises.length, 0)} moves · ${o.routine.planDay ? "from your plan" : "one of yours"}`, href: null, w: null, occ: o, moves: o.routine.blocks.flatMap((b) => b.exercises.map((e) => e.name)) }));
+    .map((w) => ({ date: w.date, name: w.name || "Workout", look: lookOf(w.blocks, w.kind, w.name), sub: `${countExercises(w)} exercises · about ${duration(estimateSeconds(w.blocks, w.extras))}`, href: `/workout/${w.id}` as string | null, w, occ: null as Occurrence | null, moves: w.blocks.flatMap((b) => b.exercises.map((e) => e.name)) }));
+  const os = occurrences(d, today, to).map((o) => ({ date: o.date, name: o.routine.name, look: lookOf(o.routine.blocks, o.routine.kind, o.routine.name), sub: `${o.routine.blocks.reduce((n, b) => n + b.exercises.length, 0)} exercises · ${o.routine.planDay ? "from your plan" : "one of yours"}`, href: null, w: null, occ: o, moves: o.routine.blocks.flatMap((b) => b.exercises.map((e) => e.name)) }));
   return [...ws, ...os].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
 }
 

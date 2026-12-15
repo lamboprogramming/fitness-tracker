@@ -74,7 +74,7 @@ function Body({ d }: { d: Data }) {
             <StrengthSnapshot d={d} />
             <section className="card">
               <div className="between"><span className="card-title">New personal records</span><span className="small accent">{recsThisMonth.length} this month</span></div>
-              {recsThisMonth.length === 0 && <span className="small muted">Lift more weight, or do more reps on a bodyweight move, than ever before and it shows here.</span>}
+              {recsThisMonth.length === 0 && <span className="small muted">Lift more weight, or do more reps on a bodyweight exercise, than ever before and it shows here.</span>}
               {recsThisMonth.map((r) => (
                 <Link key={r.workoutId + r.exerciseId} href={`/day/${r.workoutId}`} className="between list-row">
                   <span>{r.name}<span className="small muted" style={{ display: "block" }}>{shortDate(r.date)}</span></span>

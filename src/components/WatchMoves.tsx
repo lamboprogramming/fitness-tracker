@@ -11,10 +11,10 @@ import { PlayIcon, XIcon } from "./Icons";
 
 export function WatchMoves({ title, lines, onClose, onSteps }: { title: string; lines: Line[]; onClose: () => void; onSteps?: (i: number) => void }) {
   return (
-    <div className="watch" role="dialog" aria-modal="true" aria-label={`Watch the moves: ${title}`}>
+    <div className="watch" role="dialog" aria-modal="true" aria-label={`Watch the exercises: ${title}`}>
       <div className="watch-head">
         <div>
-          <span className="label accent">Watch the moves · {lines.length}</span>
+          <span className="label accent">Watch the exercises · {lines.length}</span>
           <h2 className="title" style={{ fontSize: 24, margin: "4px 0 0" }}>{title}</h2>
         </div>
         <button className="icon-btn" aria-label="Close" onClick={onClose}><XIcon /></button>

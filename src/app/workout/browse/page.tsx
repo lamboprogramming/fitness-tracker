@@ -138,7 +138,7 @@ function Body({ d }: { d: Data }) {
 
       {book && !pt && tab === "exercises" && (
         <section className="stack-sm" id="part-exercises">
-          <span className="small muted">Every move from these workouts. Tap + to add it to your workout. Tap again to take it out.</span>
+          <span className="small muted">Every exercise from these workouts. Tap + to add it to your workout. Tap again to take it out.</span>
           <MoveBook d={d} pool={bookMoves} named={bookNamed} label={cat?.name ?? (who ? WHO[who].name : "")} />
         </section>
       )}

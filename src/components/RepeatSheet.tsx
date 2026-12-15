@@ -112,10 +112,18 @@ export function RestWarning({ w, plan }: { w: Pick<Workout, "date" | "blocks">; 
   );
 }
 
-export function RepeatSheet({ d, w, onClose }: { d: Data; w: Workout; onClose: () => void }) {
+/** preset (owner, Dec 15 "Repeat it? 3 days, 7 days, more…"): 3 = this workout twice more, a day apart; 7 = a week of it
+ *  with recovery between (stretch or easy cardio), one rest day. Anything else starts empty. Every pick can be changed. */
+export function presetPlan(days: string[], n?: number): DayPlan {
+  if (n === 3) return { [days[1]]: "this", [days[3]]: "this" };
+  if (n === 7) return { [days[0]]: "stretch10", [days[1]]: "this", [days[2]]: "cardio", [days[3]]: "this", [days[4]]: "stretch10" };
+  return {};
+}
+
+export function RepeatSheet({ d, w, onClose, preset }: { d: Data; w: Workout; onClose: () => void; preset?: number }) {
   const days = repeatDays(w);
   const fit = useMemo(() => defaultFit(d), [d]);
-  const [plan, setPlan] = useState<DayPlan>({});
+  const [plan, setPlan] = useState<DayPlan>(() => presetPlan(days, preset));
   const ups = heavierPlan(w);
   const [how, setHow] = useState<RepeatHow>("same");
   const [made, setMade] = useState<{ id: string; date: string; choice: DayChoice }[] | null>(null);
@@ -136,9 +144,9 @@ export function RepeatSheet({ d, w, onClose }: { d: Data; w: Workout; onClose: (
 
   return (
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Want to extend?" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Repeat it" onClick={(e) => e.stopPropagation()}>
         <div className="between">
-          <h2 className="h2 row" style={{ margin: 0, gap: 8 }}><RepeatIcon size={20} /> Want to extend?</h2>
+          <h2 className="h2 row" style={{ margin: 0, gap: 8 }}><RepeatIcon size={20} /> Repeat it</h2>
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </div>
 
@@ -176,7 +184,7 @@ export function RepeatSheet({ d, w, onClose }: { d: Data; w: Workout; onClose: (
               <div className="stack-sm">
                 <b>{w.name}: how?</b>
                 <button className={`pick-row ${how === "same" ? "on" : ""}`} aria-pressed={how === "same"} onClick={() => setHow("same")}>
-                  <span><b style={{ display: "block" }}>Exactly the same</b><span className="small muted">Same moves, sets, reps and weight</span></span>
+                  <span><b style={{ display: "block" }}>Exactly the same</b><span className="small muted">Same exercises, sets, reps and weight</span></span>
                 </button>
                 <button className={`pick-row ${how === "heavier" ? "on" : ""}`} aria-pressed={how === "heavier"} onClick={() => setHow("heavier")}>
                   <span>

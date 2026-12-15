@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ActionMenu, MI } from "@/components/ActionMenu";
 import { CategoryIcon } from "@/components/CategoryIcons";
+import { XIcon } from "@/components/Icons";
 import { BackButton, Screen } from "@/components/Chrome";
 import { NoteBar, passNote, SavedItem, type Note } from "@/components/SavedMenu";
 import { collection, collectionRoutines, editCollection, setInCollection, snapshot, tintOf, TINTS } from "@/lib/collections";
@@ -100,7 +101,7 @@ function AddSheet({ d, id, onClose }: { d: Data; id: string; onClose: () => void
   return (
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Add workouts" onClick={(e) => e.stopPropagation()}>
-        <h2 className="h2" style={{ margin: 0 }}>Add workouts</h2>
+        <div className="between"><h2 className="h2" style={{ margin: 0 }}>Add workouts</h2><button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button></div>
         {all.length ? all.map((r) => {
           const on = c.routineIds.includes(r.id);
           return (

@@ -104,8 +104,8 @@ export function ExerciseCard({
             ]}
             groups={[[
               { icon: MI.edit, label: editLabel(e), onClick: () => setMenu("edit") },
-              { icon: MI.add, label: "Add a move after", onClick: () => setMenu("after") },
-              { icon: MI.remove, label: "Remove move", onClick: onRemove },
+              { icon: MI.add, label: "Add an exercise after", onClick: () => setMenu("after") },
+              { icon: MI.remove, label: "Remove exercise", onClick: onRemove },
             ]]} />
         )}
       </div>
@@ -126,7 +126,7 @@ export function ExerciseCard({
       {media ? media([], shoot) : null}
       {menu === "after" && (
         <div className="panel">
-          <span className="small">Add a move right after {e.name}</span>
+          <span className="small">Add an exercise right after {e.name}</span>
           <div className="chips">
             {IDEAS.map((i) => (
               <button key={i} className={`chip ${afterText === i ? "on" : ""}`} style={{ height: 32 }} onClick={() => setAfterText(i)}>{i}</button>

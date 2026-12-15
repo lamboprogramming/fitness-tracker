@@ -11,6 +11,7 @@ import { keepReadyMade } from "@/lib/mine";
 import { ActionMenu, MI } from "./ActionMenu";
 import { shareLink } from "@/lib/share";
 import { getData, update } from "@/lib/store";
+import { copyToDays } from "@/lib/repeat";
 import { inQueue, lastLifted, toggleQueue } from "@/lib/queue";
 import { defaultFit, toWorkout, type LibWorkout } from "@/lib/library";
 import { pairMoves, pairTip } from "@/lib/pairs";
@@ -68,15 +69,16 @@ export function WorkoutMenu({ d, w }: { d: Data; w: LibWorkout }) {
           { icon: MI.share, label: "Share", onClick: () => shareLink(w.name, `${window.location.origin}/workout/browse/${w.key}`) },
         ]]}
       />
-      {sched && <ScheduleSheet name={w.name} onClose={() => setSched(false)} onPick={(day) => { scheduleLib(w, day); setSched(false); }} />}
+      {sched && <ScheduleSheet name={w.name} onClose={() => setSched(false)} onPick={(day, more) => { const id = scheduleLib(w, day); if (more.length) update((x) => { copyToDays(x, id, more); }); setSched(false); }} />}
     </>
   );
 }
 
 /** A ready-made workout on ONE calendar day (owner, Dec 15). */
-export function scheduleLib(w: LibWorkout, day: string) {
+export function scheduleLib(w: LibWorkout, day: string): string {
   const nw = toWorkout(w, defaultFit(getData()), day, "planned");
   update((x) => { x.workouts[nw.id] = nw; });
+  return nw.id;
 }
 
 /**
@@ -93,7 +95,7 @@ export function SectionMenu({ label, rounds, viaCopy, onAddMove, onWatch, onSwap
 }) {
   const next = rounds ? (rounds >= 5 ? 1 : rounds + 1) : 1;
   const top = [
-    onAddMove && { icon: MI.add, label: "Add a move", onClick: onAddMove, close: true },
+    onAddMove && { icon: MI.addEx, label: "+ Add", onClick: onAddMove, close: true },
     onWatch && { icon: MI.play, label: "Watch", onClick: onWatch, close: true },
     onSwap && { icon: MI.swap, label: "Swap", onClick: onSwap, close: true },
   ].filter(Boolean) as { icon: React.ReactNode; label: string; onClick: () => unknown }[];
@@ -105,7 +107,7 @@ export function SectionMenu({ label, rounds, viaCopy, onAddMove, onWatch, onSwap
         onEdit && { icon: MI.edit, label: "Change it in my own copy", onClick: onEdit },
       ])] : [g([
         // Small menu (owner, Dec 15): at most 3 rows. Sets and reps change by tapping a move.
-        onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, onClick: () => { onRounds(next); return `Now ${next === 1 ? "once through" : `${next} times`} ✓`; } },
+        onRounds && { icon: MI.rounds, label: `Rounds: ${rounds ?? 1}`, onClick: () => { onRounds(next); return `Now ${next === 1 ? "1 round" : `${next} rounds`} ✓`; } },
         onSuperset && { icon: MI.superset, label: "Superset", onClick: onSuperset },
         onRemove && { icon: MI.remove, label: "Remove part", onClick: onRemove },
       ])]} />
@@ -134,7 +136,7 @@ export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove, edit, onAddT
         // Borrow it (owner, Dec 15): any move can go into the workout you're building, grouped by body part there.
         ...(onAddToMine ? [{ icon: inMine ? MI.added : MI.queue, label: inMine ? "In my workout ✓" : "Add to my workout", onClick: onAddToMine }] : []),
         ...(onEdit ? [{ icon: MI.edit, label: edit ?? "Edit sets & weight", onClick: onEdit }] : []),
-        ...(onRemove ? [{ icon: MI.remove, label: "Remove move", onClick: onRemove }] : []),
+        ...(onRemove ? [{ icon: MI.remove, label: "Remove exercise", onClick: onRemove }] : []),
       ]]} />
   );
 }

@@ -2822,3 +2822,20 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .search-scope.three { grid-template-columns: repeat(3, 1fr); }
 .col-hero .col-menu { position: absolute; top: 10px; right: 10px; z-index: 2; color: #fff; }
 .col-hero .col-menu .dots-btn { color: #fff; }
+.mini-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 1px 7px; margin-right: 6px; border-radius: 999px; background: var(--surface-3); color: var(--text-muted); vertical-align: 1px; }
+.mini-tag.plan { background: var(--accent-soft-bg); color: var(--accent); }
+.when-row { display: flex; gap: 10px; align-items: center; }
+.when-row .btn.primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.when-row .when-ic { width: 52px; height: 52px; flex: none; border-radius: 14px; }
+.when-row .when-ic.on { color: var(--accent); }
+.repeat-ask { gap: 10px; }
+.repeat-ask .ra-ic { display: inline-grid; color: var(--accent); }
+.repeat-card .repeat-ic svg { width: 22px; height: 22px; }
+.li-txt span.mini-tag { display: inline-block; font-size: 11px; line-height: 1.5; overflow: visible; -webkit-line-clamp: unset; }
+.li-txt span.mini-tag.plan { color: var(--accent); }
+/* Add to calendar: One day / Several days (owner, Dec 15). */
+.seg.sched-mode { display: grid; grid-template-columns: 1fr 1fr; width: 100%; background: var(--surface-2); }
+.sched-weeks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* "+ Add" with the exercise icon (owner, Dec 15). */
+.addx { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.addx svg { flex: none; }

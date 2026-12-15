@@ -22,7 +22,7 @@ import { elapsedSeconds, estimateSeconds, workoutsOn } from "@/lib/workouts";
 import { LogSheetModal, waterOz, hm } from "./DayLog";
 import { latestWeight, setWeight } from "./ProfileSheet";
 import { AddToDay } from "./AddToDay";
-import { PlayIcon } from "./Icons";
+import { PlayIcon, XIcon } from "./Icons";
 
 const partsOf = (w: { blocks: Workout["blocks"] }) => [...new Set(w.blocks.map((b) => b.part))];
 export const volumeOf = (w: Workout) => Math.round(w.blocks.reduce((t, b) => t + b.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).reduce((m, s) => m + (Number(s.weight) || 0) * s.target * (e.perSide ? 2 : 1), 0), 0), 0));
@@ -374,7 +374,7 @@ function RestTimerSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Rest timer" onClick={(ev) => ev.stopPropagation()}>
-        <div className="between"><h2 className="h2" style={{ margin: 0 }}>Rest timer</h2><button className="btn small" onClick={onClose}>Close</button></div>
+        <div className="between"><h2 className="h2" style={{ margin: 0 }}>Rest timer</h2><button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button></div>
         {end ? (
           <>
             <b className="num rest-big" role="timer">{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Go!"}</b>

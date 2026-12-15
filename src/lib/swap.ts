@@ -80,7 +80,7 @@ export function swapOptions(d: Data | null, e: WorkoutExercise, reason: SwapReas
     if (reason === "hurts") { if (JUMPY.test(x.name)) continue; score += (curTier - tier) * 2; if (tier > curTier) score -= 3; }
     if (reason === "change" && x.equipment === curEq) score += 1;
     if (twin && !(reason === "hurts" && tier > curTier)) score += 20;
-    const level = twin ? "Same move" : tier < curTier ? "Easier" : tier > curTier ? "Harder" : same ? "Same muscles" : "Same area";
+    const level = twin ? "Same exercise" : tier < curTier ? "Easier" : tier > curTier ? "Harder" : same ? "Same muscles" : "Same area";
     out.push({ ex: x, why: `${level} · ${x.equipment}`, score });
   }
   return out.sort((a, b) => b.score - a.score || a.ex.name.localeCompare(b.ex.name)).slice(0, 5);
