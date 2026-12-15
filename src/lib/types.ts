@@ -92,6 +92,7 @@ export type Workout = {
   extras: Extra[];
   noWarmup?: boolean; // "No warm-up today": the warm-up card folds to one line
   feeling?: number; // 1–5, journal card at the end
+  felt?: string; // "How did that feel?" (owner, Dec 15): one tap after a workout, e.g. "glad"; sets effort when it says easy or hard
   effort?: "easy" | "right" | "tough"; // How hard was that? (owner, Dec 12): only for next time's progression, never to make today easier
   routineId?: string; // the routine it came from
   scheduleId?: string; // the routine schedule it came from (once or weekly)

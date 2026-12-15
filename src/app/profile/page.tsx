@@ -138,7 +138,6 @@ function Profile({ d }: { d: Data }) {
 
       {/* 4. Training */}
       <section className="card" style={{ gap: 12 }}>
-        <span className="label">Training</span>
         <div className="field">
           <span style={{ fontWeight: 600 }}>My level</span>
           <div className="seg" style={{ alignSelf: "flex-start" }}>
@@ -261,7 +260,6 @@ function Profile({ d }: { d: Data }) {
       <SettingsGroup k="notify" title="Notifications" sub="What GIDDIT reminds you about">
       {/* 6. Notifications */}
       <section className="card" style={{ gap: 0 }}>
-        <span className="label" style={{ marginBottom: 4 }}>Notifications</span>
         {NOTIFY.map((n) => (
           <Row key={n.k} title={n.t} sub={n.sub}>
             <Switch label={n.t} on={n.k === "tips" ? p.tips : st.notify[n.k]} onChange={(v) => {
@@ -291,7 +289,6 @@ function Profile({ d }: { d: Data }) {
       <SettingsGroup k="privacy" title="Privacy & data" sub="Who sees what, downloads, backup">
       {/* 7. Privacy */}
       <section className="card">
-        <span className="label">Privacy</span>
         <Link className="link small" href="/privacy" style={{ alignSelf: "flex-start" }}>Read how GIDDIT uses your data ›</Link>
         {a.user && (
           <>

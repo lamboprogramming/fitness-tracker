@@ -54,10 +54,16 @@ export default function WorkoutPage() {
   return <Screen>{(d) => <WorkoutView d={d} />}</Screen>;
 }
 
-const EFFORT = [
-  { v: "easy", e: "😎", t: "Easy", next: "Nice. Next time, go up a little: 5 lb more or a couple more reps." },
-  { v: "right", e: "💪", t: "Just right", next: "Right where you should be. Keep pushing." },
-  { v: "tough", e: "🔥", t: "Tough", next: "That's how you get better. Same again next time and own it." },
+// "How did that feel?" (owner, Dec 15): how people really feel after a workout, one tap. The ones that say easy or
+// hard also set effort, so next time can step you up (easy) or hold you steady (tough). Never makes today lighter.
+const FELT = [
+  { v: "easy", e: "😎", t: "Felt easy", effort: "easy" },
+  { v: "great", e: "🔥", t: "Felt great", effort: "right" },
+  { v: "proud", e: "🏆", t: "Accomplished", effort: "right" },
+  { v: "glad", e: "🙌", t: "Glad I came" },
+  { v: "tired", e: "😮‍💨", t: "Tired but good", effort: "tough" },
+  { v: "wiped", e: "🥵", t: "Pretty wiped", effort: "tough" },
+  { v: "door", e: "🚪", t: "Hardest part was getting here" },
 ] as const;
 const PRESETS = [30, 45, 60, 90, 120, 180, 300];
 
@@ -663,7 +669,7 @@ function WorkoutView({ d }: { d: Data }) {
       {/* Calmer while lifting (owner, Dec 9): the end-of-workout bits fold into one row until every set is done. */}
       {(w.status === "in_progress" || w.status === "paused") && doneSets < total && !wrapOpen ? (
         <button className="card between" style={{ textAlign: "left", color: "inherit" }} onClick={() => setWrapOpen(true)} aria-expanded={false}>
-          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How hard it was, stretching, photos · opens when your sets are done</span></span>
+          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How it felt, stretching, photos · opens when your sets are done</span></span>
           <span className="link">Show</span>
         </button>
       ) : (
@@ -683,15 +689,23 @@ function WorkoutView({ d }: { d: Data }) {
         {/* Only this stays after a workout (owner, Dec 15): one small row, used so next time can step you up.
             Repeating lives in Home's ⋯ on the finished workout. */}
         {w.status === "completed" && (
-          <div className="effort-row" role="group" aria-label="How hard was that?">
-            <span className="small muted grow">How hard?</span>
-            {EFFORT.map((f) => (
-              <button key={f.v} className={`effort-chip ${w.effort === f.v ? "on" : ""}`} aria-pressed={w.effort === f.v} aria-label={f.t}
-                onClick={() => mutate((x) => { x.effort = x.effort === f.v ? undefined : f.v; })}>
-                <span aria-hidden>{f.e}</span>{w.effort === f.v && <small>{f.t}</small>}
-              </button>
-            ))}
-          </div>
+          <section className="card felt-card" aria-label="How did that feel?">
+            <b>How did that feel?</b>
+            <div className="felt-chips" role="group" aria-label="How did that feel?">
+              {FELT.map((f) => {
+                const on = w.felt === f.v;
+                return (
+                  <button key={f.v} className={`felt-chip ${on ? "on" : ""}`} aria-pressed={on}
+                    onClick={() => mutate((x) => {
+                      x.felt = on ? undefined : f.v;
+                      x.effort = on ? undefined : ("effort" in f ? f.effort : undefined);
+                    })}>
+                    <span aria-hidden>{f.e}</span>{f.t}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
         </>
       )}
@@ -799,12 +813,12 @@ function DoneList({ w }: { w: Workout }) {
   return (
     <section className="card done-list" aria-label="What you did">
       <button className="dl-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <FoldChevron open={open} />
         <span className="dl-tags">
           {cu && <span className="dl-tag" style={{ background: cu.color, color: "#111" }}>{cu.name}</span>}
           {parts.map(([p, c]) => <span key={p} className="dl-tag" style={{ ["--c" as string]: c }}><i />{p}</span>)}
         </span>
         <span className="dl-count">{rows.length} exercises · {rows.reduce((t, r) => t + r.n, 0)} sets</span>
-        <FoldChevron open={open} />
       </button>
       {open && rows.map((r) => (
         <div key={r.id} className="dl-row" style={{ ["--c" as string]: r.tint }}>
