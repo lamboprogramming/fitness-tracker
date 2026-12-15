@@ -2953,3 +2953,7 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .bottombar.empty { display: none; }
 .pick-row { display: flex; flex-direction: row; align-items: center; gap: 12px; text-align: left; border: 0; color: var(--text); }
 .pick-bar { position: sticky; bottom: calc(var(--tabs-h, 80px) + 16px); display: flex; gap: 8px; padding: 8px; border-radius: 18px; background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow); z-index: 5; }
+.effort-row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
+.effort-chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; min-width: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 20px; cursor: pointer; color: var(--text); }
+.effort-chip small { font-size: 13px; font-weight: 700; }
+.effort-chip.on { border-color: var(--accent-fill); background: color-mix(in srgb, var(--accent-fill) 25%, var(--surface)); }

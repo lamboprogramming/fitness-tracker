@@ -671,14 +671,6 @@ function WorkoutView({ d }: { d: Data }) {
         <div data-part="after" className="part-anchor" />
         {!doneView && <ExtrasCard canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
           onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
-        {/* Extend is a follow-up (owner, Dec 15): after finishing, "Liked it? Make it a plan." Planned days get it from ⋯. */}
-        {w.status === "completed" && !editing && (
-          <button className="card repeat-card" onClick={() => setRepeating("many")}>
-            <span className="repeat-ic" aria-hidden>{MI.extend}</span>
-            <b className="grow" style={{ textAlign: "left" }}>Liked it? Make it a plan.</b>
-            <span className="link">›</span>
-          </button>
-        )}
 
         {(() => {
           // Photos (owner, Dec 12): just the 📷 icon (top row and this card); what you took shows here as small
@@ -688,26 +680,19 @@ function WorkoutView({ d }: { d: Data }) {
           return <MediaStrip items={mine} owner={{ where: "workout", workoutId: w.id, date: w.date }} size={56} canAdd={false} />;
         })()}
 
-        {w.status === "completed" && <section className="card journal">
-          {/* Only once it's finished (owner, Dec 15): nothing in the way while you're still training.
-              After the workout (owner, Dec 12): no mood check. A proud word, and one tap on how hard it was, used
-              only so next time can move you up (Easy → a little more). It never makes a workout easier. */}
-          <div className="between" style={{ gap: 10 }}>
-            <span className="card-title">{w.status === "completed" ? "You showed up. Be proud of that." : "How hard was that?"}</span>
-            {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} label="Add a photo: progress, food, anything" />}
-          </div>
-          {w.status === "completed" && <span className="small muted">How hard was that?</span>}
-          <div className="feel-row">
+        {/* Only this stays after a workout (owner, Dec 15): one small row, used so next time can step you up.
+            Repeating lives in Home's ⋯ on the finished workout. */}
+        {w.status === "completed" && (
+          <div className="effort-row" role="group" aria-label="How hard was that?">
+            <span className="small muted grow">How hard?</span>
             {EFFORT.map((f) => (
-              <button key={f.v} className={`feel-btn ${w.effort === f.v ? "on" : ""}`} aria-pressed={w.effort === f.v}
+              <button key={f.v} className={`effort-chip ${w.effort === f.v ? "on" : ""}`} aria-pressed={w.effort === f.v} aria-label={f.t}
                 onClick={() => mutate((x) => { x.effort = x.effort === f.v ? undefined : f.v; })}>
-                <span aria-hidden>{f.e}</span><small>{f.t}</small>
+                <span aria-hidden>{f.e}</span>{w.effort === f.v && <small>{f.t}</small>}
               </button>
             ))}
           </div>
-          {w.effort && <span className="small">{EFFORT.find((f) => f.v === w.effort)!.next}</span>}
-          {/* One journal (owner, Dec 15): no workout notes here. Write anything for the day from Home's Journal icon. */}
-        </section>}
+        )}
         </>
       )}
 
