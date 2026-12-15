@@ -140,6 +140,13 @@ function Body({ d }: { d: Data }) {
       <div className="seg full" role="radiogroup" aria-label="How heavy?">
         {LOAD.map((l, i) => <button key={l} role="radio" aria-checked={fit.level === i} className={fit.level === i ? "on" : ""} onClick={() => setFit({ ...fit0, level: i as Level })}>{l}</button>)}
       </div>
+      {/* Adjust it up top (owner, Dec 15: "I almost couldn't find it"): time, joints and Switch sit right under the
+          load switch; equipment is the stat above. */}
+      <div className="fit-chips adjust-row" role="group" aria-label="Adjust this workout">
+        <button className="fit-chip" onClick={() => setSheet("time")}>⏱ {p.minutes} min <ChevronDown size={14} /></button>
+        <button className={`fit-chip ${fit.joints ? "on" : ""}`} aria-pressed={!!fit.joints} onClick={() => setFit({ ...fit0, joints: !fit.joints })}>{fit.joints ? "✓ " : ""}Easy on joints</button>
+        <button className="fit-chip" onClick={() => setSheet("switch")}>⇄ Switch</button>
+      </div>
 
       {/* Dec 12 cleanup (owner): exercises first, in plain words; the details, description and options fold away. */}
       <div className="between">
@@ -204,37 +211,15 @@ function Body({ d }: { d: Data }) {
 
       <section className={`card more-fold ${info ? "" : "closed"}`} style={{ gap: 12 }}>
         <button className="between" style={{ background: "none", border: 0, padding: 0, color: "inherit" }} onClick={() => setInfo(!info)} aria-expanded={info}>
-          <span style={{ textAlign: "left" }}><b>More info &amp; customize</b><span className="small muted" style={{ display: "block" }}>Level, time, equipment, tips</span></span><FoldChevron open={info} />
+          <span style={{ textAlign: "left" }}><b>About this workout</b><span className="small muted" style={{ display: "block" }}>What it works and a few tips</span></span><FoldChevron open={info} />
         </button>
         {info && <>
           <p style={{ margin: 0, lineHeight: 1.5 }}>{w.desc}</p>
-          <div className="stack" style={{ gap: 10 }}>
-            <div className="info-row">{FOCUS}<span>{w.focus}</span></div>
-            {!["Full Gym", "None"].includes(w.equipment) && <div className="info-row">{GEAR}<span>{w.equipment}</span></div>}
-            <div className="info-row">{FORMAT}<span>{w.format}{w.impact === "low" ? " · Low impact" : ""}</span></div>
-          </div>
-          {/* Master Taxonomy (owner, Dec 12): written once, found in every category it fits. Tap one to see more like it. */}
-          <div className="fnd-cats" aria-label="Also in">
-            {[w.cat, ...(w.also ?? [])].map((k) => category(k)!).filter(Boolean).map((x) => (
-              <Link key={x.key} href={`/workout/browse?c=${x.key}`} className="fnd-chip" style={{ "--c": x.color } as React.CSSProperties}><CategoryIcon k={x.key} size={22} />{x.name}</Link>
-            ))}
-          </div>
-          <dl className="fnd-meta">
-            <dt>Where</dt><dd>{ENVS.find(([k]) => k === envOf(w))?.[1]}</dd>
-            <dt>Good for</dt><dd>{POPS.filter(([k]) => popsOf(w).includes(k)).map(([, l]) => l).join(", ")}</dd>
-          </dl>
-          <div className="fit-chips" role="group" aria-label="Fit this workout">
-            <button className="fit-chip" onClick={() => setSheet("level")}>{LEVEL_NAMES[fit.level]}{fit.joints ? " · joints" : ""} <ChevronDown size={14} /></button>
-            <button className="fit-chip" onClick={() => setSheet("time")}>{p.minutes} min <ChevronDown size={14} /></button>
-            <button className="fit-chip" onClick={() => setSheet("place")}>{place ? "Only what I have" : "Any equipment"} <ChevronDown size={14} /></button>
-            <button className="fit-chip" style={{ borderColor: "var(--border)" }} onClick={() => setSheet("switch")}>⇄ Switch</button>
-          </div>
-          <b className="small">Coach tips</b>
+          <div className="info-row">{FOCUS}<span>{w.focus}</span></div>
+          <b className="small">Tips</b>
           <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
-            <li>Pick a weight you could lift 2 more times at the end of each set. When the last set feels easy, go up next time.</li>
-            <li>&ldquo;Do these 3 times&rdquo; means: do each move once, back to back, rest, then go again.</li>
-            <li>Sharp pain means stop. Burning muscles are fine; hurting joints are not. Turn on <b>Easy on joints</b> under Level.</li>
-            <li>New to a move? Tap it for the how-to steps and a YouTube video.</li>
+            <li>Pick a weight you could lift 2 more times. When the last set feels easy, go up next time.</li>
+            <li>Sharp pain means stop. Burning muscles are fine; sore joints are not.</li>
           </ul>
         </>}
       </section>

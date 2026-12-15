@@ -16,7 +16,8 @@ import { useEffect, useMemo, useState } from "react";
 import { clock } from "@/lib/dates";
 import { howtoHref } from "@/lib/moves";
 import { partnerSets } from "@/lib/together";
-import type { Data, SetEntry, Workout, WorkoutExercise } from "@/lib/types";
+import type { Data, Extra, SetEntry, Workout, WorkoutExercise } from "@/lib/types";
+import { uid } from "@/lib/store";
 import { elapsedSeconds, lastTime } from "@/lib/workouts";
 import { countDown, nudge, timerMs, type Timer } from "./timer";
 import { OpenClose, XIcon } from "../Icons";
@@ -64,6 +65,8 @@ function Plates({ total }: { total: number }) {
   );
 }
 
+const MACHINES = ["Bike", "Treadmill", "Stairs", "Rower", "Elliptical"];
+
 export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap, onMinimize, onEnd, onPause, onResume, onList }: Props) {
   const list = useMemo(() => w.blocks.flatMap((b) => b.exercises.map((e) => ({ e, b }))), [w]);
   const firstOpen = Math.max(0, list.findIndex(({ e }) => e.sets.some((s) => !s.done && !s.skipped)));
@@ -76,6 +79,14 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
   const [side, setSide] = useState<"me" | "partner">("me");
   useEffect(() => { if (i >= list.length) setI(Math.max(0, list.length - 1)); }, [i, list.length]);
   useEffect(() => { setPlateFor(null); setInfo(false); }, [i]);
+
+  // Warm-up first (owner, Dec 15): at the gym you walk in and see what's free. Pick a machine (or none) and how long,
+  // use the machine's own timer, and just check it off. Then the warm-up moves, then the workout.
+  const warm = w.extras.filter((x) => x.where === "warmup");
+  const anySet = w.blocks.some((b) => b.exercises.some((e) => e.sets.some((s) => s.done)));
+  const [warmView, setWarmView] = useState(() => warm.some((x) => !x.done && !x.skipped) && !anySet);
+  const [machine, setMachine] = useState<string | null>(null);
+  const setWarm = (fn: (all: Extra[]) => Extra[]) => mutate((x) => { x.extras = fn(x.extras); });
 
   const cur = list[Math.min(i, list.length - 1)];
   const paused = w.status === "paused";
@@ -115,15 +126,18 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
   const nextText = nextOpen >= 0
     ? `Set ${nextOpen + 1}${e.sets[nextOpen].weight || lastW(nextOpen) ? ` · ${e.sets[nextOpen].weight || lastW(nextOpen)} lb` : ""} × ${e.sets[nextOpen].target}${timed ? "s" : ""}`
     : after ? after.e.name : "Last one. Finish strong";
+  // One timer, one spot (owner, Dec 15): the ⏱ by the sets line starts it, rest or a timed move, and it always shows
+  // in the same place, at the top of the sets.
+  const work = !!timer?.label.startsWith("Go");
   const restRow = (
     <div className={`ck-rest-in ${timeUp ? "up" : ""}`} role="timer">
       <span className="grow ck-rest-txt">
-        <span>{timeUp ? "Time's up. Go!" : <>Rest <b className="num">{clock(Math.ceil(tLeft / 1000))}</b></>}</span>
-        <span className="ck-next">Next: {nextText}</span>
+        <span>{timeUp ? (work ? "Time! Check it off" : "Time's up. Go!") : <>{work ? "Go" : "Rest"} <b className="num">{clock(Math.ceil(tLeft / 1000))}</b></>}</span>
+        {!work && <span className="ck-next">Next: {nextText}</span>}
       </span>
       {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, -15, Date.now()))} aria-label="15 seconds less">−15</button>}
       {timer && !timeUp && <button onClick={() => setTimer(nudge(timer, 15, Date.now()))} aria-label="15 seconds more">+15</button>}
-      <button className="x" onClick={() => setTimer(null)} aria-label="Close the rest timer"><XIcon size={16} /></button>
+      <button className="x" onClick={() => setTimer(null)} aria-label="Close the timer"><XIcon size={16} /></button>
     </div>
   );
 
@@ -178,6 +192,33 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
       )}
 
 
+      {warmView ? (
+        <section className="card ck-ex ck-warm" aria-label="Warm-up">
+          <span className="ck-head">Warm-up · first</span>
+          <h2 className="ck-name-h">Start on a machine?</h2>
+          <span className="small muted">See what&apos;s free and use its own timer, then check it off. Nothing free? The moves below warm you up just as well.</span>
+          <div className="chips">
+            {MACHINES.map((m) => <button key={m} className={`chip ${machine === m ? "on" : ""}`} onClick={() => setMachine(machine === m ? null : m)}>{m}</button>)}
+          </div>
+          {machine && (
+            <div className="chips">
+              {[5, 10, 15].map((min) => (
+                <button key={min} className="chip" onClick={() => { setWarm((all) => [{ uid: uid(), name: machine, details: `${min} min · on the machine's timer`, where: "warmup", done: false }, ...all]); setMachine(null); }}>+ {min} min</button>
+              ))}
+            </div>
+          )}
+          <div className="ck-warm-list">
+            {warm.map((x) => (
+              <button key={x.uid} className={`ck-warm-row ${x.done ? "done" : ""}`} aria-pressed={x.done} onClick={() => setWarm((all) => all.map((y) => (y.uid === x.uid ? { ...y, done: !y.done, skipped: undefined } : y)))}>
+                <span className="grow"><b>{x.name}</b>{x.details && <small>{x.details}</small>}</span>
+                <span className={`ck-check ${x.done ? "on" : ""}`} aria-hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+              </button>
+            ))}
+          </div>
+          <button className="btn primary block" onClick={() => setWarmView(false)}>{warm.every((x) => x.done) ? "Warmed up. Let's go" : "On to the workout"}</button>
+          <button className="link small" style={{ alignSelf: "center" }} onClick={() => { setWarm((all) => all.map((y) => (y.where === "warmup" && !y.done ? { ...y, skipped: true } : y))); setWarmView(false); }}>Skip the warm-up</button>
+        </section>
+      ) : (
       <section className="card ck-ex" aria-label={e.name}
         // Swipe left on the move to swap it for a similar one (owner, Dec 12). The Swap button does the same.
         onTouchStart={(ev) => { const t = ev.touches[0]; setSwipe({ x: t.clientX, y: t.clientY }); }}
@@ -195,7 +236,7 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
           <span className="ck-scheme num">{scheme}{lastSet ? ` · Last: ${lastSet.weight ? `${lastSet.weight} lb × ` : ""}${lastSet.target}${timed ? "s" : ""}` : ""}</span>
           <span className="row" style={{ gap: 6, flex: "none" }}>
               {wants(d, "photos") && <CameraButton owner={{ where: "workout", workoutId: w.id, date: w.date }} className="ck-ic" />}
-              {!timer && <button className="ck-ic" onClick={() => setTimer(countDown(e.rest || 90, `Rest · ${e.name}`))} aria-label="Start a rest timer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg></button>}
+              {!timer && <button className="ck-ic" onClick={() => setTimer(timed && nextOpen >= 0 ? countDown(e.sets[nextOpen].target, `Go · ${e.name}`) : countDown(e.rest || 90, `Rest · ${e.name}`))} aria-label={timed ? "Start the timer for this set" : "Start a rest timer"}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M10 2.5h4" /></svg></button>}
               <button className="ck-ic" aria-label="How to do it" aria-expanded={info} onClick={() => setInfo(!info)}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" strokeLinecap="round" /></svg>
               </button>
@@ -204,9 +245,8 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
         {info && <span className="small muted">{e.exerciseId.startsWith("move:") ? "Move from a ready-made workout." : <Link className="link" href={howtoHref(e.name, e.exerciseId)}>See how to do it ›</Link>}</span>}
 
         <div className="ck-sets">
-          {timer && lastDone < 0 && restRow}
+          {timer && restRow}
           {e.sets.map((s, k) => {
-            const restHere = !!timer && k === lastDone;
             const ps = side === "partner" && pSets ? pSets[k] : null;
             const row = ps ?? s;
             const wNum = Number(row.weight) || 0;
@@ -239,7 +279,6 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                 </button>
                 {plateFor === k && <div className="ck-plates"><Plates total={wNum || Number(shown) || 45} /></div>}
-                {restHere && restRow}
               </div>
             );
           })}
@@ -250,6 +289,8 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
           <button disabled={i >= list.length - 1} onClick={() => setI(i + 1)}>Next</button>
         </div>
       </section>
+      )}
+      {!warmView && warm.length > 0 && i === 0 && <button className="link small" style={{ alignSelf: "center" }} onClick={() => setWarmView(true)}>‹ Back to the warm-up</button>}
       <button className="link small" style={{ alignSelf: "center" }} onClick={onList}>See all exercises ›</button>
     </div>
   );

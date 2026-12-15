@@ -2553,3 +2553,13 @@ html[data-partlook="b"] .part-look:has(.part-fig:is([data-zoom="lower"], [data-z
 .home-way small { color: var(--text-muted); }
 .home-way.primary { background: var(--accent-fill); border-color: transparent; color: var(--on-accent); }
 .home-way.primary small { color: rgba(0,0,0,.6); }
+.adjust-row { margin-top: -4px; }
+.adjust-row .fit-chip.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* Live warm-up: machine first, then the moves, all checked off (owner, Dec 15). */
+.ck-warm { gap: 12px; }
+.ck-warm .chip.on { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.ck-warm-list { display: flex; flex-direction: column; gap: 8px; }
+.ck-warm-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 0; background: var(--surface-2, rgba(0,0,0,.04)); color: var(--text); text-align: left; }
+.ck-warm-row .grow { display: flex; flex-direction: column; gap: 2px; }
+.ck-warm-row small { color: var(--text-muted); }
+.ck-warm-row.done b { text-decoration: line-through; opacity: .6; }
