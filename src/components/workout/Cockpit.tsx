@@ -19,7 +19,7 @@ import { uid } from "@/lib/store";
 import { allExercises, elapsedSeconds, lastTime } from "@/lib/workouts";
 import { howtoFor, videoUrl } from "@/lib/content/howto";
 import { countDown, nudge, timerMs, type Timer } from "./timer";
-import { OpenClose, XIcon } from "../Icons";
+import { XIcon } from "../Icons";
 
 type Props = {
   d: Data;
@@ -66,12 +66,13 @@ function Plates({ total }: { total: number }) {
 
 const MACHINES = ["Bike", "Treadmill", "Stairs", "Rower", "Elliptical"];
 
-export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap, onMinimize, onEnd, onPause, onResume, onList }: Props) {
+export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap, onEnd, onPause, onResume, onList }: Props) {
   const list = useMemo(() => w.blocks.flatMap((b) => b.exercises.map((e) => ({ e, b }))), [w]);
   const firstOpen = Math.max(0, list.findIndex(({ e }) => e.sets.some((s) => !s.done && !s.skipped)));
   const [i, setI] = useState(firstOpen);
   const [plateFor, setPlateFor] = useState<number | null>(null);
   const [info, setInfo] = useState(false);
+  const [opts, setOpts] = useState(false);
   const [swipe, setSwipe] = useState<{ x: number; y: number } | null>(null);
   const [swiped] = useState(() => { try { return !!localStorage.getItem("giddit:swiped"); } catch { return true; } });
   const partner = w.blocks.find((b) => b.partner)?.partner;
@@ -142,17 +143,18 @@ export function Cockpit({ d, w, now, timer, setTimer, mutate, toggleSet, onSwap,
 
   return (
     <div className="cockpit">
-      {/* One dark block on top (owner, Dec 12): the workout clock and the rest timer in one place, kept when you
-          move between exercises or leave the screen (the timer is saved, lib: useSharedTimer). */}
-      {/* Slim top (owner, Dec 12: "everything feels cluttered"): − to tuck it away, name + clock (tap to pause),
-          Giddit as one icon, End. The camera moved onto the exercise card; rest lives with your sets. */}
-      <div className="ck-bar">
-        <button className="ck-min oc-btn" onClick={onMinimize} aria-label="Minimize workout"><OpenClose open /></button>
-        <button className="ck-title" onClick={paused ? onResume : onPause} aria-label={paused ? "Resume the clock" : "Pause the clock"}>
-          <b>{w.name}</b><span className="num">{paused ? "Paused · " : ""}{elapsed}</span>
-        </button>
-        {giddOn(d) && <button className="ck-gid icon" onClick={() => openAssistant()} aria-label="Ask Giddit, your trainer"><Sparkle size={17} /></button>}
-        <button className="ck-end" onClick={onEnd}>End</button>
+      {/* One place for the clock (owner, Dec 15): the dark top bar is gone. The running time lives on the Live button
+          in the tab bar, which pulses while you train. Up here: the workout's name, Giddit, and ⋯ for Pause and End. */}
+      <div className="ck-head-row">
+        <b className="ck-head-name">{w.name}{paused && <span className="muted"> · Paused</span>}</b>
+        {giddOn(d) && <button className="ck-ic" onClick={() => openAssistant()} aria-label="Ask Giddit, your trainer"><Sparkle size={17} /></button>}
+        <button className="ck-ic" aria-label="Workout options" aria-expanded={opts} onClick={() => setOpts(!opts)}>⋯</button>
+        {opts && (
+          <div className="pop-menu" role="menu">
+            <button role="menuitem" onClick={() => { setOpts(false); if (paused) onResume(); else onPause(); }}>{paused ? "Resume the clock" : "Pause the clock"}</button>
+            <button role="menuitem" className="danger" onClick={() => { setOpts(false); onEnd(); }}>End workout</button>
+          </div>
+        )}
       </div>
 
       {partner && (

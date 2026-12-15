@@ -366,7 +366,7 @@ function WorkoutView({ d }: { d: Data }) {
       {(status === "in_progress" || status === "paused") ? (
         <div className={`live-bar ${status}`} role="status">
           {/* One line (owner, Dec 10): clock · sets and time left · ⋯ · pause, all centered on the same row. */}
-          <span className="live-big num">{banner.clock}</span>
+          {/* No clock here (owner, Dec 15): the running time lives only on the Live button. */}
           <span className="grow live-sub">
             <b>{status === "paused" ? "Paused · " : ""}{banner.line.split(" · ")[0]}</b>
             {banner.line.includes(" · ") && <span>{banner.line.split(" · ").slice(1).join(" · ").replace(/^about /, "~")}</span>}

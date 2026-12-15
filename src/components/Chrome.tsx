@@ -11,6 +11,7 @@ import { YouIcon, ActivityIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } 
 import { Assistant } from "./Assistant";
 import { timerMs, useNow, useSharedTimer } from "./workout/timer";
 import { todayKey } from "@/lib/dates";
+import { elapsedSeconds } from "@/lib/workouts";
 import { GymBag } from "./GymBag";
 
 /** GIDDIT badge + wordmark (Master UI, Dec 12): see Brand.tsx. */
@@ -66,7 +67,7 @@ export function TabBar({ d }: { d: Data }) {
     <nav className="tabbar" aria-label="Main">
       {tab("/", "Home", HomeIcon, path === "/")}
       {tab("/workout", "Workouts", DumbbellIcon, path === "/workout" || path.startsWith("/workout/browse") || path.startsWith("/workout/new") || path.startsWith("/exercises") || path.startsWith("/programs") || path.startsWith("/moves"))}
-      <Link href={t.href} className={`train-tab ${onTrain ? "on" : ""} ${t.live ? "live" : ""}`} aria-label={t.live ? "Back to your workout in progress" : t.label === "Today" ? "Train: today's workout" : "Train: build a workout or follow a program"}>
+      <Link href={t.href} className={`train-tab ${onTrain ? "on" : ""} ${t.live ? (t.w?.status === "paused" ? "live paused" : "live") : ""}`} aria-label={t.live ? "Back to your workout in progress" : t.label === "Today" ? "Train: today's workout" : "Train: build a workout or follow a program"}>
         {t.w ? <LiveTab w={t.w} here={path === t.href} /> : <><span className="train-ic"><PlayIcon size={22} /></span><span className="train-label">{t.label}</span></>}
       </Link>
       {tab("/progress", "Activity", ActivityIcon, ACTIVITY.some((p) => path.startsWith(p)))}
@@ -76,18 +77,20 @@ export function TabBar({ d }: { d: Data }) {
 }
 
 /**
- * The middle button during a workout (owner, Dec 12: no doubled-up timers). The workout clock lives only in the
- * workout's top bar. Here: the play icon with a red dot, the one way back from anywhere. Away from the workout while
- * you rest, it shows the rest countdown instead, so you know when to head back. No mini player.
+ * The middle button during a workout (owner, Dec 15: "choose one"). It is the only workout clock: it pulses and shows
+ * the running time (or "Paused"), and tap it from anywhere to get back. Away from the workout while you rest, it shows
+ * the rest countdown instead, so you know when to head back.
  */
 function LiveTab({ w, here }: { w: Workout; here: boolean }) {
   const [timer] = useSharedTimer(w.id);
   const resting = !here && !!timer && timer.mode === "down";
-  const now = useNow(resting);
+  const now = useNow(w.status === "in_progress" || resting);
   const left = resting ? Math.max(0, Math.ceil(timerMs(timer!, now) / 1000)) : 0;
+  const t = Math.floor(elapsedSeconds(w, now));
+  const run = t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}h` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
   return (
     <>
-      <span className="train-ic"><span className="live-dot" aria-hidden />{resting ? <span className="live-clock">{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Go"}</span> : <PlayIcon size={22} />}</span>
+      <span className="train-ic"><span className="live-dot" aria-hidden /><span className="live-clock">{resting ? (left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Go") : run}</span></span>
       <span className="train-label">{resting ? "Rest" : w.status === "paused" ? "Paused" : "Live"}</span>
     </>
   );

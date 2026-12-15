@@ -2605,3 +2605,10 @@ html[data-partlook="b"] .part-look .part-fig[data-zoom="full1"] svg + svg { disp
 .howto-mini { display: flex; flex-direction: column; gap: 6px; padding: 0 2px 12px; color: var(--text-2); }
 .howto-chip { border: 0; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13px; background: var(--surface-2, rgba(0,0,0,.06)); color: var(--text); }
 .howto-chip.yt { background: var(--accent-fill); color: var(--on-accent); }
+/* Live workout top (owner, Dec 15): no dark bar; the clock is on the Live tab. Name, Giddit, ⋯ (Pause, End). */
+.ck-head-row { position: relative; display: flex; align-items: center; gap: 8px; padding: 2px 2px 0; }
+.ck-head-name { flex: 1; min-width: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck-head-row .ck-ic { font-size: 20px; font-weight: 800; line-height: 1; }
+.ck-head-row .pop-menu { top: 48px; right: 0; }
+.tabbar .train-tab.live.paused .train-ic { animation: none; opacity: .75; }
+.tabbar .train-tab.live .live-clock { font-size: 14px; }
