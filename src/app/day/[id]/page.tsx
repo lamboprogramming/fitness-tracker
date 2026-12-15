@@ -103,14 +103,7 @@ function Body({ d }: { d: Data }) {
 
       <TogetherCard w={w} />
 
-      {(w.note || w.feeling || w.effort) && (
-        <section className="card journal">
-          <span className="card-title">Workout notes</span>
-          {w.effort ? <span className="tag" style={{ alignSelf: "flex-start" }}>{w.effort === "easy" ? "Felt easy" : w.effort === "tough" ? "Felt tough" : "Just right"}</span> : w.feeling ? <span className="tag" style={{ alignSelf: "flex-start" }}>Felt: {FEELING[w.feeling]}</span> : null}
-          {w.note && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{w.note}</p>}
-        </section>
-      )}
-
+      {/* One journal (owner, Dec 15): no workout notes or "how it felt" card. The day's journal shows only if you wrote in it. */}
       <JournalThatDay d={d} date={w.date} />
 
       {/* Every workout you did can be kept and used again (owner, Dec 12). */}
@@ -132,15 +125,17 @@ function JournalThatDay({ d, date }: { d: Data; date: string }) {
     e.wake ? `Woke up: ${WAKE[e.wake]}` : "",
     e.meals.filter((m) => m.text.trim()).length ? `${e.meals.filter((m) => m.text.trim()).length} meals` : "",
   ].filter(Boolean) : [];
+  if (!pills.length && !e?.notes?.trim()) return null;
   return (
     <section className="card">
       <div className="between">
-        <span className="card-title">Journal that day</span>
+        <span className="card-title">Journal</span>
         <Link className="link" href={`/journal?date=${date}`}>Open</Link>
       </div>
       {pills.length ? (
         <div className="chips" style={{ gap: 6 }}>{pills.map((p) => <span key={p} className="tag">{p}</span>)}</div>
-      ) : <span className="small muted">Nothing written for this day yet.</span>}
+      ) : null}
+      {e?.notes?.trim() && <p className="small" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{e.notes.trim().slice(0, 240)}</p>}
     </section>
   );
 }

@@ -293,7 +293,7 @@ function Builder({ d }: { d: Data }) {
       {!cameWithMoves && (
       <section className="card plan-step">
         <span className="plan-n">1</span>
-        <b>What are you working on?</b>
+        <b>What do you want to work on today?</b>
         <div className="chips">
           {[...BODY_PARTS, "HIIT" as const].map((p) => (
             <button key={p} className={`chip ${focus === p ? "on" : ""}`} aria-pressed={focus === p} onClick={() => pickFocus(p)}>{p}</button>

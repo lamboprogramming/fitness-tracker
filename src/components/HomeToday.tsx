@@ -5,6 +5,7 @@
 // (workout with every set, food and water totals, meals, weight, steps, notes); a future day previews what's planned
 // and the food targets. No empty filler: nothing planned on a future day is one quiet line with + Plan.
 import Link from "next/link";
+import { wants } from "@/lib/helpWith";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { mealCatOf, saveLog } from "@/lib/assistant";
@@ -304,3 +305,74 @@ const FOOD_EMOJI: [RegExp, string][] = [
 ];
 /** A picture for a food when there's no photo: the first food it names. */
 export const foodEmoji = (text: string) => FOOD_EMOJI.find(([re]) => re.test(text))?.[1] ?? "🍽️";
+
+/** Quick icons on Home (owner, Dec 15, Control Center style): 3 to 6 round icons you pick and order. Journal (write
+ *  anything for today, before or after training), Water (+8 oz in one tap), Build (straight into the builder) by
+ *  default; Edit adds or takes away the rest. */
+const I = (d: string) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: string; tone?: string; needs?: "water" | "photos" }[] = [
+  { k: "journal", name: "Journal", href: "/journal", ic: I("M5 4.5A1.5 1.5 0 016.5 3H19v16H6.5A1.5 1.5 0 005 20.5v-16zM5 20.5A1.5 1.5 0 016.5 22H19M9 7.5h6M9 11h4") },
+  { k: "water", name: "Water", tone: "water", needs: "water", ic: I("M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z") },
+  { k: "build", name: "Build", href: "/workout/new", tone: "build", ic: I("M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11") },
+  { k: "find", name: "Workouts", href: "/workout", ic: I("M4 6h16M4 12h16M4 18h10") },
+  { k: "run", name: "Run", href: "/run", ic: I("M13 4.5a1.5 1.5 0 100 .01M9 20l2.5-5 3 2.5V21M7 11l3-3 3 1 2 3 3 1") },
+  { k: "weight", name: "Weight", href: "/goals/weight", ic: I("M5 7h14l-1.5 13h-11zM9 7a3 3 0 016 0M12 12l2-2") },
+  { k: "calendar", name: "Calendar", href: "/calendar", ic: I("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4") },
+  { k: "saved", name: "Saved", href: "/saved", ic: I("M7 3h10v18l-5-4-5 4z") },
+  { k: "photos", name: "Photos", href: "/photos", needs: "photos", ic: I("M4 7h3l2-3h6l2 3h3v13H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z") },
+  { k: "learn", name: "Learn", href: "/learn", ic: I("M3 6l9-3 9 3-9 3zM7 8v6c3 2 7 2 10 0V8") },
+];
+const QUICK_START = ["journal", "water", "build"];
+
+export function QuickRow({ d }: { d: Data }) {
+  const [editing, setEditing] = useState(false);
+  const today = todayKey();
+  const e = d.journal[today];
+  const oz = waterOz(e);
+  const ok = (q: (typeof QUICK)[number]) => !q.needs || wants(d, q.needs);
+  const keys = (d.quick ?? QUICK_START).filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); });
+  const addWater = () => update((x) => {
+    const j = (x.journal[today] ??= blankEntry(today));
+    j.waterOz = waterOz(j) + 8;
+    j.waterLog = [...(j.waterLog ?? []), { uid: uid(), oz: 8, time: nowHM() }];
+    j.updatedAt = Date.now();
+  });
+  const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "+8 oz") : k === "journal" && e?.notes?.trim() ? "Today ✓" : "");
+  const toggle = (k: string) => update((x) => {
+    const cur = (x.quick ?? QUICK_START).slice();
+    x.quick = cur.includes(k) ? (cur.length > 3 ? cur.filter((y) => y !== k) : cur) : cur.length < 6 ? [...cur, k] : cur;
+  });
+  return (
+    <section className="quick" aria-label="Quick actions">
+      <div className="quick-grid">
+        {keys.map((k) => {
+          const q = QUICK.find((x) => x.k === k)!;
+          const inner = <><span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>{sub(k) && <small className="num">{sub(k)}</small>}</>;
+          return q.href
+            ? <Link key={k} href={q.href} className="quick-ic">{inner}</Link>
+            : <button key={k} className="quick-ic" onClick={addWater} aria-label={`Add 8 ounces of water. ${oz} ounces today`}>{inner}</button>;
+        })}
+      </div>
+      <button className="link small quick-edit" onClick={() => setEditing(true)}>Edit</button>
+      {editing && (
+        <div className="sheet-back" onClick={() => setEditing(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Your quick icons" onClick={(ev) => ev.stopPropagation()}>
+            <div className="between"><h2 className="h2" style={{ margin: 0 }}>Your quick icons</h2><button className="btn small" onClick={() => setEditing(false)}>Done</button></div>
+            <span className="small muted">Pick 3 to 6. They show on Home in the order you pick them.</span>
+            <div className="quick-grid">
+              {QUICK.filter(ok).map((q) => {
+                const on = keys.includes(q.k);
+                return (
+                  <button key={q.k} className={`quick-ic pick ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(q.k)} disabled={!on && keys.length >= 6}>
+                    <span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>
+                    <span className="qi-badge" aria-hidden>{on ? "✓" : "+"}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

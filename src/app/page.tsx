@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
-import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
+import { DayReceipt, FuelCard, FutureDay, MealPlanCard, QuickRow, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
 import { GidCoachCard, isNewcomer } from "@/components/GidCoach";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
@@ -124,6 +124,8 @@ function HomeBody({ d }: { d: Data }) {
       {view === "today" && (
         <>
           {show("today") && <TodayHero d={d} />}
+          {/* Quick icons (owner, Dec 15): 3–6 round icons you pick; Journal, Water, Build to start. */}
+          {!newcomer && <QuickRow d={d} />}
           {!newcomer && (
             <div className="home-ways">
               <Link href="/workout" className="home-way primary"><b>Find a workout</b><small>Curated by Giddit</small></Link>

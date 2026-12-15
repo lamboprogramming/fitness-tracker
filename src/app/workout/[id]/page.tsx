@@ -689,16 +689,7 @@ function WorkoutView({ d }: { d: Data }) {
             ))}
           </div>
           {w.effort && <span className="small">{EFFORT.find((f) => f.v === w.effort)!.next}</span>}
-          <textarea className="textarea" placeholder="Notes: what felt good, what to change next time" value={w.note} onChange={(e) => mutate((x) => { x.note = e.target.value; })} aria-label="Workout notes" />
-          <MicButton label="Speak a note" onText={(t) => mutate((x) => { x.note = x.note ? `${x.note.trimEnd()} ${t}` : t; })} />
-          {w.status === "completed" && (w.note.trim() || w.feeling) ? (
-            <span className="small">
-              <span className="accent">Saved to {shortDate(w.date).replace(/^\w+, /, "")} ✓</span>{" "}
-              <Link className="link" href={w.date === todayKey() ? "/journal" : `/journal?date=${w.date}`}>Open {w.date === todayKey() ? "today's" : "that day's"} journal ›</Link>
-            </span>
-          ) : (
-            <span className="small muted">Saves to your journal when you finish.</span>
-          )}
+          {/* One journal (owner, Dec 15): no workout notes here. Write anything for the day from Home's Journal icon. */}
         </section>}
         {w.status === "completed" && <SuggestRow s={sugg} />}
         </>
