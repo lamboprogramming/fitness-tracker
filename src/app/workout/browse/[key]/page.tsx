@@ -65,6 +65,14 @@ function Body({ d }: { d: Data }) {
   const c = category(w.cat)!;
   const rec = recommendFor(w, fit);
   const added = !!(rec && fit0.adds?.[rec.block]);
+  // Giddit recommends (owner, Dec 15): one pick, small, inside the part it belongs to, so they add it right there.
+  const tip = rec ? (
+    <div className="gr-tip" role="note">
+      <span className="grow"><span className="gr-tag">Giddit recommends</span> Superset with {rec.what}. <span className="muted">{rec.why}</span></span>
+      <button className={`gr-add ${added ? "on" : ""}`} onClick={() => setFit({ ...fit0, adds: added ? undefined : { [rec.block]: rec.add } })}>{added ? "✓ Undo" : "+ Add"}</button>
+    </div>
+  ) : null;
+  const tipAt = (i: number) => (rec && i - (p.prep.length ? 1 : 0) === rec.block ? tip : null);
   const p = plan(w, fit);
   const hist = libraryHistory(d, w.key);
   const age = ageOf(d.profile);
@@ -157,6 +165,7 @@ function Body({ d }: { d: Data }) {
                   <span className="pp-amt">{plainAmt(l)}</span><span className="pp-go" aria-hidden>›</span>
                 </Link>
               ))}
+              {tipAt(i)}
             </div>
           ))}
           <button className="watch-btn" onClick={() => setWatch({ title: w.name, lines: planSecs.flatMap((b) => b.lines) })}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the moves</button>
@@ -168,19 +177,11 @@ function Body({ d }: { d: Data }) {
             const bi = i - (p.prep.length ? 1 : 0);
             const swappable = bi >= 0 && bi < p.blocks.length;
             return <Section key={i} n={i + 1} name={b.name} rounds={b.rounds} rest={b.rest} lines={b.lines} open={folds.isOpen(String(i))} onToggle={() => folds.toggle(String(i))} onSwap={swappable ? (li) => setSwapAt([bi, li]) : undefined} onWatch={() => setWatch({ title: b.name, lines: b.lines })}
-              added={swappable ? sectionInDraft(d, w, b.name) : undefined} onAdd={swappable ? () => toggleSection(w, fit, bi) : undefined} />;
+              added={swappable ? sectionInDraft(d, w, b.name) : undefined} onAdd={swappable ? () => toggleSection(w, fit, bi) : undefined} tip={tipAt(i)} />;
           })}
         </>
       )}
 
-      {rec && (
-        // Giddit recommends (owner, Dec 15): one pick, never a list. Added to that part so they run back to back.
-        <div className="gr-card" role="note">
-          <span className="gr-tag">Giddit recommends</span>
-          <span><b>Superset your {rec.move.toLowerCase()} with {rec.what}.</b> <span className="small muted">{rec.why}</span></span>
-          <button className={`btn small ${added ? "" : "primary"}`} style={{ alignSelf: "flex-start" }} onClick={() => setFit({ ...fit0, adds: added ? undefined : { [rec.block]: rec.add } })}>{added ? "✓ Added · Undo" : `+ Add it to ${rec.blockName}`}</button>
-        </div>
-      )}
 
       {/* In the page, not pinned over it (owner, Dec 11); now right under the moves so it's never far away. */}
       <div className="lib-actions" id="lib-actions">
@@ -325,7 +326,7 @@ function Body({ d }: { d: Data }) {
   );
 }
 
-function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch, added, onAdd }: { n: number; name: string; rounds: number; rest?: number; lines: Line[]; open: boolean; onToggle: () => void; onSwap?: (i: number) => void; onWatch: () => void; added?: boolean; onAdd?: () => void }) {
+function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch, added, onAdd, tip }: { tip?: React.ReactNode; n: number; name: string; rounds: number; rest?: number; lines: Line[]; open: boolean; onToggle: () => void; onSwap?: (i: number) => void; onWatch: () => void; added?: boolean; onAdd?: () => void }) {
   return (
     <section className={`sec-card ${open ? "" : "closed"}`}>
       <div className="sec-head">
@@ -351,6 +352,7 @@ function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch
       {!!rest && rounds > 1 && (
         <div className="sec-line rest"><span className="grow">Rest, then go again</span><span className="amt-pill">{clock(rest)}</span></div>
       )}
+      {tip}
       <button className="watch-btn" onClick={onWatch}><span className="watch-btn-ic"><PlayIcon size={14} /></span> Watch the moves <span className="muted">· {lines.length}</span></button>
       {onAdd && (
         <div className="sec-add-row">

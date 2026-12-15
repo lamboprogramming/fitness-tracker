@@ -20,7 +20,7 @@ export const HOME_CARDS: { k: string; name: string; sub: string; on: boolean }[]
   { k: "today", name: "Today's workout", sub: "Start, continue or see what you did", on: true },
   { k: "fuel", name: "Fuel & water", sub: "Calories and protein left, water (Giddit covers this up top)", on: false },
   { k: "meals", name: "Meal plan", sub: "Today's meals, when you have a plan", on: true },
-  { k: "goals", name: "Plan my goals", sub: "Tick your goals; Giddit builds the plan (hides once you have one)", on: true },
+  { k: "goals", name: "Plan my goals", sub: "Tick your goals; Giddit builds the plan (hides once you have one)", on: false },
   { k: "try", name: "Try a plan", sub: "A ready-made plan picked for you (hides once you have one)", on: false },
   { k: "program", name: "Program progress", sub: "Where you are in your plan", on: false },
   { k: "weight", name: "Weight goal", sub: "Your weigh-ins and goal", on: false },

@@ -2,19 +2,30 @@
 // subcategories; each subcategory holds exactly 3 one-day workouts (never more, so nobody is overloaded). Every workout
 // can be extended from 1 day up to 3 months (lib/extend.ts). Body parts, muscle groups and the rest of the library
 // stay behind the scenes: search, Build my own and Giddit use them.
+// "Booty" is said once (the Booty Builder group); everywhere else it is Glutes (owner, Dec 15).
 // Owner, Dec 15: wheelchair and seated workouts are off the curated page for now (they stay in the library).
 import { libWorkout, type LibWorkout } from "./library";
 
-export type CuratedKey = "women" | "men" | "athlete" | "rehab" | "stretch" | "cardio";
+export type CuratedKey = "quick" | "women" | "men" | "athlete" | "rehab" | "stretch" | "cardio";
 export type Sub = { key: string; name: string; line: string; workouts: [string, string, string]; /** sisters that balance it in a 5-day week */ balance?: [string, string] };
 export type Curated = { key: CuratedKey; name: string; line: string; icon: string; color: string; from: string; to: string; flavor: "build" | "rehab" | "stretch"; subs: Sub[] };
 
 export const CURATED: Curated[] = [
+  // Quick (owner, Dec 15): "get a quick workout in", 15 to 25 minutes, at the gym or at home. First, so it's easy to find.
   {
-    key: "women", name: "Women's Focus", line: "Booty, legs, tone and strength. Full workouts built for you.", icon: "women", color: "#F472B6", from: "#e062a4", to: "#481036", flavor: "build",
+    key: "quick", name: "Quick Workouts", line: "15 to 25 minutes. Short on time? Get one in, gym or home.", icon: "hiit", color: "#FACC15", from: "#e8b80c", to: "#3d2e02", flavor: "build",
+    subs: [
+      { key: "upper", name: "Quick Upper", line: "Push-ups, dips, dumbbells: chest, triceps and biceps.", workouts: ["q-pushup-circuit", "q-dips-dumbbells", "q-gym-upper"], balance: ["lower", "full"] },
+      { key: "lower", name: "Quick Legs", line: "Squats, lunges and glutes, with or without gear.", workouts: ["q-legs-bodyweight", "q-legs-dumbbells", "q-gym-legs"], balance: ["upper", "stretch"] },
+      { key: "full", name: "Quick Full Body & Sweat", line: "Everything in one circuit, or a fast sweat.", workouts: ["q-full-dumbbell", "hiit-emom", "cross-jump-rope"], balance: ["upper", "lower"] },
+      { key: "stretch", name: "Quick Stretch", line: "Just legs, just back, or head to toe.", workouts: ["yoga-runners", "yoga-back", "mob-daily-10"], balance: ["upper", "lower"] },
+    ],
+  },
+  {
+    key: "women", name: "Women's Focus", line: "Glutes, legs, tone and strength. Full workouts built for you.", icon: "women", color: "#F472B6", from: "#e062a4", to: "#481036", flavor: "build",
     subs: [
       { key: "booty-builder", name: "Booty Builder", line: "Grow and lift the glutes.", workouts: ["w-booty-machines", "glute-gym-builder", "glute-home-builder"], balance: ["arms-back", "pilates-yoga"] },
-      { key: "booty-tone", name: "Booty & Tone", line: "Glutes plus arms, abs or back in one session.", workouts: ["w-booty-arms", "w-booty-abs", "w-booty-back"], balance: ["leg-day", "pilates-yoga"] },
+      { key: "booty-tone", name: "Glutes & Tone", line: "Glutes plus arms, abs or back in one session.", workouts: ["w-booty-arms", "w-booty-abs", "w-booty-back"], balance: ["leg-day", "pilates-yoga"] },
       { key: "tone-strength", name: "Tone & Strength", line: "Dumbbells, kettlebells, abs and quads. Light, moderate or heavy.", workouts: ["str-db-total", "w-kb-strength", "w-quads-core"], balance: ["booty-builder", "pilates-yoga"] },
       { key: "leg-day", name: "Leg Day", line: "The leg machines you love, plus squats and holds.", workouts: ["w-quad-day", "w-ham-calves", "gym-leg-machines"], balance: ["arms-back", "booty-tone"] },
       { key: "arms-back", name: "Arms, Shoulders & Back", line: "Light dumbbells, assisted pull-ups and sit-ups.", workouts: ["tone-arms-shoulders", "w-pullup-starter", "w-upper-situps"], balance: ["leg-day", "pilates-yoga"] },

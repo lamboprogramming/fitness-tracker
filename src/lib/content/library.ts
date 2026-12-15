@@ -101,7 +101,7 @@ import { MORE } from "./library-more";
 import { GLUTES } from "./library-glutes";
 import { ADAPTIVE } from "./library-adaptive";
 import { TEMPLATES } from "./library-templates";
-import { CURATED_WORKOUTS } from "./library-curated";
+import { CURATED_WORKOUTS, QUICK_WORKOUTS } from "./library-curated";
 
 /** Every ready-made workout, paused ones included (saved links and plans still open them). */
 export const LIBRARY_ALL: LibWorkout[] = [
@@ -392,6 +392,7 @@ export const LIBRARY_ALL: LibWorkout[] = [
   ...ADAPTIVE,
   ...TEMPLATES,
   ...CURATED_WORKOUTS,
+  ...QUICK_WORKOUTS,
 ];
 
 // Paused for now (owner, Dec 15): wheelchair, seated and chair workouts are off the app (no browse, no search, Giddit

@@ -11,7 +11,6 @@ import { AppHeader } from "@/components/Brand";
 import { DayReceipt, FuelCard, FutureDay, MealPlanCard, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
 import { GidCoachCard, isNewcomer } from "@/components/GidCoach";
-import { RepeatLast, WeekRecapCard } from "@/components/Alive";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
@@ -69,8 +68,7 @@ function HomeBody({ d }: { d: Data }) {
   // Home never looks empty (owner, Dec 12): with no plan yet, the goals card and a plan to try show even if you
   // switched everything off.
   const hasPlan = d.programs.some((r) => r.status === "active");
-  const bare = !cards.some((k) => ["week", "today", "fuel", "meals", "program", "weight", "runs", "journal", "records", "saved", "learn"].includes(k));
-  const show = (k: string) => (k === "goals" ? !hasPlan && (cards.includes(k) || bare) : cards.includes(k));
+  const show = (k: string) => (k === "goals" ? !hasPlan && cards.includes(k) : cards.includes(k));
   return (
     <>
       <AppHeader d={d} />
@@ -117,15 +115,21 @@ function HomeBody({ d }: { d: Data }) {
             {coming.slice(0, 3).map((c) => <ComingRow key={c.key} c={c} />)}
           </div>
         )}
+        {view === "today" && coming.length === 0 && <p className="muted small home-none">Nothing planned for the next 7 days.</p>}
       </section>}
-      {wk === 0 && !day && !newcomer && <WeekRecapCard d={d} />}
-      {wk === 0 && !day && !newcomer && <GidCoachCard d={d} />}
-      {wk === 0 && !day && !newcomer && <RepeatLast d={d} />}
+      {/* Calm Home (owner, Dec 15): no recap, Giddit card or goals card here any more. Home is what's going on,
+          what's coming up (or that nothing is), and one way in: find a workout or build your own. */}
       {adding && <AddToDay date={adding} onClose={() => setAdding(null)} />}
 
       {view === "today" && (
         <>
           {show("today") && <TodayHero d={d} />}
+          {!newcomer && (
+            <div className="home-ways">
+              <Link href="/workout" className="home-way primary"><b>Find a workout</b><small>Curated by Giddit</small></Link>
+              <Link href="/workout/categories" className="home-way"><b>Build my own</b><small>Pick the moves</small></Link>
+            </div>
+          )}
           {show("goals") && (giddOn(d) ? <GoalsCard /> : <TryPlanCard d={d} />)}
           {show("try") && <TryPlanCard d={d} />}
           {show("program") && <ProgramTimeline d={d} />}

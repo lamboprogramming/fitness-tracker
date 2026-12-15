@@ -15,7 +15,7 @@ const SMALL: [number, number, number] = [15, 12, 12];
 
 export const GLUTES: LibWorkout[] = [
   {
-    key: "glute-home-builder", cat: "strength", pop: ["women"], name: "Booty Builder at Home", focus: "Glutes, Hamstrings", equipment: "Dumbbells, Mini band (optional)", gear: "home", impact: "low",
+    key: "glute-home-builder", cat: "strength", pop: ["women"], name: "Glute Builder at Home", focus: "Glutes, Hamstrings", equipment: "Dumbbells, Mini band (optional)", gear: "home", impact: "low",
     format: "Straight sets", fig: "1409", parts: ["Glutes", "Legs"],
     desc: "Grow and shape your glutes at home: hip thrusts, Romanian deadlifts and split squats, then a band burnout. Squeeze at the top of every rep and add a little weight each week.",
     prep: GLUTE_PREP,
@@ -39,7 +39,7 @@ export const GLUTES: LibWorkout[] = [
     cool: HIP_COOL,
   },
   {
-    key: "glute-band-burn", cat: "pilates", also: ["lowimpact"], pop: ["women"], name: "Booty Band Burn", focus: "Glutes, Hips", equipment: "Mini band, Mat", gear: "none", impact: "low",
+    key: "glute-band-burn", cat: "pilates", also: ["lowimpact"], pop: ["women"], name: "Glute Band Burn", focus: "Glutes, Hips", equipment: "Mini band, Mat", gear: "none", impact: "low",
     format: "Circuit", fig: "1409", parts: ["Glutes"],
     desc: "20 minutes with just a mini band: bridges, clamshells, kickbacks and side walks. No jumping, easy on the knees, and you'll feel every rep.",
     prep: [["Pelvic tilts", 10], ["Glute bridge", 10], ["Cat-cow", 8]],

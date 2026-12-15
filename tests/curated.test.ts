@@ -1,4 +1,4 @@
-// Curated by Giddit (owner, Dec 15): 6 categories, exactly 3 one-day workouts per group, Extend works for every one.
+// Curated by Giddit (owner, Dec 15): 7 categories (Quick added later on Dec 15), exactly 3 one-day workouts per group, Extend works for every one.
 import { CURATED, subWorkouts } from "../src/lib/curated";
 import { LIBRARY, PAUSED } from "../src/lib/content/library";
 import { plan, withTrainAt, type Fit } from "../src/lib/library";
@@ -8,7 +8,7 @@ import { barFor } from "../src/lib/places";
 let pass = 0, fail = 0;
 const ok = (c: boolean, m: string) => { if (c) pass++; else { fail++; console.log("FAIL", m); } };
 const base: Fit = { level: 1, joints: false, mins: null };
-ok(CURATED.length === 6, "6 curated categories");
+ok(CURATED.length === 7, "7 curated categories");
 for (const c of CURATED) for (const s of c.subs) {
   const ws = subWorkouts(s);
   ok(ws.length === 3 && new Set(ws.map((w) => w.key)).size === 3, `${c.key}/${s.key} has exactly 3 workouts`);

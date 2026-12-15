@@ -92,5 +92,5 @@ export const PRESETS: [string, string, number, number, number, string][] = [
   ['7-Day Strong', 'ppl', 7, 1, 4, 'meso'], ['Boxing Basics', 'box', 3, 0, 3, 'any'], ['Lean Gainer', 'ul', 5, 0, 4, 'ecto'],
   // Round 24 (owner: show a few, then View all): three more, added at the end so old links keep their number.
   ['Full-Body Basics', 'full', 3, 0, 4, 'any'], ['Yoga Flow Weeks', 'yoga', 3, 0, 3, 'any'], ['Upper/Lower Power', 'ul', 5, 2, 6, 'meso'],
-  ['Glute & Legs Builder', 'glute', 3, 0, 6, 'any'], ['Booty & Tone 5-Day', 'glute', 5, 1, 8, 'any'],
+  ['Glute & Legs Builder', 'glute', 3, 0, 6, 'any'], ['Glutes & Tone 5-Day', 'glute', 5, 1, 8, 'any'],
 ];

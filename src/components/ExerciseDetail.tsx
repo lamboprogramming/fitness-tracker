@@ -3,7 +3,6 @@
 // The one exercise page (owner, Dec 12: "like a store, every product page looks the same"). Same layout as a
 // workout's page: hero, three facts, an options row, Learn it (YouTube + steps), the details, then one bottom bar.
 // Used for library exercises (/exercises/<id>) and named moves from ready-made workouts (/moves?name=…).
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { BackButton } from "./Chrome";
 import { partInfo } from "@/lib/parts";
@@ -40,11 +39,8 @@ export function ExerciseDetail({
         {facts.slice(0, 3).map((f) => <div key={f.k} className="stat"><span className="v">{f.v}</span><span className="k">{f.k}</span></div>)}
       </div>
 
-      <div className="fit-chips" role="group" aria-label="Options">
-        {similarHref
-          ? <Link className="fit-chip" href={similarHref}>⇄ Similar moves</Link>
-          : <button className="fit-chip" onClick={() => go("similar")}>⇄ Similar moves</button>}
-      </div>
+      {/* Similar moves and "Add to my workout" left this page (owner, Dec 15): swapping lives on the workout page,
+          and Build my own adds moves from its own lists. */}
 
       <div className="watch-actions">
         <a className="btn primary big" href={video} target="_blank" rel="noopener noreferrer">▶ Watch on YouTube</a>

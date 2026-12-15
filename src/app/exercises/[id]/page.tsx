@@ -13,7 +13,6 @@ import { helperMuscles, mainMuscle, swapsFor } from "@/lib/muscles";
 import { allExercises, findExercise, sortedWorkouts, weightText } from "@/lib/workouts";
 import { videoUrl } from "@/lib/content/howto";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
-import { inQueue, toggleQueue } from "@/lib/queue";
 
 // Exercise how-to (3.3), stage 1: muscles worked, steps, and your history. The animated demo and the muscle map
 // come later (handoff section 7, items 2 and 7).
@@ -42,7 +41,6 @@ function Body({ d }: { d: Data }) {
 
   const swaps = swapsFor(allExercises(d), e);
 
-  const queued = inQueue(d, e.id);
   return (
     <ExerciseDetail
       name={e.name} part={e.body_part} video={videoUrl(e.name)}
@@ -50,7 +48,6 @@ function Body({ d }: { d: Data }) {
       save={<button className="icon-btn" style={{ color: fav ? "var(--accent)" : "var(--text-faint)" }} aria-pressed={fav} aria-label={fav ? "Saved: tap to unsave" : "Save this exercise"}
         onClick={() => update((dd) => { dd.favourites = fav ? dd.favourites.filter((x) => x !== e.id) : [...dd.favourites, e.id]; })}><BookmarkIcon on={fav} size={20} /></button>}
       steps={e.steps} notes={e.notes}
-      primary={{ label: queued ? "✓ In my workout" : "+ Add to my workout", on: queued, onClick: () => toggleQueue(e.id) }}
     >
       {mainMuscle(e) || helperMuscles(e).length ? (
         <MuscleMap main={mainMuscle(e)} helpers={helperMuscles(e)} equipment={e.equipment} body={d.mapBody ?? "male"} />

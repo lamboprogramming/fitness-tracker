@@ -17,10 +17,94 @@ const HIP_COOL: LibItem[] = [["Half pigeon", "30s", "Each side"], ["Hamstring st
 const LEG_COOL: LibItem[] = [["Quad stretch", "30s", "Each side"], ["Hamstring stretch", "30s", "Each side"], ["Calf stretch on a wall", "30s", "Each side"], ["Child's pose", "45s"]];
 const UPPER_COOL: LibItem[] = [["Chest stretch in a doorway", "30s", "Each side"], ["Cross-body shoulder stretch", "30s", "Each side"], ["Overhead triceps stretch", "30s", "Each side"], ["Child's pose", "45s"]];
 
+
+// Quick (owner, Dec 15): "get a quick workout in" at the gym or at home, 15 to 20 minutes. Short warm-up, two parts,
+// one stretch. A push-up circuit, dip bars + push-ups + dumbbells, quick legs, quick full body.
+const QUICK_UP: LibItem[] = [["Arm circles", "30s", "Small to big, both ways"], ["Band pull-apart", 15], ["Incline push-up", 8]];
+const QUICK_LEGS: LibItem[] = [["Leg swings", 10, "Each side"], ["Bodyweight squat", 10, "Slow and deep"], ["Glute bridge", 12]];
+const QUICK_COOL_UP: LibItem[] = [["Chest stretch in a doorway", "30s", "Each side"], ["Overhead triceps stretch", "30s", "Each side"]];
+const QUICK_COOL_LEGS: LibItem[] = [["Quad stretch", "30s", "Each side"], ["Hamstring stretch", "30s", "Each side"]];
+export const QUICK_WORKOUTS: LibWorkout[] = [
+  {
+    key: "q-pushup-circuit", cat: "strength", name: "Push-Up Circuit", focus: "Chest, Triceps, Shoulders, Core", equipment: "None", gear: "none", impact: "low",
+    format: "Circuit", fig: "0294", parts: ["Chest", "Arms"],
+    desc: "Four kinds of push-ups and a plank, back to back. No gear, anywhere, about 15 to 20 minutes.",
+    prep: QUICK_UP,
+    blocks: [
+      { name: "Push-up circuit", rounds: [2, 3, 4], rest: 60, part: "Chest", items: [[["Incline push-up", "Push-up", "Push-up"], [10, 12, 15]], ["Close-grip push-up", [6, 8, 12], "Elbows close: triceps"], ["Pike push-up", [6, 8, 10], "Hips high: shoulders"], ["Plank", ["20s", "30s", "45s"]]] },
+    ],
+    cool: QUICK_COOL_UP,
+  },
+  {
+    key: "q-dips-dumbbells", cat: "strength", name: "Dips, Push-Ups & Dumbbells", focus: "Chest, Triceps, Biceps", equipment: "Dip bars, Dumbbells", gear: "home", impact: "low",
+    format: "Supersets", fig: "0294", parts: ["Chest", "Arms"],
+    desc: "A quick upper-body day at home: dips and push-ups for chest and triceps, then dumbbell curls for biceps. About 20 to 25 minutes.",
+    prep: QUICK_UP,
+    blocks: [
+      { name: "Dips + Push-ups", rounds: [2, 3, 3], rest: 75, part: "Chest", items: [[["Bench dip", "Triceps dip", "Triceps dip"], [8, 10, 12]], [["Incline push-up", "Push-up", "Push-up"], [10, 12, 15]]] },
+      { name: "Curls", rounds: [2, 3, 3], rest: 60, part: "Arms", items: [[["Dumbbell biceps curl · 10 lb", "Dumbbell biceps curl · 20 lb", "Dumbbell biceps curl · 30 lb"], [12, 10, 8]], [["Dumbbell hammer curl · 10 lb", "Dumbbell hammer curl · 20 lb", "Dumbbell hammer curl · 30 lb"], [12, 10, 8]]] },
+    ],
+    cool: QUICK_COOL_UP,
+  },
+  {
+    key: "q-gym-upper", cat: "strength", name: "Quick Gym Upper", focus: "Chest, Back, Shoulders", equipment: "Dumbbells, Cable", gear: "gym", impact: "low",
+    format: "Supersets", fig: "0294", parts: ["Chest", "Back", "Shoulders"],
+    desc: "Push, pull and shoulders in two supersets. In and out in about 20 minutes.",
+    prep: QUICK_UP,
+    blocks: [
+      { name: "Press + Pull", rounds: [2, 3, 3], rest: 75, part: "Chest", items: [[["Dumbbell bench press · 2 × 20 lb", "Dumbbell bench press · 2 × 40 lb", "Dumbbell bench press · 2 × 60 lb"], [12, 10, 8]], ["Lat pulldown (cable)", [12, 10, 8]]] },
+      { name: "Shoulders + Row", rounds: [2, 2, 3], rest: 60, part: "Shoulders", items: [[["Dumbbell lateral raise · 5 lb", "Dumbbell lateral raise · 12 lb", "Dumbbell lateral raise · 20 lb"], [15, 12, 12]], ["One-arm dumbbell row", [12, 10, 8], "Each side"]] },
+    ],
+    cool: QUICK_COOL_UP,
+  },
+  {
+    key: "q-legs-bodyweight", cat: "strength", name: "Quick Legs, No Gear", focus: "Quads, Glutes, Calves", equipment: "None", gear: "none", impact: "low",
+    format: "Circuit", fig: "1409", parts: ["Legs", "Glutes"],
+    desc: "Squats, lunges, a wall sit and calf raises. Legs done in about 20 minutes, no gear.",
+    prep: QUICK_LEGS,
+    blocks: [
+      { name: "Leg circuit", rounds: [2, 3, 4], rest: 60, part: "Legs", items: [["Bodyweight squat", [12, 15, 20]], ["Reverse lunge", [6, 8, 10], "Each side"], ["Wall sit", ["20s", "30s", "45s"]], ["Calf raise", [12, 15, 20]]] },
+    ],
+    cool: QUICK_COOL_LEGS,
+  },
+  {
+    key: "q-legs-dumbbells", cat: "strength", name: "Quick Legs & Glutes", focus: "Quads, Glutes, Hamstrings", equipment: "Dumbbells", gear: "home", impact: "low",
+    format: "Supersets", fig: "1409", parts: ["Legs", "Glutes"],
+    desc: "Goblet squats, split squats and single-leg bridges with one dumbbell. About 20 minutes.",
+    prep: QUICK_LEGS,
+    blocks: [
+      { name: "Squat + Bridge", rounds: [2, 3, 3], rest: 60, part: "Legs", items: [[["Dumbbell goblet squat · 15 lb", "Dumbbell goblet squat · 35 lb", "Dumbbell goblet squat · 50 lb"], [12, 10, 8]], ["Single-leg glute bridge", [8, 10, 12], "Each side"]] },
+      { name: "Split squat", rounds: [2, 2, 3], rest: 60, part: "Legs", items: [["Bulgarian split squat", [6, 8, 10], "Each side"]] },
+    ],
+    cool: QUICK_COOL_LEGS,
+  },
+  {
+    key: "q-gym-legs", cat: "strength", name: "Quick Gym Legs", focus: "Quads, Hamstrings, Glutes", equipment: "Leg machines", gear: "gym", impact: "low",
+    format: "Supersets", fig: "1409", parts: ["Legs"],
+    desc: "Leg press, then extension and curl back to back. Three machines, about 20 minutes.",
+    prep: QUICK_LEGS,
+    blocks: [
+      { name: "Press", rounds: [2, 3, 3], rest: 75, part: "Legs", items: [["Leg press (machine)", [15, 12, 10]]] },
+      { name: "Extend + Curl", rounds: [2, 3, 3], rest: 60, part: "Legs", items: [["Leg extension (machine)", [15, 12, 10]], ["Seated leg curl (machine)", [15, 12, 10]]] },
+    ],
+    cool: QUICK_COOL_LEGS,
+  },
+  {
+    key: "q-full-dumbbell", cat: "strength", name: "Quick Full Body", focus: "Legs, Chest, Back, Core", equipment: "Dumbbells", gear: "home", impact: "low",
+    format: "Circuit", fig: "1160", parts: ["Full body"],
+    desc: "One circuit that hits everything: thrusters, push-ups, rows and dead bugs. About 20 minutes.",
+    prep: [["Jumping jacks", "30s"], ["Bodyweight squat", 10], ["Arm circles", "30s"]],
+    blocks: [
+      { name: "Full-body circuit", rounds: [2, 3, 4], rest: 60, part: "Full body", items: [["Dumbbell thruster", [8, 10, 12]], [["Incline push-up", "Push-up", "Push-up"], [8, 10, 12]], ["One-arm dumbbell row", [8, 10, 12], "Each side"], ["Dead bug", [6, 8, 10], "Each side"]] },
+    ],
+    cool: [["Hamstring stretch", "30s", "Each side"], ["Child's pose", "45s"]],
+  },
+];
+
 export const CURATED_WORKOUTS: LibWorkout[] = [
   // ---------- Women's Focus ----------
   {
-    key: "w-booty-machines", cat: "strength", pop: ["women"], name: "Booty Builder: Gym Machines", focus: "Glutes, Hamstrings", equipment: "Hip thrust or leg press, cable, hip machines", gear: "gym", impact: "low",
+    key: "w-booty-machines", cat: "strength", pop: ["women"], name: "Glute Builder: Gym Machines", focus: "Glutes, Hamstrings", equipment: "Hip thrust or leg press, cable, hip machines", gear: "gym", impact: "low",
     format: "Straight sets", fig: "1409", parts: ["Glutes", "Legs"],
     desc: "Every glute machine in the gym, in the order a trainer would use them: a heavy thrust, a press with feet high, then kickbacks and abductors to shape. The machines guide you, so it's a safe first glute day too.",
     prep: GLUTE_PREP,
@@ -32,30 +116,30 @@ export const CURATED_WORKOUTS: LibWorkout[] = [
     cool: HIP_COOL,
   },
   {
-    key: "w-booty-arms", cat: "strength", pop: ["women"], name: "Booty & Arms", focus: "Glutes, Arms, Shoulders", equipment: "Dumbbells (5–20 lb), Mini band", gear: "home", impact: "low",
+    key: "w-booty-arms", cat: "strength", pop: ["women"], name: "Glutes & Arms", focus: "Glutes, Arms, Shoulders", equipment: "Dumbbells (5–20 lb), Mini band", gear: "home", impact: "low",
     format: "Supersets", fig: "1409", parts: ["Glutes", "Arms", "Shoulders"],
-    desc: "Glutes first while you're fresh, then light-dumbbell arm and shoulder work. Booty and tone in one session.",
+    desc: "Glutes first while you're fresh, then light-dumbbell arm and shoulder work. Glutes and tone in one session.",
     prep: GLUTE_PREP,
     blocks: [
-      { name: "Booty", rounds: [2, 3, 4], rest: 60, part: "Glutes", items: [[["Glute bridge", "Dumbbell hip thrust · 30 lb", "Dumbbell hip thrust · 50 lb"], BUILD, SQUEEZE], [["Split squat", "Dumbbell lunge · 2 × 10 lb", "Bulgarian split squat · 2 × 20 lb"], [10, 10, 8], "Each side"]] },
+      { name: "Glutes", rounds: [2, 3, 4], rest: 60, part: "Glutes", items: [[["Glute bridge", "Dumbbell hip thrust · 30 lb", "Dumbbell hip thrust · 50 lb"], BUILD, SQUEEZE], [["Split squat", "Dumbbell lunge · 2 × 10 lb", "Bulgarian split squat · 2 × 20 lb"], [10, 10, 8], "Each side"]] },
       { name: "Arms", rounds: [2, 3, 3], rest: 45, part: "Arms", items: [[["Dumbbell biceps curl · 5 lb", "Dumbbell biceps curl · 10 lb", "Dumbbell hammer curl · 15 lb"], SMALL], [["Bench dip", "Dumbbell seated triceps extension · 10 lb", "Dumbbell seated triceps extension · 20 lb"], SMALL]] },
       { name: "Shoulders", rounds: [2, 2, 3], rest: 45, part: "Shoulders", items: [[["Dumbbell lateral raise · 5 lb", "Dumbbell lateral raise · 8 lb", "Dumbbell lateral raise · 12 lb"], SMALL], ["Mini band side walk", 12, "Each way, stay low"]] },
     ],
     cool: [...HIP_COOL.slice(0, 2), ...UPPER_COOL.slice(1, 3)],
   },
   {
-    key: "w-booty-abs", cat: "strength", also: ["pilates"], pop: ["women"], name: "Booty & Abs", focus: "Glutes, Abs, Obliques", equipment: "Mat, Mini band, Dumbbell (optional)", gear: "home", impact: "low",
+    key: "w-booty-abs", cat: "strength", also: ["pilates"], pop: ["women"], name: "Glutes & Abs", focus: "Glutes, Abs, Obliques", equipment: "Mat, Mini band, Dumbbell (optional)", gear: "home", impact: "low",
     format: "Circuits", fig: "1409", parts: ["Glutes", "Core"],
     desc: "Bridges and kickbacks for the glutes, then planks, sit-ups and dead bugs for a strong middle. A great day after a leg day.",
     prep: GLUTE_PREP,
     blocks: [
-      { name: "Booty", rounds: [2, 3, 3], rest: 45, part: "Glutes", items: [[["Glute bridge", "Single-leg glute bridge", "Dumbbell hip thrust · 40 lb"], [15, 10, 12], SQUEEZE], ["Donkey kick", [12, 15, 20], "Each side"], ["Fire hydrant", [10, 12, 15], "Each side"]] },
+      { name: "Glutes", rounds: [2, 3, 3], rest: 45, part: "Glutes", items: [[["Glute bridge", "Single-leg glute bridge", "Dumbbell hip thrust · 40 lb"], [15, 10, 12], SQUEEZE], ["Donkey kick", [12, 15, 20], "Each side"], ["Fire hydrant", [10, 12, 15], "Each side"]] },
       { name: "Abs", rounds: [2, 3, 3], rest: 30, part: "Core", items: [[["Forearm plank", "Plank", "Plank shoulder taps"], ["20s", "40s", 20]], [["Crunch", "Sit-up", "Sit-up"], [12, 15, 20]], ["Dead bug", [8, 10, 12], "Each side"], [["Russian twist", "Russian twist", "Russian twist · 10 lb"], [12, 16, 20]]] },
     ],
     cool: [["Child's pose", "45s"], ["Cobra stretch", "30s"], ["Half pigeon", "30s", "Each side"], BREATHE],
   },
   {
-    key: "w-booty-back", cat: "strength", pop: ["women"], name: "Booty & Back", focus: "Glutes, Back, Posture", equipment: "Assisted pull-up, Lat pulldown, Cable row, Barbell or dumbbell", gear: "gym", impact: "low",
+    key: "w-booty-back", cat: "strength", pop: ["women"], name: "Glutes & Back", focus: "Glutes, Back, Posture", equipment: "Assisted pull-up, Lat pulldown, Cable row, Barbell or dumbbell", gear: "gym", impact: "low",
     format: "Supersets", fig: "0150", parts: ["Glutes", "Back"],
     desc: "A strong back makes your waist look smaller and your posture tall. Hip thrusts paired with pull-ups, pulldowns and rows.",
     prep: [["Band pull-apart", 15], ["Glute bridge", 12], ["Dead hang or scap pull", "20s"], ["Bodyweight squat", 10]],
