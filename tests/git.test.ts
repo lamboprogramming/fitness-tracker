@@ -26,6 +26,7 @@ import { READ } from "../src/lib/content/about";
 import { LESSONS } from "../src/lib/content/learn";
 import { findHits } from "../src/lib/search";
 import { localAnswer } from "../src/lib/assistant";
+import { brainAnswer, brainQuick, knowledge } from "../src/lib/brain";
 import { inCategory } from "../src/lib/library";
 import { usualFoods, eatPicks, forWorkout, hidden, dismiss, nextUp } from "../src/lib/suggest";
 
@@ -289,6 +290,35 @@ ok(maintenance(180).how === "rule of thumb", "falls back to the rule of thumb wi
   const la = localAnswer("what should I eat after training");
   ok(!!la.find && findHits(d0, la.find)[0]?.href === "/food/find?b=after", "offline Giddit answers food questions with the right page");
   ok(findHits(d0, "arms workout")[0]?.group === "Workouts", "workout questions still land on workouts");
+}
+
+
+// Giddit's free brain (owner, Dec 15): does the quick things, answers from the app's own articles, offers the closest.
+{
+  const d0 = sampleData("Alex");
+  const eggs = brainQuick(d0, "Put eggs and toast for breakfast");
+  ok(eggs?.log?.meals[0]?.text === "eggs and toast" && eggs.log.meals[0].cat === "breakfast", "meal goes in as words");
+  ok(eggs?.log?.meals[0]?.kcal === 0, "never his own numbers");
+  ok(brainQuick(d0, "eggs and toast for breakfast")?.log?.meals[0]?.text === "eggs and toast", "no verb needed");
+  ok(brainQuick(d0, "a leg workout for monday") === null, "not every 'for' is a meal");
+  ok(brainQuick(d0, "lunch was chicken and rice")?.log?.meals[0]?.cat === "lunch", "lunch was …");
+  ok(brainQuick(d0, "what should I eat for breakfast") === null, "a question is not a log");
+  ok(brainQuick(d0, "call me sam")?.name === "Sam", "name");
+  ok(brainQuick(d0, "set my level to advanced")?.settings?.level === "advanced", "level");
+  ok(brainQuick(d0, "take me to my journal")?.go === "journal", "go");
+  ok(brainQuick(d0, "find me a chest workout") === null, "a build ask isn't hijacked by navigation");
+  ok(brainQuick(d0, "undo")?.undo === true, "undo");
+  const k = knowledge("why do I need rest days?");
+  ok(!!k && k.reply.length > 20, "why questions answer from Learn");
+  ok(brainAnswer(d0, "build me a leg workout").workout?.parts.includes("Legs") === true, "workouts still build");
+  const lw = Object.values(d0.workouts).find((w) => w.blocks.some((b) => b.exercises.some((e) => /squat/i.test(e.name))))!;
+  lw.status = "in_progress";
+  const sw = brainQuick(d0, "swap squats, my knee hurts");
+  ok(sw?.edits?.[0]?.action === "swap" && /squat/i.test(sw.edits[0].move), "swap one exercise, not the section");
+  ok(brainQuick(d0, "drop the warm-up")?.edits?.[0]?.action === "section_remove", "sections still work");
+  lw.status = "completed";
+  const odd = brainAnswer(d0, "qwerty zzz");
+  ok(!!odd.reply && odd.free === true, "nothing fits: still answers, free");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

@@ -5,6 +5,7 @@
 // plan, things to log, or a plan for someone else. Workouts are built here from GIDDIT's own exercise list (lib/coach),
 // so every move has Swap <part> (same muscle), Change exercise (another movement) and Remove. Without the server
 // (no key, signed out, offline) the simple asks still work: workouts by body part and quick logs.
+import { brainAnswer, brainQuick } from "./brain";
 import { nextUp, usualFoods } from "./suggest";
 import { helpList, wants } from "./helpWith";
 import { addSection, cardioBlock, removeExtras, removeSection, setExtras, swapExtras, swapSection } from "./sections";
@@ -75,7 +76,7 @@ export function placeFor(text: string): PlaceKey | null {
   return order.find((k) => hit.includes(k)) ?? null;
 }
 
-export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; remember?: string[]; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean };
+export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; remember?: string[]; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean; name?: string; free?: boolean /* from the free brain (lib/brain) */ };
 
 /** A built workout in the chat: the moves, editable in place. */
 export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean; level?: 0 | 1 | 2 /* who it's for, when not you */ };
@@ -295,6 +296,11 @@ export function whereAmI(loc: { pathname: string; search: string } | null = type
 }
 
 export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
+  // Quick things never wait for the AI (owner, Dec 15): "eggs and toast for breakfast", "swap squats", "call me Sam",
+  // "take me to my journal" are done on the phone, free and instant.
+  const lastText = [...history].reverse().find((m) => m.role === "user")?.text ?? "";
+  const quick = brainQuick(d, lastText);
+  if (quick) return quick;
   const today = todayKey();
   const e = d.journal[today];
   const food = totals(e?.meals ?? []);
@@ -328,13 +334,10 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
   const res = await api<Partial<AiAnswer> & { message?: string }>("/api/assistant", {
     context, messages: history.slice(-12).map((m) => ({ role: m.role, text: m.text })),
   });
+  // No key, a spend limit reached, offline or any error: the free brain answers, quietly (owner, Dec 15).
   if (res.error || typeof res.reply !== "string") {
     const last = [...history].reverse().find((m) => m.role === "user")?.text ?? "";
-    const sec = targetOf(d) ? localSectionEdits(last) : null;
-    if (sec) return sec;
-    const local = localAnswer(last);
-    if (res.error === "signin" || res.error === "setup" || res.error?.startsWith("Couldn't reach")) return local;
-    return { ...local, reply: local.workout || local.log ? local.reply : (res.message ?? local.reply) };
+    return brainAnswer(d, last);
   }
   return { reply: res.reply, settings: (res as { settings?: AiSettings }).settings ?? null, undo: !!(res as { undo?: boolean }).undo, workout: res.workout ?? null, meals: res.meals ?? null, log: res.log ?? null, person: res.person ?? null, remember: (res as { remember?: string[] }).remember ?? [], program: res.program ?? null, edits: res.edits ?? null, go: res.go ?? null, find: (res as { find?: string | null }).find ?? null };
 }

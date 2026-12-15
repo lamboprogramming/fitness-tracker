@@ -33,8 +33,29 @@ export const Sparkle = ({ size = 22 }: { size?: number }) => (
 export const openAssistant = (text?: string, listen = false, send = false) => window.dispatchEvent(new CustomEvent("giddit:assistant", { detail: { text, listen, send } }));
 
 const INTRO = "giddit:git-intro";
+// The one-time hello (owner picked, Dec 15). Not "trainer": he's Giddit, here to help.
+export const INTRO_TEXT = "Hey, I'm Giddit, here to help. I can show you around the app, build workouts and plans, log meals, or make changes mid-workout. Just tap and ask.";
 
-export function Assistant({ d }: { d: Data; fab?: boolean }) {
+/** "✓ Done · Undo" (owner, Dec 15): when Giddit just does something, no chat, only this for a few seconds. */
+export const gidToast = (text: string) => window.dispatchEvent(new CustomEvent("giddit:toast", { detail: text }));
+function GidToast() {
+  const [t, setT] = useState<{ text: string; n: number } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setT({ text: (e as CustomEvent<string>).detail, n: Date.now() });
+    window.addEventListener("giddit:toast", on);
+    return () => window.removeEventListener("giddit:toast", on);
+  }, []);
+  useEffect(() => { if (!t) return; const x = setTimeout(() => setT(null), 4500); return () => clearTimeout(x); }, [t]);
+  if (!t) return null;
+  return (
+    <div className="gid-toast" role="status" key={t.n}>
+      <span className="gid-ok" aria-hidden>✓</span><span className="grow">{t.text}</span>
+      <button className="gid-undo" onClick={() => { gidUndo(); setT(null); }}>Undo</button>
+    </div>
+  );
+}
+
+export function Assistant({ d, fab }: { d: Data; fab?: boolean }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [listen, setListen] = useState(false);
@@ -57,14 +78,15 @@ export function Assistant({ d }: { d: Data; fab?: boolean }) {
   const path = usePathname();
   useEffect(() => { try { setIntro(!!d.profile && !localStorage.getItem(INTRO)); } catch { /* private mode */ } }, [d.profile]);
   const seen = () => { setIntro(false); try { localStorage.setItem(INTRO, "1"); } catch { /* private mode */ } };
-  useEffect(() => { if (open && intro) seen(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  useEffect(() => { const f = () => seen(); window.addEventListener("giddit:intro-seen", f); return () => window.removeEventListener("giddit:intro-seen", f); }, []);
   return (
     <>
       {/* Giddit lives at the top only (owner, Dec 12: "top header only"). Pages with the app header already have his
           button; every other page (details, builders) gets the same button pinned top right. Mid-workout, it sits in
           the workout's own top bar. */}
-      {path !== "/welcome" && path !== "/gidd" && path !== "/tour" && giddOn(d) && <button className="hdr-btn lg hdr-git-ic gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask Giddit, your trainer" aria-haspopup="dialog"><Sparkle size={20} /></button>}
-      {open && <Drawer d={d} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} />}
+      {!fab && path !== "/welcome" && path !== "/gidd" && path !== "/tour" && giddOn(d) && <button className="hdr-btn lg hdr-git-ic gid-pin" onClick={() => { seen(); setListen(false); setOpen(true); }} aria-label="Ask Giddit, your trainer" aria-haspopup="dialog"><Sparkle size={20} /></button>}
+      {open && <Drawer d={d} first={intro} draft={draft} setDraft={setDraft} autoListen={listen} auto={auto} onAuto={() => setAuto(null)} onClose={() => setOpen(false)} />}
+      <GidToast />
     </>
   );
 }
@@ -84,13 +106,13 @@ export function gidCount(k: GidKind) {
   update((x) => { const g = (x.gid ??= { workouts: 0, plans: 0, changes: 0, logs: 0, since: Date.now() }); g[k]++; });
 }
 
-function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: Data; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean; auto?: string | null; onAuto?: () => void }) {
+function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: Data; first?: boolean; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean; auto?: string | null; onAuto?: () => void }) {
   const [plus, setPlus] = useState(false);
   const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>(session);
   // Owner, Dec 12: a smaller sheet so you can still see what you're working on. It grows to full height when Giddit
   // builds something (a workout, plan or meals) or when you tap the handle.
-  const built = msgs.some((m) => m.plan || m.meals || m.program || m.find);
+  const built = msgs.some((m) => m.plan || m.meals || m.program);
   const [big, setBig] = useState(false);
   const tall = big || built;
   const [busy, setBusy] = useState(false);
@@ -132,6 +154,7 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     const mine: ChatMsg = { id: uid(), role: "user", text: t };
     const next = [...msgs, mine];
     setMsgs(next);
+    window.dispatchEvent(new Event("giddit:intro-seen"));
     setBusy(true);
     const a = await ask(d, next);
     setBusy(false);
@@ -160,6 +183,19 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
     const live = targetOf(d);
     // Live changes happen straight away (owner, Dec 12: "it should be done"); Undo takes them back.
     if (a.edits && a.edits.length && live) { gidSnap(); reply.edits = { list: a.edits, workoutId: live.id, done: applyEdits(getData(), live.id, a.edits) }; gidCount("changes"); }
+    if (a.name) { gidSnap(); update((x) => { if (x.profile) x.profile.firstName = a.name!; }); reply.changed = [...(reply.changed ?? []), `Name: ${a.name}`]; }
+    // Just do it (owner, Dec 15): when he only had to do something (log, change, swap, take you somewhere), close and
+    // show "✓ Done · Undo". The chat stays only when he has picks for you or needs to ask.
+    const picks = reply.plan || reply.meals || reply.program || reply.find || reply.person;
+    if (!picks && (reply.log || reply.changed || reply.edits || reply.go)) {
+      if (reply.log) { gidSnap(); saveLog(reply.log); gidCount("logs"); }
+      window.dispatchEvent(new Event("giddit:intro-seen"));
+      const line = reply.go ? "" : reply.edits ? (reply.edits.done ?? []).join(" · ") || a.reply : reply.log ? logLine(reply.log) : (reply.changed ?? []).join(" · ") || a.reply;
+      onClose();
+      if (reply.go) router.push(PLACES[reply.go].href);
+      if (line) gidToast(line);
+      return;
+    }
     setMsgs((ms) => [...ms, reply]);
   };  useEffect(() => { if (auto) { onAuto?.(); void send(auto); } }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -187,11 +223,11 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
 
   return (
     <div className="ai-back" onClick={onClose}>
-      <section className={`ai-drawer ${tall ? "" : "half"}`} role="dialog" aria-modal="true" aria-label="Giddit, your trainer" onClick={(e) => e.stopPropagation()}>
+      <section className={`ai-drawer ${tall ? "" : "half"}`} role="dialog" aria-modal="true" aria-label="Giddit" onClick={(e) => e.stopPropagation()}>
         <button className="ai-handle" aria-label={tall ? "Make smaller" : "Make bigger"} onClick={() => setBig(!tall)}><i /></button>
         <header className="ai-head">
           <span className="ai-mark" aria-hidden><Sparkle size={18} /></span>
-          <span className="grow ai-name"><b>Giddit</b><small>Your trainer</small></span>
+          <span className="grow ai-name"><b>Giddit</b></span>
           {msgs.length > 0 && <button className="link small" onClick={() => setMsgs([])}>New chat</button>}
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </header>
@@ -201,8 +237,17 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
           {msgs.length === 0 && (
             <div className="ai-hello">
               <span className="ai-mark lg" aria-hidden><Sparkle size={26} /></span>
-              <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, what are we working on?` : "What are we working on today?"}</b>
-              <span className="small muted">Tap one below, or type or talk to me.</span>
+              {first ? (
+                <>
+                  <b className="ai-intro">{INTRO_TEXT}</b>
+                  <button className="btn small primary" onClick={() => window.dispatchEvent(new Event("giddit:intro-seen"))}>Got it</button>
+                </>
+              ) : (
+                <>
+                  <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, what do you need?` : "What do you need?"}</b>
+                  <span className="small muted">Tap one below, or type or talk to me.</span>
+                </>
+              )}
               {/* Ready-made asks for this screen (owner, Dec 12: not everyone wants the mic). */}
               <div className="ai-sugs">{suggestFor(d).map((t) => <button key={t} className="ai-sug" onClick={() => void send(t)}>{t}</button>)}</div>
             </div>
@@ -250,6 +295,13 @@ function Drawer({ d, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: 
       </section>
     </div>
   );
+}
+
+function logLine(l: { meals: { text: string; cat: string }[]; waterOz: number; weightLb: number; note: string }): string {
+  return [
+    ...l.meals.map((m) => `${m.cat.charAt(0).toUpperCase() + m.cat.slice(1)}: ${m.text}`),
+    l.waterOz ? `+${l.waterOz} oz water` : "", l.weightLb ? `Weight ${l.weightLb} lb` : "", l.note ? "Note saved" : "",
+  ].filter(Boolean).join(" · ");
 }
 
 /** 3 asks that fit the screen you opened Giddit from. */
@@ -455,7 +507,7 @@ export function guidedUrl(p: SentPlan, from?: string) {
 
 /** What Giddit points you to (owner, Dec 12: "our talking should bring us somewhere"): up to 3 things in the app, tap to open. */
 function FindCards({ d, q, onOpen }: { d: Data; q: string; onOpen: (href: string) => void }) {
-  const hits = findHits(d, q);
+  const hits = findHits(d, q, 2); // 2 picks (owner, Dec 15), See more for the rest
   if (!hits.length) return null;
   return (
     <div className="ai-finds">

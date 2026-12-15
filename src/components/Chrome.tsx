@@ -8,7 +8,9 @@ import { shareLearning } from "@/lib/learn";
 import { useData } from "@/lib/store";
 import type { Data, Workout } from "@/lib/types";
 import { YouIcon, ActivityIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
-import { Assistant } from "./Assistant";
+import { Assistant, Sparkle, openAssistant } from "./Assistant";
+import { giddOn } from "@/lib/helpWith";
+import { update } from "@/lib/store";
 import { timerMs, useNow, useSharedTimer } from "./workout/timer";
 import { elapsedSeconds } from "@/lib/workouts";
 import { GymBag } from "./GymBag";
@@ -65,9 +67,17 @@ export function TabBar({ d }: { d: Data }) {
     <nav className="tabbar" aria-label="Main">
       {tab("/", "Home", HomeIcon, path === "/")}
       {tab("/workout", "Workouts", DumbbellIcon, path === "/workout" || path.startsWith("/workout/browse") || path.startsWith("/workout/new") || path.startsWith("/exercises") || path.startsWith("/programs") || path.startsWith("/moves"))}
+      {giddOn(d) ? (
+        // Giddit is the middle button when he's on (owner, Dec 15): tap and talk. The workout in progress lives in the
+        // Live pill at the top instead. With Giddit off, the middle button stays Train / Live as before.
+        <button className="train-tab gidd-tab" aria-label="Talk to Giddit" aria-haspopup="dialog" onClick={() => openAssistant(undefined, true)}>
+          <span className="train-ic"><Sparkle size={26} /></span><span className="train-label">Giddit</span>
+        </button>
+      ) : (
       <Link href={t.href} className={`train-tab ${onTrain ? "on" : ""} ${t.live ? (t.w?.status === "paused" ? "live paused" : "live") : ""}`} aria-label={t.live ? "Back to your workout in progress" : "Train: your next workout"}>
         {t.w ? <LiveTab w={t.w} here={path === t.href} /> : <><span className="train-ic"><PlayIcon size={22} /></span><span className="train-label">{t.label}</span></>}
       </Link>
+      )}
       {tab("/progress", "Activity", ActivityIcon, ACTIVITY.some((p) => path.startsWith(p)))}
       {tab("/you", "You", YouIcon, YOU.some((p) => path.startsWith(p)))}
     </nav>
@@ -109,6 +119,35 @@ export function BackButton({ href, label = "Back" }: { href?: string; label?: st
   );
 }
 
+/** The Live pill (owner, Dec 15): with Giddit as the middle button, a workout in progress shows as a small pill at the
+ *  top of every screen: name, clock, pause / play. Tap it to open your workout; it goes away when you end it. */
+function LivePill({ d }: { d: Data }) {
+  const path = usePathname();
+  const router = useRouter();
+  const w = Object.values(d.workouts).find((x) => x.status === "in_progress" || x.status === "paused");
+  const now = useNow(!!w && w.status === "in_progress");
+  if (!w || path === `/workout/${w.id}`) return null;
+  const t = Math.floor(elapsedSeconds(w, now));
+  const clock = t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}h` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+  const paused = w.status === "paused";
+  const toggle = () => update((dd) => {
+    const x = dd.workouts[w.id];
+    if (!x) return;
+    if (x.status === "paused") { x.status = "in_progress"; x.runningSince = Date.now(); x.waiting = false; x.clockOn = true; }
+    else { if (x.runningSince) { x.elapsedMs += Date.now() - x.runningSince; x.runningSince = undefined; } x.status = "paused"; }
+  });
+  return (
+    <div className={`live-pill ${paused ? "paused" : ""}`} role="status">
+      <button className="lp-open" onClick={() => router.push(`/workout/${w.id}`)} aria-label={`Open ${w.name || "your workout"}`}>
+        <span className="lp-dot" aria-hidden /><span className="lp-name">{w.name || "Workout"}</span><b className="num">{paused ? "Paused" : w.waiting ? "Warm-up" : clock}</b>
+      </button>
+      <button className="lp-btn" aria-label={paused ? "Resume" : "Pause"} onClick={toggle}>
+        {paused ? <PlayIcon size={14} /> : <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" /></svg>}
+      </button>
+    </div>
+  );
+}
+
 /**
  * Waits for the device's saved data, sends people who haven't set up yet to Welcome, then renders the screen.
  */
@@ -139,6 +178,7 @@ export function Screen({
           drawer, opened by their own Git button (openAssistant). */}
       <Assistant d={d} fab={!!tabs} />
       {tabs && <TabBar d={d} />}
+      {tabs && giddOn(d) && <LivePill d={d} />}
     </>
   );
 }
