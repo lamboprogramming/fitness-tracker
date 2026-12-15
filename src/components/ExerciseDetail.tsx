@@ -3,7 +3,7 @@
 // The one exercise page (owner, Dec 12: "like a store, every product page looks the same"). Same layout as a
 // workout's page: hero, three facts, an options row, Learn it (YouTube + steps), the details, then one bottom bar.
 // Used for library exercises (/exercises/<id>) and named moves from ready-made workouts (/moves?name=…).
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BackButton } from "./Chrome";
 import { partInfo } from "@/lib/parts";
 import { FoundationCard } from "./FoundationCard";
@@ -21,6 +21,10 @@ export function ExerciseDetail({
 }) {
   const pi = partInfo(part);
   const from = pi?.color ?? "#7cc22e", to = pi?.to ?? "#1f3a10";
+  // About 3 steps (owner, Dec 15: "condense"): the first 3, then View more for the rest and the feel/avoid notes.
+  const [more, setMore] = useState(false);
+  const shown = more ? steps : steps.slice(0, 3);
+  const extra = steps.length > 3 || !!(feel || avoid);
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
     <>
@@ -52,14 +56,15 @@ export function ExerciseDetail({
       <section className="card" id="steps">
         <span className="card-title">How to do it</span>
         {steps.length === 0 && !notes && <span className="small muted">No written steps for this one yet. The video shows how it&apos;s done.</span>}
-        {steps.map((s, i) => (
+        {shown.map((s, i) => (
           <div key={i} className="row" style={{ alignItems: "flex-start" }}>
             <span className="step-n">{i + 1}</span>
             <span style={{ color: "var(--text-2)" }}>{s}</span>
           </div>
         ))}
         {notes && <p style={{ margin: 0, whiteSpace: "pre-wrap", color: "var(--text-2)" }}>{notes}</p>}
-        {(feel || avoid) && (
+        {extra && <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setMore(!more)}>{more ? "Show less" : steps.length > 3 ? `View more (${steps.length - 3})` : "View more"}</button>}
+        {more && (feel || avoid) && (
           <div className="stack-sm" style={{ gap: 8, paddingTop: 4 }}>
             {feel && <div className="stack-sm" style={{ gap: 2 }}><span className="label accent">You should feel it in</span><span>{feel}</span></div>}
             {avoid && <div className="stack-sm" style={{ gap: 2 }}><span className="label" style={{ color: "var(--warn)" }}>Avoid</span><span>{avoid}</span></div>}
