@@ -347,20 +347,28 @@ export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: strin
 ];
 const QUICK_START = ["journal", "water", "build"];
 
+/** Shortcuts (owner, Dec 15): their own card, 3 at most. Press and hold the card to edit it, like Control Center:
+ *  each icon gets a − to take it out, the rest show underneath with a + to put in. Tap Done to finish. */
+export const QUICK_MAX = 3;
 export function QuickRow({ d }: { d: Data }) {
   const today = todayKey();
   const e = d.journal[today];
   const oz = waterOz(e);
   const [timerOpen, setTimerOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const ok = (q: (typeof QUICK)[number]) => !q.needs || (q.needs === "giddit" ? giddOn(d) : wants(d, q.needs));
-  const keys = (d.quick ?? QUICK_START).filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); });
+  const keys = (d.quick ?? QUICK_START).filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); }).slice(0, QUICK_MAX);
+  const rest = QUICK.filter((q) => ok(q) && !keys.includes(q.k));
+  const full = keys.length >= QUICK_MAX;
+  const take = (k: string) => update((x) => { x.quick = keys.filter((y) => y !== k); });
+  const put = (k: string) => update((x) => { if (keys.length < QUICK_MAX) x.quick = [...keys, k]; });
   const addWater = () => update((x) => {
     const j = (x.journal[today] ??= blankEntry(today));
     j.waterOz = waterOz(j) + 8;
     j.waterLog = [...(j.waterLog ?? []), { uid: uid(), oz: 8, time: nowHM() }];
     j.updatedAt = Date.now();
   });
-  // Tap = +8 oz with Undo for a few seconds; hold (or tap the oz) = fix the total with − / + (owner, Dec 15).
+  // Tap Water = +8 oz with Undo; tap its "48 oz" = fix the total with − / + (holding is for editing the card now).
   const setWater = (to: number) => update((x) => {
     const j = (x.journal[today] ??= blankEntry(today));
     let log = [...(j.waterLog ?? [])];
@@ -372,26 +380,66 @@ export function QuickRow({ d }: { d: Data }) {
   const [undoOz, setUndoOz] = useState<number | null>(null);
   const [fixing, setFixing] = useState(false);
   useEffect(() => { if (undoOz === null) return; const t = setTimeout(() => setUndoOz(null), 4000); return () => clearTimeout(t); }, [undoOz]);
+  // Press and hold anywhere on the card (about half a second, finger still) = edit.
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
+  const start = useRef<[number, number]>([0, 0]);
+  const stop = () => { if (hold.current) { clearTimeout(hold.current); hold.current = null; } };
+  const holdProps = editing ? {} : {
+    onPointerDown: (ev: React.PointerEvent) => {
+      held.current = false; start.current = [ev.clientX, ev.clientY]; stop();
+      if ((ev.target as HTMLElement).closest(".sheet-back, .undo-bar")) return;
+      hold.current = setTimeout(() => { held.current = true; setEditing(true); try { navigator.vibrate?.(10); } catch { /* no buzz */ } }, 500);
+    },
+    onPointerMove: (ev: React.PointerEvent) => { if (Math.abs(ev.clientX - start.current[0]) + Math.abs(ev.clientY - start.current[1]) > 10) stop(); },
+    onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+    onContextMenu: (ev: React.MouseEvent) => ev.preventDefault(),
+    onClickCapture: (ev: React.MouseEvent) => { if (held.current) { ev.preventDefault(); ev.stopPropagation(); held.current = false; } },
+  };
   const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "+8 oz") : k === "journal" && e?.notes?.trim() ? "Today ✓" : "");
+  const icon = (q: (typeof QUICK)[number], withSub = true) => (
+    <><span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>{withSub && sub(q.k) && <small className="num">{sub(q.k)}</small>}</>
+  );
   return (
-    <section className="quick" aria-label="Quick actions">
+    <section className={`card quick ${editing ? "editing" : ""}`} aria-label="Shortcuts" {...holdProps}>
+      <div className="quick-top">
+        <b>Shortcuts</b>
+        {editing
+          ? <button className="btn small primary" onClick={() => setEditing(false)}>Done</button>
+          : <button className="link small" onClick={() => setEditing(true)} aria-label="Edit shortcuts">Hold to edit</button>}
+      </div>
       <div className="quick-grid">
         {keys.map((k) => {
           const q = QUICK.find((x) => x.k === k)!;
-          const inner = <><span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>{sub(k) && <small className="num">{sub(k)}</small>}</>;
-          if (q.href) return <Link key={k} href={q.href} className="quick-ic">{inner}</Link>;
-          if (k === "water") return (
-            <button key={k} className="quick-ic" aria-label={`Add 8 ounces of water. ${oz} ounces today. Hold to change`}
-              onPointerDown={() => { held.current = false; hold.current = setTimeout(() => { held.current = true; setFixing(true); }, 500); }}
-              onPointerUp={() => { if (hold.current) clearTimeout(hold.current); }} onPointerLeave={() => { if (hold.current) clearTimeout(hold.current); }}
-              onContextMenu={(ev) => ev.preventDefault()}
-              onClick={(ev) => { if (held.current) return; if ((ev.target as HTMLElement).closest("small") && oz) { setFixing(true); return; } setUndoOz(oz); addWater(); }}>{inner}</button>
+          if (editing) return (
+            <div key={k} className="quick-ic jiggle">
+              <button className="qi-minus" aria-label={`Take ${q.name} out`} onClick={() => take(k)}>−</button>
+              {icon(q, false)}
+            </div>
           );
-          return <button key={k} className="quick-ic" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{inner}</button>;
+          if (q.href) return <Link key={k} href={q.href} className="quick-ic">{icon(q)}</Link>;
+          if (k === "water") return (
+            <button key={k} className="quick-ic" aria-label={`Add 8 ounces of water. ${oz} ounces today`}
+              onClick={(ev) => { if ((ev.target as HTMLElement).closest("small") && oz) { setFixing(true); return; } setUndoOz(oz); addWater(); }}>{icon(q)}</button>
+          );
+          return <button key={k} className="quick-ic" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{icon(q)}</button>;
         })}
+        {editing && Array.from({ length: QUICK_MAX - keys.length }, (_, i) => (
+          <span key={`gap${i}`} className="quick-ic jiggle"><span className="qi-circle empty" aria-hidden /><b>&nbsp;</b></span>
+        ))}
       </div>
+      {editing && (
+        <>
+          <span className="sec-label">{full ? "Take one out to swap in another" : "Tap one to add it"}</span>
+          <div className="quick-grid more">
+            {rest.map((q) => (
+              <button key={q.k} className="quick-ic pick" disabled={full} aria-label={`Add ${q.name}`} onClick={() => put(q.k)}>
+                <span className="qi-plus" aria-hidden>+</span>{icon(q, false)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {timerOpen && <RestTimerSheet onClose={() => setTimerOpen(false)} />}
       {undoOz !== null && !fixing && (
         <div className="undo-bar" role="status"><span className="grow">+8 oz water · {oz} oz today</span>
@@ -429,29 +477,6 @@ function RestTimerSheet({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-/** The quick-icon picker, inside Edit Home (owner, Dec 15: one place to change Home). Pick 3 to 6. */
-export function QuickPicker({ d }: { d: Data }) {
-  const ok = (q: (typeof QUICK)[number]) => !q.needs || (q.needs === "giddit" ? giddOn(d) : wants(d, q.needs));
-  const keys = (d.quick ?? QUICK_START).filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); });
-  const toggle = (k: string) => update((x) => {
-    const cur = (x.quick ?? QUICK_START).slice();
-    x.quick = cur.includes(k) ? (cur.length > 3 ? cur.filter((y) => y !== k) : cur) : cur.length < 6 ? [...cur, k] : cur;
-  });
-  return (
-    <div className="quick-grid">
-      {QUICK.filter(ok).map((q) => {
-        const on = keys.includes(q.k);
-        return (
-          <button key={q.k} className={`quick-ic pick ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(q.k)} disabled={!on && keys.length >= 6}>
-            <span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>
-            <span className="qi-badge" aria-hidden>{on ? "✓" : "+"}</span>
-          </button>
-        );
-      })}
     </div>
   );
 }

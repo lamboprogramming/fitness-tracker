@@ -270,7 +270,7 @@ export type Data = {
   settings?: Settings;
   fit?: { joints?: boolean }; // ready-made workouts: easy on joints (3.4), remembered
   places?: { id: string; name: string; equipment: Equipment[]; items?: string[]; custom?: string[] }[]; // Home / Gym / Outdoors: what each has (lib/places.ts)
-  quick?: string[]; // Home quick icons, 3–6, in order (owner, Dec 15); unset = journal, water, build
+  quick?: string[]; // Home Shortcuts, at most 3, in order (owner, Dec 15; hold the card to edit); unset = journal, water, build
   trainAt?: "gym" | "home" | "none"; // where you train today (Workouts switch, owner Dec 15); unset = moves as written
   homeGear?: string[]; // what you have at home (GEAR ids), ticked once under "Home, I have some equipment"
   place?: string; // "mine" = fit ready-made workouts to what I have; unset = every move as written
