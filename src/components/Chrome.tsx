@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAccount } from "@/lib/account";
-import { shareLearning } from "@/lib/learn";
+import { loadSimilar, shareLearning } from "@/lib/learn";
 import { useData } from "@/lib/store";
 import type { Data, Workout } from "@/lib/types";
 import { YouIcon, ActivityIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
@@ -168,7 +168,7 @@ export function Screen({
   }, [missing, router]);
   // Giddit learns from everyone, anonymously (Settings → Help Giddit learn). Once per app open, after sign-in is known.
   const signedIn = !!useAccount().user;
-  useEffect(() => { if (d && signedIn) void shareLearning(d, true); }, [signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d && signedIn) { void shareLearning(d, true); void loadSimilar(d, true); } }, [signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d || missing) return <div className="screen" aria-busy="true" />;
   return (
     <>

@@ -141,6 +141,15 @@ select pg_temp.check(pg_temp.fails($$select * from public.gid_patterns$$), 'sign
 select pg_temp.check(pg_temp.fails($$select * from public.gid_insights$$), 'signed-in people cannot read the totals');
 reset role;
 delete from public.gid_patterns;
+-- People like you (0004): bands only, groups of 5 or more, server-only
+insert into public.gid_patterns (kind, level, h_band, w_band, item) select 'workout_kept', 0, 3, 2, 'quick-upper' from generate_series(1, 5);
+insert into public.gid_patterns (kind, level, h_band, w_band, item) values ('workout_kept', 0, 3, 2, 'booty-builder');
+select pg_temp.check((select count(*) from public.gid_similar) = 1, 'people-like-you groups under 5 are left out');
+select pg_temp.check(pg_temp.fails($$insert into public.gid_patterns (kind, level, h_band) values ('workout_kept', 0, 9)$$), 'bands only, never a real height');
+set role authenticated;
+select pg_temp.check(pg_temp.fails($$select * from public.gid_similar$$), 'signed-in people cannot read people-like-you totals');
+reset role;
+delete from public.gid_patterns;
 
 -- Made by members (0003): opt-in, waits for approval, a report hides it, only admins review ---------------------------
 insert into neon_auth."user" (id, email, name) values

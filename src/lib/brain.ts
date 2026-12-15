@@ -9,11 +9,49 @@ import { LESSONS, type Lesson } from "./content/learn";
 import { EAT_BOOKS } from "./content/eat";
 import { PLACES, localAnswer, localSectionEdits, mealCatOf, placeFor, targetOf, type AiAnswer, type AiEdit } from "./assistant";
 import { findHits } from "./search";
+import { pocketFor, type PocketCtx } from "./content/pocket";
+import { ageNow, heightOf, weightOf } from "./body";
+import { maintenance } from "./nutrition";
+import { LIMITS, type LimitKey } from "./limits";
 import type { BodyPart, Data } from "./types";
 
 const none = (): AiAnswer => ({ reply: "", workout: null, meals: null, log: null, person: null, program: null, edits: null });
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]/g, " ").split(/\s+/).filter(Boolean);
 const STOP = new Set("a an the and or to of in on for my me i is it do does how why what when should can you your this that are be with about at from get".split(" "));
+
+// ---------- Plain words (owner, Dec 15: "understands simple grammar") ----------
+// Filler is dropped and everyday words are mapped to the ones the nodes know, so "um can you like pull up my
+// journal real quick" reads as "open my journal". Only used to understand; what they said is kept as they said it.
+const FILLER = /\b(um+|uh+|erm|hey giddit|giddit|okay|ok|please|pls|real quick|kinda|sorta|can you|could you|would you|will you|i want you to|i need you to|go ahead and|for me)\b[,]?/g;
+const SYN: [RegExp, string][] = [
+  [/\b(i wanna|i want to|i'd like to|i would like to|i need to|let me|let's|lets)\s+/g, ""],
+  [/\b(routine|session|sesh)\b/g, "workout"],
+  [/\bwork out\b/g, "workout"],
+  [/\b(begin|kick off|fire up|go live)\b/g, "start"],
+  [/\b(pull up|bring up|show me|open up)\b/g, "open"],
+  [/\b(get rid of|ditch|lose the|delete)\b/g, "remove"],
+  [/\b(switch out|trade out|substitute|sub out|change out)\b/g, "swap"],
+  [/\b(brekkie|brekky)\b/g, "breakfast"],
+  [/\bh2o\b/g, "water"],
+];
+export function plain(text: string): string {
+  let t = ` ${text.toLowerCase().replace(/[’]/g, "'")} `;
+  t = t.replace(FILLER, " ");
+  for (const [re, to] of SYN) t = t.replace(re, to);
+  t = t.replace(/\s+/g, " ").trim().replace(/^(so|and|like|just|hey|yo)\s+/, "").replace(/\s+(please|thanks|thank you)$/, "");
+  return t.replace(/\blike\s+(?=\d|a |some )/g, "").trim();
+}
+/** The same ask always gives the same key, for learned phrases. */
+export const phraseKey = (text: string) => plain(text).replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
+
+const FOOD_GROUPS: Record<string, string[]> = {
+  meat: ["meat", "beef", "pork", "chicken", "turkey", "bacon", "ham", "steak", "sausage", "jerky"],
+  fish: ["fish", "salmon", "tuna", "shrimp", "tilapia", "cod"],
+  dairy: ["milk", "cheese", "yogurt", "whey", "cottage cheese", "butter"],
+  eggs: ["egg"],
+  pork: ["pork", "bacon", "ham", "sausage"],
+  gluten: ["bread", "pasta", "bagel", "wrap", "cereal", "oats"],
+};
 
 // ---------- Nodes: the things you can ask him to do, by plain words ----------
 type Node = { k: string; test: (t: string) => boolean; run: (d: Data, text: string, t: string) => AiAnswer | null };
@@ -71,8 +109,32 @@ const NODES: Node[] = [
     if (!e) return null;
     return { ...none(), reply: e.action === "remove" ? `${ex.name} is out` : `Swapped ${ex.name}`, edits: [e] };
   } },
+  // Foods to leave out: "leave out meat", "I'm vegetarian", "I don't eat pork". Not when it's part of a question.
+  { k: "avoid", test: (t) => !QUESTION.test(t) && !/\b(plan|week|what|should)\b/.test(t) && /\b(leave out|leave off|no more|i don't eat|i do not eat|i can't eat|i'm allergic to|allergic to|i'm (vegetarian|vegan|pescatarian))\b/.test(t), run: (_d, _x, t) => {
+    const diet = /\bvegan\b/.test(t) ? ["meat", "fish", "dairy", "eggs"] : /\bvegetarian\b/.test(t) ? ["meat", "fish"] : /\bpescatarian\b/.test(t) ? ["meat"] : [];
+    const said = /(?:leave out|leave off|no more|don't eat|do not eat|can't eat|allergic to)\s+(?:any\s+)?([a-z ,]+?)(?:\s+(?:in|from|out of)\b.*)?$/.exec(t)?.[1] ?? "";
+    const items = [...diet, ...said.split(/,|\band\b|\bor\b/).map((x) => x.trim().replace(/^(any|the|my)\s+/, "")).filter((x) => x && x.length < 24)];
+    const list = [...new Set(items.flatMap((x) => FOOD_GROUPS[x] ?? FOOD_GROUPS[x.replace(/s$/, "")] ?? [x.replace(/s$/, "")]))];
+    return list.length ? { ...none(), reply: `Left out of your food picks: ${[...new Set(items.length ? items : list)].join(", ")}`, avoid: list } : null;
+  } },
+  // Injuries and limits: "work around my knees", "add back to my limits"
+  { k: "limits", test: (t) => /\b(work around|go easy on|protect|add .{1,12} to my limits)\b/.test(t) && /\b(knees?|back|shoulders?|wrists?|elbows?|ankles?|feet|foot|jumping|impact)\b/.test(t), run: (_d, _x, t) => {
+    const keys = LIMITS.filter((l) => new RegExp(`\\b(${{ knees: "knees?", back: "back", shoulders: "shoulders?", wrists: "wrists?|elbows?", ankles: "ankles?|feet|foot", impact: "jumping|impact", seated: "seated|wheelchair" }[l.k]})\\b`).test(t)).map((l) => l.k as LimitKey);
+    return keys.length ? { ...none(), reply: `Working around ${keys.map((k) => LIMITS.find((l) => l.k === k)!.word).join(" and ")}`, limits: keys } : null;
+  } },
+  // Start vs open vs build (owner, Dec 15: "open up a workout versus go live"): clear words go straight there;
+  // "workout" on its own asks once, "Which one?", with 3 taps. The pick is learned for next time.
+  { k: "workout", test: (t) => /\bworkout\b/.test(t) && !QUESTION.test(t) && !/\b(build|make|create|plan|swap|remove|replace|add|log|save|share|find|search|browse|where)\b/.test(t) && !placeFor(t) && !/\b(chest|back|legs?|arms?|shoulders?|glutes?|core|abs|full body|upper|lower|hiit|cardio|yoga|stretch|pilates|run|\d+ ?min\w*|mon|tue|wed|thu|fri|sat|sun)\w*\b/.test(t) && t.split(" ").length <= 7, run: (d, text, t) => {
+    if (/\bstart\b/.test(t)) { const w = targetOf(d); return { ...none(), reply: w ? `Here's ${w.name || "your workout"}.` : "Here's today's workout.", go: "train" }; }
+    if (/\bopen\b/.test(t) && /\b(my|today's|todays)\b/.test(t)) return { ...none(), reply: "Here's today's workout.", go: "train" };
+    return { ...none(), reply: "Which one?", learn: text, choices: [
+      { label: "Start today's workout", say: "start my workout" },
+      { label: "Find a workout", say: "take me to workouts" },
+      { label: "Build my own", say: "take me to build a workout" },
+    ] };
+  } },
   // Taking you somewhere: "take me to my journal", "where's settings"
-  { k: "go", test: (t) => /\b(take me|go to|open|where)\b/.test(t) && !!placeFor(t), run: (_d, text) => { const p = placeFor(text); return p ? { ...none(), reply: `Here's ${PLACES[p].name}.`, go: p } : null; } },
+  { k: "go", test: (t) => /\b(take me|go to|open|where)\b/.test(t) && !!placeFor(t), run: (_d, _text, t) => { const p = placeFor(t); return p ? { ...none(), reply: `Here's ${PLACES[p].name}.`, go: p } : null; } },
 ];
 
 // ---------- Knowledge: answers come from the app's own articles ----------
@@ -103,9 +165,8 @@ export function knowledge(text: string): { reply: string; find: string } | null 
 
 const QUESTION = /^(why|what|how|when|should|is|are|does|do|can|which|explain|tell me)\b|\?$/;
 
-/** Only the do-it nodes (no chat): used before the AI too, so quick things are instant and free. */
-export function brainQuick(d: Data, text: string): AiAnswer | null {
-  const t = text.toLowerCase().trim();
+function one(d: Data, text: string): AiAnswer | null {
+  const t = plain(text);
   for (const n of NODES) {
     if (!n.test(t)) continue;
     const a = n.run(d, text, t);
@@ -114,22 +175,73 @@ export function brainQuick(d: Data, text: string): AiAnswer | null {
   return null;
 }
 
-/** The whole free brain: a node that does it, else the app's knowledge, else the old offline asks, else the 2 closest. */
+/** Several asks at once: "log eggs for breakfast, then set my water goal to 100". Each part has to be understood,
+ *  else the whole thing goes on as one ask. */
+function merge(list: AiAnswer[]): AiAnswer {
+  const out: AiAnswer = { ...none(), free: true };
+  const replies: string[] = [];
+  for (const a of list) {
+    if (a.reply) replies.push(a.reply);
+    if (a.log) out.log = out.log ? { meals: [...out.log.meals, ...a.log.meals], waterOz: out.log.waterOz + a.log.waterOz, weightLb: a.log.weightLb || out.log.weightLb, note: [out.log.note, a.log.note].filter(Boolean).join(" ") } : a.log;
+    if (a.edits) out.edits = [...(out.edits ?? []), ...a.edits];
+    if (a.settings) out.settings = out.settings ? { level: a.settings.level || out.settings.level, waterGoalOz: a.settings.waterGoalOz || out.settings.waterGoalOz, kcal: a.settings.kcal || out.settings.kcal, protein: a.settings.protein || out.settings.protein } : a.settings;
+    if (a.avoid) out.avoid = [...(out.avoid ?? []), ...a.avoid];
+    if (a.limits) out.limits = [...(out.limits ?? []), ...a.limits];
+    if (a.name) out.name = a.name;
+    if (a.go) out.go = a.go;
+    if (a.undo) out.undo = true;
+  }
+  out.reply = replies.join(" · ");
+  return out;
+}
+const SPLIT = /\s*(?:;|\.\s+|,?\s+and then\s+|,?\s+then\s+|,?\s+and also\s+|,?\s+also\s+)\s*/i;
+
+/** Only the do-it nodes (no chat): used before the AI too, so quick things are instant and free. */
+export function brainQuick(d: Data, text: string): AiAnswer | null {
+  // Their own words, learned when they picked after "Which one?" (owner, Dec 15).
+  const learned = d.gidPhrases?.[phraseKey(text)];
+  if (learned && phraseKey(learned) !== phraseKey(text)) { const a = one(d, learned); if (a) return a; }
+  const parts = text.split(SPLIT).map((x) => x.trim()).filter((x) => x.length > 2);
+  if (parts.length > 1 && parts.length <= 4) {
+    const all = parts.map((p) => one(d, p));
+    if (all.every(Boolean) && !all.some((a) => a!.choices)) return merge(all as AiAnswer[]);
+  }
+  return one(d, text);
+}
+
+function ctxOf(d: Data): PocketCtx {
+  const lb = weightOf(d), heightIn = heightOf(d), age = ageNow(d);
+  const sex = d.foodGoal?.sex ?? (d.mapBody === "female" ? "f" : d.mapBody === "male" ? "m" : undefined);
+  const m = lb ? maintenance(lb, { heightIn: heightIn ?? undefined, sex, age }) : null;
+  return { lb, heightIn, age, level: d.profile?.level ?? 0, kcal: m?.kcal ?? null, kcalHow: m ? (m.how === "Mifflin-St Jeor" ? " from your height, weight and age" : " from your weight") : "", live: !!targetOf(d) };
+}
+
+const SORRY = "I'm sorry, I'm not sure how to answer that one. I can build workouts, log meals, change your workout, find anything in the app, or answer fitness and food questions.";
+
+/** The whole free brain: a node that does it, else a ready-made answer from the pocket, else the app's knowledge,
+ *  else the old offline asks, else "Did you mean" with the 2 closest, else an honest "not sure". Never made up. */
 export function brainAnswer(d: Data, text: string): AiAnswer {
-  const t = text.toLowerCase().trim();
+  const t = plain(text);
   const q = brainQuick(d, text);
   if (q) return q;
-  if (QUESTION.test(t)) {
-    const k = knowledge(text);
+  const why = /^(why|what is|what are|what's|explain)\b/.test(t);
+  if (why) {
+    const k = knowledge(t);
     if (k) return { ...none(), reply: k.reply, find: k.find, free: true };
   }
-  const old = localAnswer(text);
+  const p = pocketFor(t);
+  if (p) return { ...none(), reply: p.reply(ctxOf(d)), find: p.find ?? null, choices: p.choices, free: true };
+  if (QUESTION.test(t)) {
+    const k = knowledge(t);
+    if (k) return { ...none(), reply: k.reply, find: k.find, free: true };
+  }
+  const old = localAnswer(t);
   if (old.workout || old.log || old.go || old.find) return { ...old, free: true };
-  const hits = findHits(d, text, 2);
-  if (hits.length) return { ...none(), reply: "Not sure I got that. Closest I've got:", find: text, free: true };
-  const k = knowledge(text);
+  const hits = findHits(d, t, 2);
+  if (hits.length) return { ...none(), reply: "Did you mean one of these?", find: t, free: true };
+  const k = knowledge(t);
   if (k) return { ...none(), reply: k.reply, find: k.find, free: true };
-  return { ...none(), reply: "I didn't catch that one. Try \"build me a leg workout\", \"eggs and toast for breakfast\", \"why rest days\" or \"take me to my journal\".", free: true };
+  return { ...none(), reply: SORRY, free: true, choices: [{ label: "Build me a workout", say: "build me a full body workout" }, { label: "Find a workout", say: "take me to workouts" }, { label: "What to eat & why", say: "take me to what to eat" }] };
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

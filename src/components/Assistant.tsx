@@ -17,6 +17,7 @@ import {
 import { exerciseById } from "@/lib/coach";
 import { encodeLink } from "@/lib/share";
 import { getData, onChange, uid, update } from "@/lib/store";
+import { phraseKey } from "@/lib/brain";
 import type { Data, SentPlan } from "@/lib/types";
 import { getRecognition, type Recognition } from "./MicButton";
 import { XIcon } from "./Icons";
@@ -108,18 +109,28 @@ export function gidCount(k: GidKind) {
 
 function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }: { d: Data; first?: boolean; draft: string; setDraft: (s: string) => void; onClose: () => void; autoListen?: boolean; auto?: string | null; onAuto?: () => void }) {
   const [plus, setPlus] = useState(false);
+  const [typing, setTyping] = useState(!!draft);
+  useEffect(() => { if (draft) setTyping(true); }, [draft]);
   const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>(session);
   // Owner, Dec 12: a smaller sheet so you can still see what you're working on. It grows to full height when Giddit
   // builds something (a workout, plan or meals) or when you tap the handle.
-  const built = msgs.some((m) => m.plan || m.meals || m.program);
+  const built = msgs.some((m) => m.plan || m.meals || m.program) || !!(msgs.length && (msgs[msgs.length - 1].choices || msgs[msgs.length - 1].find)); // and when a reply has taps under it (Dec 15)
   const [big, setBig] = useState(false);
   const tall = big || built;
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const rec = useRef<Recognition | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { session = msgs; if (msgs.length) end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs]);
+  useEffect(() => {
+    session = msgs;
+    if (!msgs.length) return;
+    // A reply shows from its top (Dec 15): your question, then what Giddit said, with the taps below it.
+    const last = msgs[msgs.length - 1];
+    const ask = last.role === "assistant" ? msgs[msgs.length - 2] : undefined;
+    const el = ask && document.querySelector(`[data-mid="${ask.id}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); else end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [msgs]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
@@ -184,9 +195,13 @@ function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }
     // Live changes happen straight away (owner, Dec 12: "it should be done"); Undo takes them back.
     if (a.edits && a.edits.length && live) { gidSnap(); reply.edits = { list: a.edits, workoutId: live.id, done: applyEdits(getData(), live.id, a.edits) }; gidCount("changes"); }
     if (a.name) { gidSnap(); update((x) => { if (x.profile) x.profile.firstName = a.name!; }); reply.changed = [...(reply.changed ?? []), `Name: ${a.name}`]; }
+    // Foods to leave out and areas to work around (Dec 15): saved straight away, Undo puts them back.
+    if (a.avoid?.length) { gidSnap(); update((x) => { x.foodAvoid = [...new Set([...(x.foodAvoid ?? []), ...a.avoid!])]; }); reply.changed = [...(reply.changed ?? []), a.reply]; gidCount("changes"); }
+    if (a.limits?.length) { gidSnap(); update((x) => { x.limits = [...new Set([...(x.limits ?? []), ...a.limits!])]; }); reply.changed = [...(reply.changed ?? []), a.reply]; gidCount("changes"); }
+    if (a.choices?.length) { reply.choices = a.choices.slice(0, 3); if (a.learn) reply.learn = a.learn; }
     // Just do it (owner, Dec 15): when he only had to do something (log, change, swap, take you somewhere), close and
     // show "✓ Done · Undo". The chat stays only when he has picks for you or needs to ask.
-    const picks = reply.plan || reply.meals || reply.program || reply.find || reply.person;
+    const picks = reply.plan || reply.meals || reply.program || reply.find || reply.person || reply.choices;
     if (!picks && (reply.log || reply.changed || reply.edits || reply.go)) {
       if (reply.log) { gidSnap(); saveLog(reply.log); gidCount("logs"); }
       window.dispatchEvent(new Event("giddit:intro-seen"));
@@ -253,7 +268,7 @@ function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }
             </div>
           )}
           {msgs.map((m) => (
-            <div key={m.id} className={`ai-msg ${m.role}`} onClickCapture={(ev) => { if ((ev.target as HTMLElement).closest("button")) armTap(m); }}>
+            <div key={m.id} data-mid={m.id} className={`ai-msg ${m.role}`} onClickCapture={(ev) => { if ((ev.target as HTMLElement).closest("button")) armTap(m); }}>
               {m.text && <div className={`ai-bubble ${m.role === "user" ? "me" : "bot"}`}>{m.text}</div>}
               {m.plan && <PlanCard d={d} p={m.plan} onChange={(p) => patch(m.id, (x) => ({ ...x, plan: p }))} onClose={onClose} />}
               {m.meals && <MealsCard m={m.meals} />}
@@ -263,6 +278,13 @@ function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }
               {m.edits && <EditsCard d={d} e={m.edits} onDone={(done) => patch(m.id, (x) => ({ ...x, edits: { ...x.edits!, done } }))} />}
               {m.find && <FindCards d={d} q={m.find} onOpen={(href) => { onClose(); router.push(href); }} />}
               {m.go && PLACES[m.go] && <button className="btn small primary ai-go" onClick={() => { onClose(); router.push(PLACES[m.go!].href); }}>Open {PLACES[m.go].name} ›</button>}
+              {m.choices && <div className="ai-choices">{m.choices.map((c) => (
+                <button key={c.label} className="ai-choice" onClick={() => {
+                  // "Which one?" (Dec 15): the pick is learned, so next time the same words go straight there.
+                  if (m.learn && c.say) learnPhrase(m.learn, c.say);
+                  if (c.href) { onClose(); router.push(c.href); } else if (c.say) void send(c.say);
+                }}>{c.label}</button>
+              ))}</div>}
               {m.person && <PersonCard msg={m} d={d} onSaved={(id) => patch(m.id, (x) => ({ ...x, sharedId: id }))} />}
             </div>
           ))}
@@ -275,26 +297,43 @@ function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }
           </div>
         )}
         {canUndo && <button className="ai-undo" onClick={() => { if (gidUndo()) setMsgs((ms) => [...ms, { id: uid(), role: "assistant", text: "Done, I put it back how it was. What would you like instead?" }]); }}>↺ Undo last change</button>}
-        <form className="ai-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <textarea className="ai-field" rows={1} placeholder="Talk to Giddit…" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask Giddit"
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} autoFocus />
+        {/* One chat bar (owner, Dec 15): talk first, keyboard down. "Type" opens the keyboard only when you want it. */}
+        <form className={`ai-compose ${typing ? "typing" : ""}`} onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <div className="ai-row">
             <button type="button" className={`ai-round ${plus ? "on" : ""}`} aria-label={plus ? "Close quick asks" : "Quick asks"} aria-expanded={plus} onClick={() => setPlus(!plus)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d={plus ? "M6 6l12 12M18 6L6 18" : "M12 5v14M5 12h14"} /></svg>
             </button>
-            <span className="grow" />
-            <button type="button" className={`ai-round ${listening ? "on" : ""}`} aria-label={listening ? "Stop listening" : "Speak"} aria-pressed={listening} onClick={mic}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
-            </button>
-            <button type="submit" className="ai-round send" aria-label="Send" disabled={!draft.trim() || busy}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M6 11l6-6 6 6" /></svg>
-            </button>
+            {typing ? (
+              <textarea className="ai-field grow" rows={1} placeholder="Type to Giddit…" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Type to Giddit"
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} autoFocus />
+            ) : (
+              <button type="button" className="ai-type grow" onClick={() => { setPlus(false); setTyping(true); }} aria-label="Type instead">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8" /></svg>
+                <span>Type</span>
+              </button>
+            )}
+            {typing && draft.trim() ? (
+              <button type="submit" className="ai-round send" aria-label="Send" disabled={busy}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+              </button>
+            ) : (
+              <button type="button" className={`ai-round mic ${listening ? "on" : ""}`} aria-label={listening ? "Stop listening" : "Speak"} aria-pressed={listening} onClick={() => { setTyping(false); mic(); }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></svg>
+              </button>
+            )}
           </div>
         </form>
         <span className="ai-note">Fitness and food guidance, not medical advice. Food numbers come from USDA and Open Food Facts.</span>
       </section>
     </div>
   );
+}
+
+/** Their own words (Dec 15): what they picked after "Which one?" is what those words mean from now on. Last 50. */
+export function learnPhrase(words: string, means: string) {
+  const k = phraseKey(words);
+  if (!k || k.length > 80) return;
+  update((x) => { const all = { ...(x.gidPhrases ?? {}) }; delete all[k]; all[k] = means; const keys = Object.keys(all); for (const old of keys.slice(0, Math.max(0, keys.length - 50))) delete all[old]; x.gidPhrases = all; });
 }
 
 function logLine(l: { meals: { text: string; cat: string }[]; waterOz: number; weightLb: number; note: string }): string {

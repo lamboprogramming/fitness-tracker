@@ -5,6 +5,7 @@
 // plan, things to log, or a plan for someone else. Workouts are built here from GIDDIT's own exercise list (lib/coach),
 // so every move has Swap <part> (same muscle), Change exercise (another movement) and Remove. Without the server
 // (no key, signed out, offline) the simple asks still work: workouts by body part and quick logs.
+import { ageOf } from "./library";
 import { brainAnswer, brainQuick } from "./brain";
 import { nextUp, usualFoods } from "./suggest";
 import { helpList, wants } from "./helpWith";
@@ -65,6 +66,7 @@ export const PLACES: Record<string, { name: string; href: string; words: RegExp 
   weight: { name: "Weight goal", href: "/goals/weight", words: /weigh-?ins?|weight goal|my weight/ },
   badges: { name: "Badges", href: "/achievements", words: /badges?|achievements?|streaks?/ },
   report: { name: "Monthly report", href: "/report", words: /report/ },
+  tour: { name: "the tour", href: "/tour", words: /\btour\b/ },
 };
 export type PlaceKey = keyof typeof PLACES;
 /** "take me to my journal", "where's settings", "open my calendar" → that place (works offline too). */
@@ -72,11 +74,11 @@ export function placeFor(text: string): PlaceKey | null {
   const t = text.toLowerCase();
   if (!/\b(take me|go to|open|where('?s| is| are| do i| can i)|show me|find|navigate|how do i get)\b/.test(t)) return null;
   const hit = (Object.keys(PLACES) as PlaceKey[]).filter((k) => PLACES[k].words.test(t));
-  const order: PlaceKey[] = ["eat", "mealplan", "foodgoals", "weight", "calendar", "browse", "programs", "build", "saved", "journal", "settings", "account", "equipment", "friends", "learn", "badges", "report", "goals", "run", "nutrition", "you", "workouts", "train", "home"];
+  const order: PlaceKey[] = ["tour", "eat", "mealplan", "foodgoals", "weight", "calendar", "browse", "programs", "build", "saved", "journal", "settings", "account", "equipment", "friends", "learn", "badges", "report", "goals", "run", "nutrition", "you", "workouts", "train", "home"];
   return order.find((k) => hit.includes(k)) ?? null;
 }
 
-export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; remember?: string[]; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean; name?: string; free?: boolean /* from the free brain (lib/brain) */ };
+export type AiAnswer = { reply: string; go?: string | null; find?: string | null; workout: AiWorkout | null; meals: AiMeals | null; log: AiLog | null; person: AiPerson | null; remember?: string[]; program?: AiProgram | null; edits?: AiEdit[] | null; settings?: AiSettings | null; undo?: boolean; name?: string; free?: boolean /* from the free brain (lib/brain) */; choices?: { label: string; say?: string; href?: string }[] /* one-tap next steps or "Which one?" */; learn?: string /* their words, learned when they pick a choice */; avoid?: string[] /* foods to leave out */; limits?: string[] /* areas to work around */ };
 
 /** A built workout in the chat: the moves, editable in place. */
 export type ChatPlan = { name: string; parts: BodyPart[]; goal: CoachGoal; items: Item[]; seed: number; supersets?: boolean; level?: 0 | 1 | 2 /* who it's for, when not you */ };
@@ -95,6 +97,8 @@ export type ChatMsg = {
   go?: string; // a place in the app (PLACES) Git offers to open
   find?: string; // keywords: the top matching workouts / plans / moves show as cards to tap (Dec 12)
   sharedId?: string; // a plan for someone else, saved under Workouts → Sent & Shared
+  choices?: { label: string; say?: string; href?: string }[]; // one-tap next steps (Dec 15), or "Which one?"
+  learn?: string; // the words to learn from the pick (Dec 15)
 };
 
 export const CAPABILITIES = [
@@ -313,6 +317,8 @@ export async function ask(d: Data, history: ChatMsg[]): Promise<AiAnswer> {
     // What they told Giddit before (round 24): he remembers and says so once, so they can trust him.
     remembered: (d.giddFacts ?? []).map((f) => f.text),
     name: d.profile?.firstName ?? "", level: ["beginner", "intermediate", "advanced"][d.profile?.level ?? 0], goals: d.profile?.goals ?? [],
+    // Height and age (Dec 15, optional): for starting weights, meal sizes and picks. What they'd like more of, too.
+    heightIn: d.profile?.heightIn ?? d.foodGoal?.heightIn ?? null, age: ageOf(d.profile), prefer: d.prefer ?? [],
     weightLb: lastW ?? null, foodGoal: d.foodGoal ?? null, today: { kcal: food.kcal, protein: food.protein, waterOz: e?.waterOz ?? 0 },
     liveWorkout: targetOf(d) ? { ...workoutBrief(targetOf(d)!), sections: sectionsOf(targetOf(d)!) } : null,
     // What a trainer who knows you remembers (owner, Dec 12): your last sessions and the weights you used.

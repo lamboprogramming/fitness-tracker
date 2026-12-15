@@ -3035,3 +3035,22 @@ body:has(.live-pill) .gid-pin { display: none; }
 .gid-toast { border-radius: 22px; }
 .gid-toast .grow { white-space: normal; overflow: visible; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 .gid-toast { width: min(92vw, 400px); }
+
+/* Height, weight, age (Dec 15): one row of small boxes, optional. */
+.body-fields { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr; gap: 10px; }
+.bf-box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bf-pair { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.bf-pair .input { min-width: 0; width: 100%; padding-left: 10px; padding-right: 6px; text-align: center; }
+.bf-pair i { font-style: normal; font-size: 13px; color: var(--muted); flex: none; }
+
+/* One chat bar (Dec 15): + · Type · mic, keyboard down until "Type". */
+.ai-compose { padding: 8px; border-radius: 999px; gap: 0; }
+.ai-compose .ai-row { gap: 8px; }
+.ai-compose.typing .ai-field { min-height: 24px; padding: 8px 4px; line-height: 1.3; }
+.ai-type { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-width: 0; }
+.ai-round.mic { width: 48px; height: 48px; background: var(--accent); border-color: var(--accent); color: #111315; }
+.ai-round.mic.on { animation: gid-pulse 1.2s ease-in-out infinite; }
+@keyframes gid-pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent); } }
+/* Next steps and "Which one?" (Dec 15): up to 3 taps under Giddit's reply. */
+.ai-choices { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
+.ai-choice { padding: 11px 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--text); text-align: left; cursor: pointer; }
