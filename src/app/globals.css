@@ -2839,3 +2839,27 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 /* "+ Add" with the exercise icon (owner, Dec 15). */
 .addx { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .addx svg { flex: none; }
+
+/* ONE part-card grid everywhere (owner, Dec 15: "align all these cards … make them smaller"):
+   [number 26] [title column, left, flexible] [+/− 28] [rounds 40, or an empty spot] [⋯ 36]. Same x on every card. */
+.sec-card .sec-head, .sec-card.live .sec-head { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 10px 10px 10px 18px; }
+.sec-card.closed .sec-head { padding-bottom: 10px; }
+.sec-card .sec-head h3, .sec-card.live .sec-head h3 { font-size: 18px; line-height: 1.2; }
+.sec-card .sec-titles { flex: 1 1 auto; min-width: 0; align-items: flex-start; text-align: left; gap: 1px; }
+.sec-card .sec-titles small { font-size: 13px; }
+.sec-card .sec-titles h3, .sec-card .sec-titles small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sec-card .sec-n { width: 26px; height: 26px; font-size: 13px; }
+.sec-card .sec-toggle, .sec-card .block-fold { display: flex; flex: 1 1 auto; min-width: 0; justify-content: flex-start; align-items: center; gap: 10px !important; min-height: 0; padding: 0; background: none; }
+.sec-card .oc, .oc-space { width: 28px; height: 28px; flex: none; }
+.sec-card .repeat-badge, .rb-space { width: 40px; flex: none; }
+.sec-card .repeat-badge svg { width: 26px; height: 26px; }
+.sec-card .repeat-badge .repeat-word { font-size: 9.5px; }
+.sec-card .sec-head .dots-btn { width: 36px; height: 36px; margin: 0; flex: none; }
+.sec-card .sec-head .drag-h { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 18px; height: 36px; margin: 0; }
+.sec-card.tinted .sec-head::before { top: 10px; bottom: 10px; }
+/* Curated parts: same columns (no number). */
+.pp-group { padding: 10px 10px 10px 14px; }
+.pp-head .pp-toggle { gap: 10px !important; }
+.pp-head .pp-toggle b { font-size: 16px; }
+.pp-head .dots-btn { width: 36px; height: 36px; margin: 0; flex: none; }
+.pp-head .oc { width: 28px; height: 28px; }

@@ -115,8 +115,11 @@ export function RestWarning({ w, plan }: { w: Pick<Workout, "date" | "blocks">; 
 /** preset (owner, Dec 15 "Repeat it? 3 days, 7 days, more…"): 3 = this workout twice more, a day apart; 7 = a week of it
  *  with recovery between (stretch or easy cardio), one rest day. Anything else starts empty. Every pick can be changed. */
 export function presetPlan(days: string[], n?: number): DayPlan {
+  // Once = one more time, two days on (owner, Dec 15: "maybe they liked it, want to just try it again").
+  if (n === 1) return { [days[1]]: "this" };
   if (n === 3) return { [days[1]]: "this", [days[3]]: "this" };
-  if (n === 7) return { [days[0]]: "stretch10", [days[1]]: "this", [days[2]]: "cardio", [days[3]]: "this", [days[4]]: "stretch10" };
+  if (n === 5) return { [days[0]]: "stretch10", [days[1]]: "this", [days[2]]: "cardio", [days[3]]: "this" };
+  if (n === 7) return { [days[0]]: "stretch10", [days[1]]: "this", [days[2]]: "cardio", [days[3]]: "this", [days[4]]: "stretch10", [days[5]]: "this" };
   return {};
 }
 
@@ -125,7 +128,7 @@ export function RepeatSheet({ d, w, onClose, preset }: { d: Data; w: Workout; on
   const fit = useMemo(() => defaultFit(d), [d]);
   const [plan, setPlan] = useState<DayPlan>(() => presetPlan(days, preset));
   const ups = heavierPlan(w);
-  const [how, setHow] = useState<RepeatHow>("same");
+  const [how, setHow] = useState<RepeatHow>(ups.length ? "heavier" : "same"); // the step up is suggested, not forced
   const [made, setMade] = useState<{ id: string; date: string; choice: DayChoice }[] | null>(null);
   const n = Object.keys(plan).length;
   const nThis = Object.values(plan).filter((c) => c === "this").length;
@@ -140,7 +143,7 @@ export function RepeatSheet({ d, w, onClose, preset }: { d: Data; w: Workout; on
     update((dd) => { out = applyPlan(dd, w, all, ups.length ? how : "same", fit); });
     setMade(out);
   };
-  const what = (c: DayChoice) => (c === "this" ? `${w.name}${how === "heavier" && ups.length ? " · a little more weight" : ""}` : FILLERS.find((f) => f.key === c)!.label);
+  const what = (c: DayChoice) => (c === "this" ? `${w.name}${how === "heavier" && ups.length ? " · stepped up" : ""}` : FILLERS.find((f) => f.key === c)!.label);
 
   return (
     <div className="sheet-back" onClick={onClose}>
@@ -188,13 +191,13 @@ export function RepeatSheet({ d, w, onClose, preset }: { d: Data; w: Workout; on
                 </button>
                 <button className={`pick-row ${how === "heavier" ? "on" : ""}`} aria-pressed={how === "heavier"} onClick={() => setHow("heavier")}>
                   <span>
-                    <b style={{ display: "block" }}>A little more weight</b>
+                    <b style={{ display: "block" }}>Step it up · Giddit recommends</b>
                     <span className="small muted">
-                      {ups.slice(0, 3).map((u) => `${u.name} ${u.from} → ${u.to} lb`).join(" · ")}{ups.length > 3 ? ` · +${ups.length - 3} more` : ""}
+                      {ups.slice(0, 3).map((u) => `${u.name} ${u.from} → ${u.to}${u.unit === "lb" ? " lb" : u.unit === "s" ? " s" : " reps"}`).join(" · ")}{ups.length > 3 ? ` · +${ups.length - 3} more` : ""}
                     </span>
                   </span>
                 </button>
-                {(w.status === "completed" || w.status === "incomplete") && <span className="small muted">Only lifts where you finished every set go up. The rest stay the same.</span>}
+                {(w.status === "completed" || w.status === "incomplete") && <span className="small muted">Only what you finished goes up.</span>}
               </div>
             )}
 

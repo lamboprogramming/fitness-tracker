@@ -95,7 +95,7 @@ export function SectionMenu({ label, rounds, viaCopy, onAddMove, onWatch, onSwap
 }) {
   const next = rounds ? (rounds >= 5 ? 1 : rounds + 1) : 1;
   const top = [
-    onAddMove && { icon: MI.addEx, label: "+ Add", onClick: onAddMove, close: true },
+    onAddMove && { icon: MI.add, label: "Add exercise", onClick: onAddMove, close: true },
     onWatch && { icon: MI.play, label: "Watch", onClick: onWatch, close: true },
     onSwap && { icon: MI.swap, label: "Swap", onClick: onSwap, close: true },
   ].filter(Boolean) as { icon: React.ReactNode; label: string; onClick: () => unknown }[];

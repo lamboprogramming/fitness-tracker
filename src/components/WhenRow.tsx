@@ -23,7 +23,7 @@ export function WhenRow({ name, disabled, kept, onNow, onDay, onLater, nowLabel 
   );
 }
 
-/** "Repeat it?" (owner, Dec 15): the follow-up after a day is picked. 3 days, 7 days, or more. */
+/** "Repeat it?" (owner, Dec 15): the follow-up after a day is picked. Once first, then 3 / 5 / 7 days, or more. */
 export function RepeatAsk({ onPick, onClose }: { onPick: (n?: number) => void; onClose: () => void }) {
   return (
     <div className="card repeat-ask" role="status">
@@ -32,7 +32,9 @@ export function RepeatAsk({ onPick, onClose }: { onPick: (n?: number) => void; o
         <button className="icon-btn sm plain" aria-label="No thanks" onClick={onClose}>×</button>
       </div>
       <div className="chips">
+        <button className="chip" onClick={() => onPick(1)}>Once</button>
         <button className="chip" onClick={() => onPick(3)}>3 days</button>
+        <button className="chip" onClick={() => onPick(5)}>5 days</button>
         <button className="chip" onClick={() => onPick(7)}>7 days</button>
         <button className="chip" onClick={() => onPick()}>More…</button>
       </div>

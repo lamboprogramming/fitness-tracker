@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionMenu, MI } from "../ActionMenu";
 import { useState } from "react";
 import { uid } from "@/lib/store";
 import type { Extra } from "@/lib/types";
@@ -63,7 +64,7 @@ export function ExtrasCard({
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const title = where === "warmup" ? "Warm-up" : "Cool-down";
-  const [secMenu, setSecMenu] = useState(false);
+  // (section ⋯ is the shared ActionMenu now)
 
   const add = (name: string, details = "") => {
     if (!name.trim()) return;
@@ -99,15 +100,9 @@ export function ExtrasCard({
             <FoldChevron open={open} />
           </button>
           {canEdit && mine.length > 0 && (onSwapAll || onRemoveAll) ? (
-            <span style={{ position: "relative" }}>
-              <button className="icon-btn sm plain" aria-label={`${title} options`} aria-expanded={secMenu} onClick={() => setSecMenu(!secMenu)}><DotsIcon size={18} /></button>
-              {secMenu && (
-                <span className="pop-menu" role="menu">
-                  {onSwapAll && <button role="menuitem" onClick={() => { onSwapAll(); setSecMenu(false); }}>Swap the {title.toLowerCase()}</button>}
-                  {onRemoveAll && <button role="menuitem" className="danger" onClick={() => { onRemoveAll(); setSecMenu(false); }}>Remove the {title.toLowerCase()}</button>}
-                </span>
-              )}
-            </span>
+            // The same ⋯ as every part (owner, Dec 15).
+            <ActionMenu label={title} top={onSwapAll ? [{ icon: MI.swap, label: "Swap", onClick: onSwapAll, close: true }] : []}
+              groups={onRemoveAll ? [[{ icon: MI.remove, label: `Remove ${title.toLowerCase()}`, onClick: onRemoveAll }]] : []} />
           ) : <span className="repeat-badge one"><RepeatTimes n={1} size={34} /><span className="repeat-word">once</span></span>}
         </div>
         {open && (

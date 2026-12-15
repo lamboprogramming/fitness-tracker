@@ -60,7 +60,7 @@ export function ActivityIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 12h4l3-7 4 14 3-7h4" /></svg>;
 }
 
-/** "+ Add" an exercise (owner, Dec 15): the dumbbell exercise icon and two words, the same everywhere space is tight. */
+/** "Add exercise" (owner, Dec 15: plain words, no icon), the same label everywhere. */
 export function AddEx({ size = 16 }: { size?: number }) {
-  return <span className="addx"><DumbbellIcon size={size} /><span>+ Add</span></span>;
+  void size; return <span className="addx">Add exercise</span>;
 }

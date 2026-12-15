@@ -23,6 +23,7 @@ import { BODY_PARTS, KINDS_OF_DAY, type Block, type BlockPart, type Data, type E
 import { FoldChevron, useFolds } from "@/components/Fold";
 import { AddEx, RepeatTimes } from "@/components/Icons";
 import { SectionMenu } from "@/components/RowMenus";
+import { ActionMenu, MI } from "@/components/ActionMenu";
 import { WatchMoves } from "@/components/WatchMoves";
 import type { Line } from "@/lib/library";
 import { blockTint } from "@/lib/parts";
@@ -138,12 +139,21 @@ function Builder({ d }: { d: Data }) {
     if (!x || off) return <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setOff(false)}>+ Add a {word.toLowerCase()}</button>;
     const list = where === "warmup" ? warmupsFor(parts) : cooldownsFor(parts); // matched to the body parts (owner, Dec 15)
     const next = list[(list.findIndex((l) => l.name === x.name) + 1) % list.length];
+    // The same card as a part (owner, Dec 15): number, name, one ⋯ (Swap / Remove). Columns line up with the parts.
+    const nParts = blocks.filter((b) => b.exercises.length).length;
     return (
-      <div className="panel small extra-row" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <span className="grow" style={{ minWidth: 0 }}><b>{word}:</b> {x.name} <span className="muted">· {x.details}</span></span>
-        <button className="link small" onClick={() => setExtras((xs) => xs.map((e) => (e.uid === x.uid ? { ...e, ...next, auto: false } : e)))}>Swap</button>
-        <button className="link small" onClick={() => { setOff(true); setExtras((xs) => xs.filter((e) => e.where !== where)); }}>Remove</button>
-      </div>
+      <section className="sec-card live closed" aria-label={word}>
+        <div className="sec-head">
+          <span className="row sec-toggle">
+            <span className="sec-n">{where === "warmup" ? 1 : nParts + 2}</span>
+            <span className="sec-titles"><h3>{word}</h3><small>{x.name} · {x.details.split(" · ")[0]}</small></span>
+            <span className="oc-space" aria-hidden />
+          </span>
+          <span className="rb-space" aria-hidden />
+          <ActionMenu label={word} top={[{ icon: MI.swap, label: "Swap", onClick: () => { setExtras((xs) => xs.map((e) => (e.uid === x.uid ? { ...e, ...next, auto: false } : e))); return `Now ${next.name} ✓`; } }]}
+            groups={[[{ icon: MI.remove, label: `Remove ${word.toLowerCase()}`, onClick: () => { setOff(true); setExtras((xs) => xs.filter((e) => e.where !== where)); } }]]} />
+        </div>
+      </section>
     );
   };
   const discard = () => { setBlocks([]); setNoWarm(false); setNoCool(false); setName(""); setKind(""); setCustomKind(""); setExtras([]); update((dd) => { delete dd.draft; dd.picks = []; delete dd.pickPairs; }); };
@@ -340,7 +350,7 @@ function Builder({ d }: { d: Data }) {
             {/* Superset starts from a part's ⋯ (one way, Dec 15); this only ends pairing. */}
             {pairing !== false && <button className="btn tiny primary" onClick={() => setPairing(false)}>Done pairing</button>}
           </div>
-          <span className="small muted">{pairing === false ? "Tap an exercise to change its sets, reps, weight or time." : pairing ? "Now tap the exercise to pair it with." : "Tap two exercises to do them back to back."}</span>
+          {pairing !== false && <span className="small muted">{pairing ? "Now tap the exercise to pair it with." : "Tap two exercises to do them back to back."}</span>}
         </div>
       )}
       {extraRow("warmup")}
@@ -354,12 +364,12 @@ function Builder({ d }: { d: Data }) {
             <div key={b.uid} className={`sec-card live tinted ${open ? "" : "closed"}`} style={{ "--tint": blockTint(b), animationDelay: `${bi * 60}ms` } as React.CSSProperties}>
               <div className="sec-head">
                 <button className="row sec-toggle" style={{ gap: 12, alignItems: "center" }} onClick={() => folds.toggle(b.uid)} aria-expanded={open}>
-                  <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + 1}</span>
+                  <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + (extras.some((x) => x.where === "warmup") && !noWarm ? 2 : 1)}</span>
                   <span className="sec-titles"><h3>{b.from === "Run" ? "Run" : b.part}</h3><small className="num">{b.from && b.from !== "Run" ? `${b.from} · ` : ""}{b.exercises.length} exercise{b.exercises.length === 1 ? "" : "s"} · about {Math.max(1, Math.round(estimateSeconds([b]) / 60))} min</small></span>
                   <FoldChevron open={open} />
                 </button>
                 <button className={`repeat-badge ${sets > 1 ? "" : "one"}`} style={{ background: "none", border: 0 }} onClick={() => cycleSets(b.uid)} aria-label={`${sets} sets each. Tap to change`}>
-                  <span key={sets} className="spin-in"><RepeatTimes n={sets} size={34} /></span><span className="repeat-word">{sets === 1 ? "set" : "sets"}</span>
+                  <span key={sets} className="spin-in"><RepeatTimes n={sets} size={26} /></span><span className="repeat-word">{sets === 1 ? "set" : "sets"}</span>
                 </button>
                 {/* The same ⋯ as everywhere (owner, Dec 15). */}
                 <SectionMenu label={b.part} rounds={sets}
