@@ -298,7 +298,7 @@ function WorkoutView({ d }: { d: Data }) {
 
   const banner = {
     planned: { title: w.date === todayKey() ? "Planned for today" : `Planned for ${shortDate(w.date)}`, line: `${total} sets · about ${duration(est)} with rests`, clock: "0:00" },
-    in_progress: { title: "In progress", line: doneSets + skippedSets >= total && total > 0 ? `All ${total} sets ${skippedSets ? `done or skipped (${skippedSets} skipped)` : "done"} · tap Finish workout` : `${doneSets} of ${total} sets${skippedSets ? ` · ${skippedSets} skipped` : ""} · about ${duration(Math.round((est * (total - doneSets - skippedSets)) / Math.max(1, total)))} left`, clock: clock(elapsed) },
+    in_progress: { title: "In progress", line: doneSets + skippedSets >= total && total > 0 ? `All ${total} sets ${skippedSets ? `done or skipped (${skippedSets} skipped)` : "done"} · tap End workout` : `${doneSets} of ${total} sets${skippedSets ? ` · ${skippedSets} skipped` : ""} · about ${duration(Math.round((est * (total - doneSets - skippedSets)) / Math.max(1, total)))} left`, clock: clock(elapsed) },
     paused: { title: "Paused", line: "The clock is stopped", clock: clock(elapsed) },
     completed: { title: "Completed · saved", line: `Took ${duration(elapsed)} · we estimated ${duration(est)}${skippedSets ? ` · ${skippedSets} sets skipped` : ""}`, clock: clock(elapsed) },
     incomplete: { title: "Marked incomplete", line: `${doneSets} of ${total} sets saved`, clock: clock(elapsed) },
@@ -323,7 +323,7 @@ function WorkoutView({ d }: { d: Data }) {
             <div className="sheet" role="dialog" aria-modal="true" aria-label="End workout" onClick={(ev) => ev.stopPropagation()}>
               <h2 className="h2" style={{ margin: 0 }}>End workout?</h2>
               <span className="small muted num">{doneSets} of {total} sets done · {clock(elapsed)}{total - doneSets ? ` · ${total - doneSets} not checked off are saved as skipped` : ""}</span>
-              <button className="btn primary block" onClick={finish}>Finish &amp; save</button>
+              <button className="btn primary block" onClick={finish}>End &amp; save</button>
               <button className="btn block" onClick={() => { setConfirm(null); setSwitching(true); }}>⇄ Switch workout</button>
               <button className="btn block" onClick={markIncomplete}>Mark incomplete</button>
               <button className="btn block ghost" style={{ color: "var(--danger-text)" }} onClick={remove}>Delete workout</button>
@@ -723,11 +723,11 @@ function WorkoutView({ d }: { d: Data }) {
         )}
         {confirm === "finish" ? (
           <div className="stack-sm">
-            <b>Finish and save?</b>
+            <b>End and save?</b>
             <span className="small muted">{total - doneSets ? `${total - doneSets} sets aren't checked off. They'll be saved as skipped.` : "Nice work. Every set is checked off."}</span>
             <div className="row">
               <button className="btn grow" onClick={() => setConfirm(null)}>Keep going</button>
-              <button className="btn primary grow" onClick={finish}>Finish &amp; save</button>
+              <button className="btn primary grow" onClick={finish}>End &amp; save</button>
             </div>
           </div>
         ) : editing ? (
@@ -739,7 +739,7 @@ function WorkoutView({ d }: { d: Data }) {
           <button className="btn primary block" onClick={start} disabled={!total}>Start workout</button>
         ) : w.status === "in_progress" || w.status === "paused" ? (
           <div className="row" style={{ gap: 10 }}>
-            <button className="btn primary block grow" onClick={() => (doneSets >= total ? finish() : setConfirm("finish"))}>Finish workout</button>
+            <button className="btn primary block grow" onClick={() => (doneSets >= total ? finish() : setConfirm("finish"))}>End workout</button>
           </div>
         ) : w.status === "completed" ? (
           <div className="row">

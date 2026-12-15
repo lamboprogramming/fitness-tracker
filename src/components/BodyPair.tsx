@@ -53,7 +53,7 @@ export function BodyPair({ lit, female = false, tone, crop = false, size = "md",
   if (crop && on.length) {
     const top = Math.max(0, Math.min(...on.map((g) => SPAN[g][0])) - 18), bot = Math.min(420, Math.max(...on.map((g) => SPAN[g][1])) + 18);
     const h = Math.max(bot - top, 190), mid = (top + bot) / 2, y = Math.max(0, Math.min(420 - h, mid - h / 2));
-    const w = 136; // shoulder to shoulder, so arms never get cut
+    const w = 200; // the full width, so neither body is ever cut at the sides
     box = `${(100 - w / 2).toFixed(0)} ${y.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`;
   }
   const front = FRONT.some(([g]) => lit[g]), back = BACK.some(([g]) => lit[g]);

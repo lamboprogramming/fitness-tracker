@@ -65,7 +65,7 @@ function litOf(part: string) {
   return Object.fromEntries([...(g.front ?? []), ...(g.back ?? [])].map((x) => [x, 1]));
 }
 function Fig({ part, fem }: { part: string; fem: boolean }) {
-  return <span className="bt-fig bt-pair"><BodyPair lit={litOf(part)} tone={toneOf(part)} female={fem} crop={part !== "Full body"} size="sm" label="" /></span>;
+  return <span className="bt-fig bt-pair"><BodyPair lit={litOf(part)} tone={toneOf(part)} female={fem} size="sm" label="" /></span>;
 }
 function Tile({ name, href, fem, n, label: shown }: { name: string; href: string; fem: boolean; n: number; label?: string }) {
   return (

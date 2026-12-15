@@ -28,7 +28,7 @@ export function ExerciseThumb({ id, size = 56, bodyPart }: { id: string; size?: 
   const lit = useMemo(() => litFor(id, bodyPart), [id, bodyPart]);
   return (
     <span aria-hidden className="ex-thumb mini" style={{ width: size, height: size }}>
-      <BodyPair lit={lit} crop size="xs" label="" />
+      <BodyPair lit={lit} size="xs" label="" />
     </span>
   );
 }
