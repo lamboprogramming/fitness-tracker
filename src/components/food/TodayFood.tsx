@@ -34,7 +34,8 @@ export function TodayFood({ d, date = todayKey() }: { d: Data; date?: string }) 
   const left = g.kcal - t.eaten.kcal;
   const pct = (n: number) => Math.min(100, (n / Math.max(1, g.kcal)) * 100);
   // Your meal plan's meals for today, until they're logged.
-  const plan = date === today ? (d.mealPlan?.meals ?? []).filter((m) => m.items.trim() && !(d.journal[date]?.meals ?? []).some((x) => x.said === m.items || x.text === m.label)) : [];
+  // (Not the one you logged and then added to the plan.)
+  const plan = date === today ? (d.mealPlan?.meals ?? []).filter((m) => m.items.trim() && !(d.journal[date]?.meals ?? []).some((x) => x.said === m.items || x.text === m.label) && !groups.some((g) => g.items === m.items)) : [];
   const title = date === today ? "Today's food" : date === addDays(today, 1) ? "Tomorrow's food" : `Food · ${shortDate(date)}`;
 
   return (

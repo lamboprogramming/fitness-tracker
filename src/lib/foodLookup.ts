@@ -49,7 +49,7 @@ export function parseFoodText(text: string): Parsed[] {
     .filter((s) => s.length > 1)
     .map((raw) => {
       let rest = raw, qty = 1, unit: string | null = null;
-      const num = /^(\d+(?:\.\d+)?|\d+\/\d+|\d+\s+\d+\/\d+)\s*/.exec(rest);
+      const num = /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*/.exec(rest); // fractions first, or "1/2" reads as "1"
       if (num) {
         const t = num[1].trim();
         qty = t.includes("/") ? t.split(/\s+/).reduce((s, p) => s + (p.includes("/") ? Number(p.split("/")[0]) / Number(p.split("/")[1]) : Number(p)), 0) : Number(t);

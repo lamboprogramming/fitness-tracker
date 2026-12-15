@@ -214,6 +214,11 @@ ok(microsFromOff({ sodium_100g: 0.0428, "vitamin-d_100g": 0.000002 }, "_100g")?.
   ok(mealPicks(fd, day, "dinner").every((p) => !/chicken|salmon|beef/i.test(p.items)), "picks leave out foods you avoid");
 }
 
+{
+  const h = parseFoodText("1/2 cup oats, 3/4 cup rice");
+  ok(h[0].qty === 0.5 && h[0].unit === "cup" && h[0].name === "oats" && h[1].qty === 0.75, `"1/2 cup oats" reads as half a cup: ${JSON.stringify(h)}`);
+}
+
 console.log(`${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
 

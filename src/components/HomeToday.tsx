@@ -177,6 +177,7 @@ export function DayReceipt({ d, date, onToday }: { d: Data; date: string; onToda
   const oz = waterOz(e);
   const mood = MOODS.find((m) => m.v === e?.mood);
   const notes = e?.noteLog?.length ? e.noteLog : e?.notes?.trim() ? [{ uid: "n", time: "", text: e.notes }] : [];
+  const foodCard = wants(d, "food") && (e?.meals ?? []).some((m) => m.text.trim());
   const empty = !ws.length && !t.kcal && !oz && !e?.weight && !e?.steps && !notes.length && !(e?.meals.length);
   return (
     <>
@@ -206,7 +207,10 @@ export function DayReceipt({ d, date, onToday }: { d: Data; date: string; onToda
           )}
         </section>
       ))}
-      {(t.kcal > 0 || oz > 0 || (e?.meals.length ?? 0) > 0) && (
+      {/* The same food card as today (owner, Dec 15: "everything is congruent"): ✓ / ○, one ⋯ per meal, Eat it today too. */}
+      {foodCard && <TodayFood d={d} date={date} />}
+      {foodCard && oz > 0 && <section className="card"><span className="sec-label">Water</span><b className="num">{oz} oz</b></section>}
+      {!foodCard && (t.kcal > 0 || oz > 0 || (e?.meals.length ?? 0) > 0) && (
         <section className="card">
           <span className="sec-label">Nutrition &amp; hydration</span>
           <b className="num" style={{ fontSize: 18 }}>{t.kcal.toLocaleString()} cal · {t.protein}g protein · {oz} oz water</b>
