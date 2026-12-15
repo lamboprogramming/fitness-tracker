@@ -3,7 +3,7 @@
 // Legs always blue, and so on, so the same thing looks the same wherever you meet it.
 import { STARTER } from "./workouts";
 import { LIBRARY, areaScore, partScore, type AreaKey, type Fit, type LibWorkout } from "./library";
-import type { Block, BodyPart } from "./types";
+import type { Block, BodyPart, Exercise } from "./types";
 
 /** Muscle groups (owner, Dec 12, round 24: "by body and muscle groups"): upper, lower, full, then single parts. */
 export const MUSCLE_GROUPS = { "Upper body": ["Chest", "Back", "Shoulders", "Arms"], "Lower body": ["Legs", "Glutes"] } as const satisfies Record<string, readonly BodyPart[]>;
@@ -75,3 +75,21 @@ export function muscleNote(bodyPart: string, target?: string | null): string {
   if (!t || (SAME[bodyPart] ?? []).includes(t) || t === bodyPart.toLowerCase()) return "";
   return MUSCLE_WORD[t] ?? t;
 }
+
+// The 12 areas (owner, Dec 15): chest, back, shoulders and arms up top (arms = biceps, triceps, forearms), abs & deep
+// core in the middle, quads, hamstrings, glutes and calves below. Body parts stay the same everywhere else; these
+// are the finer cards in Build my own. A move belongs to an area by its main muscle, and squats, lunges and
+// deadlifts also count for the muscle they lean on next (quads or hamstrings), the way a trainer would file them.
+export type MuscleArea = { name: string; part: BodyPart; line: string; has: (e: Exercise) => boolean };
+const next = (e: Exercise) => (e.secondary?.[0] ?? "").toLowerCase();
+const t = (e: Exercise) => (e.target ?? "").toLowerCase();
+export const MUSCLES: MuscleArea[] = [
+  { name: "Biceps", part: "Arms", line: "Front of the upper arm: curls and pulls.", has: (e) => e.body_part === "Arms" && t(e) === "biceps" },
+  { name: "Triceps", part: "Arms", line: "Back of the upper arm: presses and extensions.", has: (e) => e.body_part === "Arms" && (t(e) === "triceps" || (!t(e) && /tricep|dip|pushdown/i.test(e.name))) },
+  { name: "Forearms", part: "Arms", line: "Grip and wrist control.", has: (e) => e.body_part === "Arms" && t(e) === "forearms" },
+  { name: "Quads", part: "Legs", line: "Front of the thighs: squats, lunges and jumps.", has: (e) => e.body_part === "Legs" && (t(e) === "quads" || (t(e) === "glutes" && ["quadriceps", "quads"].includes(next(e)))) },
+  { name: "Hamstrings", part: "Legs", line: "Back of the thighs: curls and hinges.", has: (e) => e.body_part === "Legs" && (t(e) === "hamstrings" || (t(e) === "glutes" && next(e) === "hamstrings")) },
+  { name: "Glutes", part: "Glutes", line: "Your biggest muscles: hips, sprints and balance.", has: (e) => e.body_part === "Glutes" || (e.body_part === "Legs" && t(e) === "glutes") },
+  { name: "Calves", part: "Legs", line: "Lower legs: walking, running and jumping.", has: (e) => e.body_part === "Legs" && t(e) === "calves" },
+];
+export const muscle = (name: string) => MUSCLES.find((m) => m.name.toLowerCase() === name.toLowerCase());

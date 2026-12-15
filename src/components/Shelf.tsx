@@ -150,7 +150,8 @@ export const planGroups = () => {
 };
 
 /** Which part of the body the "zoom" look frames (round 24 card redesign). */
-const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders: "upper", Arms: "upper", "Upper body": "upper", Core: "mid", Glutes: "glutes", Legs: "legs", "Lower body": "glutes", "Full body": "full1" };
+const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders: "upper", Arms: "upper", "Upper body": "upper", Core: "mid", Glutes: "glutes", Legs: "legs", "Lower body": "glutes", "Full body": "full1",
+  Biceps: "upper", Triceps: "upper", Forearms: "mid", Quads: "legs", Hamstrings: "legs", Calves: "legs", "Glutes alone": "glutes" };
 
 /** One body part card (owner, Dec 10): the standing body with that part lit up. */
 export function PartCard({ part, female, color, to, href, label }: { part: string; female: boolean; color: string; to: string; href?: string; label?: string }) {

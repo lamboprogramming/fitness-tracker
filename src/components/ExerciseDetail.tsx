@@ -10,13 +10,15 @@ import { partInfo } from "@/lib/parts";
 export type DetailFact = { v: string; k: string };
 
 export function ExerciseDetail({
-  name, part, facts, video, save, steps, feel, avoid, notes, children, primary, similarHref, onBack,
+  name, part, facts, video, save, steps, feel, avoid, notes, children, primary, similarHref, onBack, also = [],
 }: {
   name: string; part: string; facts: DetailFact[]; video: string; save?: ReactNode;
   steps: string[]; feel?: string; avoid?: string; notes?: string; children?: ReactNode;
   primary?: { label: string; on?: boolean; onClick: () => void }; similarHref?: string;
   /** Shown over a live workout (owner, Dec 15): the back button returns to the workout instead of leaving it. */
   onBack?: () => void;
+  /** Same move with other gear (owner, Dec 15), e.g. ["kettlebell", "band"]: one small line, only where it makes sense. */
+  also?: string[];
 }) {
   const pi = partInfo(part);
   const from = pi?.color ?? "#7cc22e", to = pi?.to ?? "#1f3a10";
@@ -43,6 +45,7 @@ export function ExerciseDetail({
       <div className="stat-strip">
         {facts.slice(0, 3).map((f) => <div key={f.k} className="stat"><span className="v">{f.v}</span><span className="k">{f.k}</span></div>)}
       </div>
+      {also.length > 0 && <span className="small muted" style={{ marginTop: -6 }}>Also works with {also.map((a) => (a === "dumbbells" ? a : `a ${a}`)).join(" or ")}.</span>}
 
       {/* Similar moves and "Add to my workout" left this page (owner, Dec 15): swapping lives on the workout page,
           and Build my own adds moves from its own lists. */}

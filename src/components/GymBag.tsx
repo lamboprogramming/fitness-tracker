@@ -8,8 +8,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { bagItems, clearBag, queueSummary, removeFromBag } from "@/lib/queue";
 import type { Data } from "@/lib/types";
-import { BagIcon, XIcon } from "./Icons";
-import { ExerciseThumb } from "./ExerciseFigure";
+import { BagIcon, PlayIcon, XIcon } from "./Icons";
+import { howtoFor, videoUrl } from "@/lib/content/howto";
 
 export function GymBag({ d }: { d: Data }) {
   const [open, setOpen] = useState(false);
@@ -52,19 +52,34 @@ export function GymBag({ d }: { d: Data }) {
               </div>
               <button className="icon-btn sm plain" aria-label="Close" onClick={() => setOpen(false)}><XIcon size={20} /></button>
             </div>
-            <ul className="bag-list">
-              {items.map((it) => (
-                <li key={it.key} className="bag-row">
-                  {!it.exerciseId.startsWith("move:") ? <ExerciseThumb id={it.exerciseId} size={40} equipment={it.equipment} /> : <span style={{ width: 40 }} />}
-                  <div className="grow" style={{ minWidth: 0 }}>
-                    <div className="bag-name">{it.name}</div>
-                    <div className="small muted">{it.part}{it.equipment ? ` · ${it.equipment}` : ""}</div>
-                  </div>
-                  <button className="bag-x" aria-label={`Take ${it.name} out`} onClick={() => removeFromBag(it.key)}><XIcon size={18} /></button>
-                </li>
-              ))}
-            </ul>
-            <Link className="link small" href="/exercises" style={{ alignSelf: "flex-start" }}>+ Add another move</Link>
+            {/* The same cards as the workout's "Watch the moves" list (owner, Dec 15): see the moves you've picked the
+                way the workout will show them, each with How-to steps and YouTube, and × to take one out. */}
+            <div className="watch-list bag-watch">
+              {items.map((it, i) => {
+                const library = !it.exerciseId.startsWith("move:");
+                return (
+                  <article key={it.key} className="watch-card">
+                    <div className="watch-body">
+                      <div className="between" style={{ alignItems: "flex-start", gap: 10 }}>
+                        <span className="row" style={{ gap: 10, alignItems: "flex-start", minWidth: 0 }}>
+                          <span className="watch-n">{i + 1}</span>
+                          <span className="stack-sm" style={{ gap: 2, minWidth: 0 }}>
+                            <b style={{ fontSize: 18, paddingTop: 2 }}>{it.name}</b>
+                            <span className="small muted">{it.part}{it.equipment ? ` · ${it.equipment}` : ""}</span>
+                          </span>
+                        </span>
+                        <button className="bag-x" aria-label={`Take ${it.name} out`} onClick={() => removeFromBag(it.key)}><XIcon size={18} /></button>
+                      </div>
+                      <div className="watch-actions">
+                        <Link className="btn" href={library ? `/exercises/${encodeURIComponent(it.exerciseId)}` : `/moves?name=${encodeURIComponent(it.name)}`}>How-to steps</Link>
+                        <a className="btn primary" href={videoUrl(it.name, howtoFor(it.name))} target="_blank" rel="noopener noreferrer"><PlayIcon size={14} /> Watch on YouTube</a>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <Link className="link small" href="/workout/categories" style={{ alignSelf: "flex-start" }}>+ Add another move</Link>
             <div className="row" style={{ gap: 10 }}>
               <button className={`btn bag-clear ${sure ? "sure" : ""}`} onClick={() => (sure ? clearBag() : setSure(true))}>
                 {sure ? "Tap again to empty" : "Clear all"}

@@ -2405,5 +2405,105 @@
    "Push back up and go to the other side next."
   ],
   "source": "GIDDIT, own words (owner, Dec 10: home dip bars, push-ups, bands)"
+ },
+ {
+  "id": "g-calf-raise",
+  "name": "Calf raise",
+  "body_part": "Legs",
+  "equipment": "Bodyweight",
+  "target": "calves",
+  "secondary": [
+   "ankles"
+  ],
+  "steps": [
+   "Stand tall, a hand on a wall if you like.",
+   "Rise up onto your toes as high as you can.",
+   "Lower your heels slowly."
+  ],
+  "source": "GIDDIT, own words (owner, Dec 15: calves get their own card)"
+ },
+ {
+  "id": "g-single-leg-calf-raise",
+  "name": "Single-leg calf raise",
+  "body_part": "Legs",
+  "equipment": "Bodyweight",
+  "target": "calves",
+  "secondary": [
+   "ankles"
+  ],
+  "steps": [
+   "Stand on one foot on a step, heel hanging off, a hand on the wall.",
+   "Rise up onto your toes, then lower your heel below the step.",
+   "Do all your reps, then switch feet."
+  ],
+  "source": "GIDDIT, own words (owner, Dec 15: calves get their own card)"
+ },
+ {
+  "id": "g-leg-press-calf-raise",
+  "name": "Leg press calf raise",
+  "body_part": "Legs",
+  "equipment": "Machine",
+  "target": "calves",
+  "secondary": [
+   "ankles"
+  ],
+  "steps": [
+   "Sit in the leg press, balls of your feet on the bottom edge of the plate.",
+   "Push the plate away with your toes, legs nearly straight.",
+   "Let your heels come back slowly."
+  ],
+  "source": "GIDDIT, own words (owner, Dec 15: calves get their own card)"
+ },
+ {
+  "id": "g-kb-romanian-deadlift",
+  "name": "Kettlebell romanian deadlift",
+  "body_part": "Legs",
+  "equipment": "Kettlebell",
+  "target": "glutes",
+  "secondary": [
+   "hamstrings",
+   "lower back"
+  ],
+  "steps": [
+   "Hold the kettlebell with both hands, feet hip-width, knees soft.",
+   "Push your hips back and slide the bell down your legs, back flat.",
+   "Squeeze your glutes to stand tall."
+  ],
+  "source": "GIDDIT, own words (owner, Dec 15: a kettlebell can stand in for dumbbells where it makes sense)"
+ },
+ {
+  "id": "g-kb-goblet-reverse-lunge",
+  "name": "Kettlebell goblet reverse lunge",
+  "body_part": "Legs",
+  "equipment": "Kettlebell",
+  "target": "glutes",
+  "secondary": [
+   "quadriceps",
+   "hamstrings",
+   "calves"
+  ],
+  "steps": [
+   "Hold the kettlebell by the horns at your chest.",
+   "Step one foot back and lower until both knees bend about 90 degrees.",
+   "Push through your front foot to stand, then switch legs."
+  ],
+  "source": "GIDDIT, own words (owner, Dec 15: a kettlebell can stand in for dumbbells where it makes sense)"
+ },
+ {
+  "id": "g-kb-overhead-press",
+  "name": "Kettlebell overhead press",
+  "body_part": "Shoulders",
+  "equipment": "Kettlebell",
+  "target": "delts",
+  "secondary": [
+   "triceps",
+   "core"
+  ],
+  "steps": [
+   "Hold the bell at your shoulder, handle in your palm, bell resting on your forearm.",
+   "Press it straight up until your arm is locked out, ribs down.",
+   "Lower it back to your shoulder with control."
+  ],
+  "source": "GIDDIT, own words (owner, Dec 15: a kettlebell can stand in for dumbbells where it makes sense)"
  }
 ]

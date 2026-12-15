@@ -19,6 +19,14 @@ export const PART_GROUPS: Record<string, { front?: string[]; back?: string[] }> 
   Legs: { front: ["quads", "adductors", "calves"], back: ["hamstrings", "calves"] },
   Glutes: { back: ["glutes", "hamstrings", "lowerback"] },
   Core: { front: ["abs", "obliques"] },
+  // The finer areas in Build my own (owner, Dec 15): one muscle lit, seen from the side it lives on.
+  Biceps: { front: ["biceps"] },
+  Triceps: { back: ["triceps"] },
+  Forearms: { front: ["forearms"] },
+  Quads: { front: ["quads"] },
+  Hamstrings: { back: ["hamstrings"] },
+  Calves: { back: ["calves"] },
+  "Glutes alone": { back: ["glutes"] },
   "Upper body": { front: ["chest", "shoulders", "biceps", "triceps", "forearms"], back: ["traps", "lats", "triceps"] },
   "Lower body": { front: ["quads", "adductors", "calves"], back: ["glutes", "hamstrings", "calves"] },
   // Full body (owner, Dec 12): everything lit but the head, the whole person in view.

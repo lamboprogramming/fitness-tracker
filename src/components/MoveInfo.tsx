@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { ExerciseDetail } from "./ExerciseDetail";
 import { howtoFor, videoUrl } from "@/lib/content/howto";
+import { alsoWorksWith } from "@/lib/swap";
 import { mainMuscle } from "@/lib/muscles";
 import { moveType } from "@/lib/moves";
 import type { Data } from "@/lib/types";
@@ -14,7 +15,7 @@ export function MoveInfo({ d, name, id, onBack, children }: { d: Data; name: str
   const e = id ? findExercise(d, id) : undefined;
   if (e) {
     return (
-      <ExerciseDetail name={e.name} part={e.body_part} video={videoUrl(e.name)} onBack={onBack}
+      <ExerciseDetail name={e.name} part={e.body_part} video={videoUrl(e.name)} also={alsoWorksWith(d, e)} onBack={onBack}
         facts={[{ v: mainMuscle(e) ?? e.body_part, k: "Main muscle" }, { v: e.equipment, k: "Equipment" }, { v: moveType(e.name), k: "Type" }]}
         steps={e.steps} notes={e.notes}>{children}</ExerciseDetail>
     );

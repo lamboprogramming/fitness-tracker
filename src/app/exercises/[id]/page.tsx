@@ -9,6 +9,7 @@ import { update } from "@/lib/store";
 import type { Data } from "@/lib/types";
 import { MuscleMap } from "@/components/MuscleMap";
 import { helperMuscles, mainMuscle } from "@/lib/muscles";
+import { alsoWorksWith } from "@/lib/swap";
 import { findExercise, sortedWorkouts, weightText } from "@/lib/workouts";
 import { videoUrl } from "@/lib/content/howto";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
@@ -41,7 +42,7 @@ function Body({ d }: { d: Data }) {
 
   return (
     <ExerciseDetail
-      name={e.name} part={e.body_part} video={videoUrl(e.name)}
+      name={e.name} part={e.body_part} video={videoUrl(e.name)} also={alsoWorksWith(d, e)}
       facts={[{ v: mainMuscle(e) ?? e.body_part, k: "Main muscle" }, { v: e.equipment, k: "Equipment" }, { v: moveType(e.name), k: "Type" }]}
       save={<button className="icon-btn" style={{ color: fav ? "var(--accent)" : "var(--text-faint)" }} aria-pressed={fav} aria-label={fav ? "Saved: tap to unsave" : "Save this exercise"}
         onClick={() => update((dd) => { dd.favourites = fav ? dd.favourites.filter((x) => x !== e.id) : [...dd.favourites, e.id]; })}><BookmarkIcon on={fav} size={20} /></button>}

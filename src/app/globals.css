@@ -2630,3 +2630,17 @@ html[data-partlook] .part-look .part-fig svg, html[data-partlook="b"] .part-look
 html[data-partlook] .part-word { color: #fff; }
 .part-look .part-word { color: #fff !important; }
 .part-look .shelf-art.part-art { border-color: rgba(255,255,255,.08) !important; box-shadow: none !important; outline: none; }
+/* Build my own tall cards (owner picked look B, Dec 15). One body look: grey figure, red muscles, dark grey; lime glow behind. */
+
+.bt-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bt-fig { position: relative; display: block; overflow: hidden; width: 100%; }
+.bt-fig-in { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+.bt-fig[data-view="front"] .bt-fig-in svg + svg { display: none; }
+.bt-fig[data-view="back"] .bt-fig-in svg:first-child:not(:only-child) { display: none; }
+.bt-glow { position: absolute; inset: 0; background: radial-gradient(55% 50% at 50% 50%, rgba(184,242,39,.28), transparent 70%); }
+.bt-tall, .bt-hero { background: radial-gradient(ellipse at 50% 35%, #4E534E 0%, #2E322E 70%, #252825 100%); border-radius: 20px; overflow: hidden; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.06); }
+.bt-tall { display: flex; flex-direction: column; }
+.bt-tall .bt-cap { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 2px; }
+.bt-tall .bt-cap b { font-family: var(--font-head); font-size: 18px; }
+.bt-tall .bt-cap small { color: #B8F227; font-weight: 800; }
+.bt-hero { display: block; margin-bottom: 4px; }
