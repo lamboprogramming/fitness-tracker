@@ -5,12 +5,10 @@
 import Link from "next/link";
 import { PRESETS } from "@/lib/content/programs";
 import type { CSSProperties, ReactNode } from "react";
-import { CATEGORIES, LIBRARY, category, isRebuild, type Fit, type LibWorkout } from "@/lib/library";
+import { CATEGORIES, LIBRARY, SHOWN_CATEGORIES, category, isRebuild, type Fit, type LibWorkout } from "@/lib/library";
 import { fitsFirst, fitsMe, myLimits } from "@/lib/limits";
 import { todayKey } from "@/lib/dates";
 import { ChevronRight } from "./Icons";
-import { BodyFigure } from "./BodyFigure";
-import { MUSCLE_GROUPS, PARTS, partInfo } from "@/lib/parts";
 import { WHO, type WhoKey } from "@/lib/book";
 import { CategoryIcon } from "./CategoryIcons";
 import { SHELVES, shelfFit, shelfList, type ShelfKey } from "@/lib/shelves";
@@ -107,7 +105,7 @@ export function CategoryShelf({ limit = 4 }: { limit?: number }) {
 export function CategoryRow() {
   return (
     <Shelf title="Categories" href="/workout/categories">
-      {CATEGORIES.map((c) => <CategoryCard key={c.key} c={c} />)}
+      {SHOWN_CATEGORIES().map((c) => <CategoryCard key={c.key} c={c} />)}
     </Shelf>
   );
 }
@@ -121,7 +119,7 @@ export function PlanShelf({ level = 0 }: { level?: number }) {
   // Round 24 (owner): a few that fit your level, a couple more if you scroll, then View all.
   const fits = PRESETS.map((p, i) => ({ p, i })).sort((a, b) => Math.abs(a.p[3] - Math.min(1, level)) - Math.abs(b.p[3] - Math.min(1, level))).slice(0, 5);
   return (
-    <Shelf title="Complete plans" href="/programs/all" line="Complete and ready to go. Tailor any day or move to fit you, if you like.">
+    <Shelf title="Complete plans" href="/programs/all" line="Complete and ready to go. Tailor any day or exercise to fit you, if you like.">
       {fits.map(({ p, i }) => <PlanCard key={p[0]} i={i} />)}
       <ShowAllCard href="/programs/all" n={PRESETS.length} />
     </Shelf>
@@ -149,43 +147,10 @@ export const planGroups = () => {
   return [...by.entries()].map(([k, ids]) => ({ c: category(k)!, ids }));
 };
 
-/** Which part of the body the "zoom" look frames (round 24 card redesign). */
-const ZOOM: Record<string, string> = { Chest: "upper", Back: "upper", Shoulders: "upper", Arms: "upper", "Upper body": "upper", Core: "mid", Glutes: "lower", Legs: "whole", "Lower body": "lower", "Full body": "whole" };
-
-/** One body part card (owner, Dec 10): the standing body with that part lit up. */
-export function PartCard({ part, female, color, to }: { part: string; female: boolean; color: string; to: string }) {
-  return (
-    <Link href={`/workout/browse?part=${encodeURIComponent(part)}`} className="shelf-card sm cat-look part-look" aria-label={part}>
-      <span className="shelf-art part-art" style={{ "--from": color, "--to": to, "--c": color } as CSSProperties}>
-        <span className="part-fig" data-zoom={ZOOM[part] ?? "full"}><BodyFigure part={part} female={female} height={104} color="#FF5A1F" /></span>
-        <span className="shelf-word sm part-word">{part}</span>
-      </span>
-      {/* The name is on the card already (owner, Dec 12: no saying the same thing twice). */}
-    </Link>
-  );
-}
-
-/** Owner, Dec 12 (after round 24): body parts and muscle groups are two rows, not one. Every card fits in its row,
- *  so neither needs View all. Tap one to open its book: ready-made workouts and every move. */
-export function BodyPartRow({ d }: { d: Data }) {
-  return (
-    <Shelf title="Browse by body part" line="One part at a time: chest, back, arms, legs and more.">
-      {PARTS.filter((p) => !(p.part in MUSCLE_GROUPS) && p.part !== "Full body").map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}
-    </Shelf>
-  );
-}
-
-export function MuscleGroupRow({ d }: { d: Data }) {
-  return (
-    <Shelf title="Browse by muscle group" line="Bigger days: upper body, lower body or all of you.">
-      {(["Upper body", "Lower body", "Full body"] as const).map((k) => partInfo(k)!).map((p) => <PartCard key={p.part} part={p.part} female={d.mapBody === "female"} color={p.color} to={p.to} />)}
-    </Shelf>
-  );
-}
-
 /** Workout styles (owner, Dec 12): the hub keeps every kind of person in reach, women's focus, adaptive and rehab
  *  included. 8 here, the rest in View all. */
-const STYLE_ROW = ["strength", "hiit", "cardio", "yoga", "pilates", "women", "lowimpact", "adaptive"];
+const STYLE_ROW = ["strength", "hiit", "cardio", "yoga", "pilates", "women", "lowimpact"];
+
 export function StyleRow() {
   const all = CATEGORIES.length + 1;
   return (
