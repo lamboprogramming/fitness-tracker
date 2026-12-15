@@ -359,7 +359,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
 .sticky-cta .btn { height: 54px; border-radius: 999px; font-size: 17px; }
 .lib-actions { display: flex; gap: 10px; align-items: center; margin-bottom: 64px; } /* room for the gym bag below */
 .lib-actions .btn { height: 54px; border-radius: 999px; font-size: 17px; }
-.lib-actions > .btn:first-child { flex: 0 0 34%; }
+.lib-actions > .btn:not(.primary):first-child { flex: 0 0 34%; }
 .seg.full { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15.5px; }
 .info-row { display: flex; gap: 12px; align-items: flex-start; font-size: 17px; line-height: 1.35; }
@@ -438,7 +438,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
 .music-btn { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
 .music-dot { width: 30px; height: 30px; border-radius: 50%; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 /* Repeat emblem: circular arrow with the count inside (owner, Dec 9) */
-.repeat-badge { flex: none; display: inline-flex; flex-direction: column; align-items: center; gap: 0; color: var(--accent); line-height: 1; }
+.repeat-badge { flex: none; width: 64px; display: inline-flex; flex-direction: column; align-items: center; gap: 0; color: var(--accent); line-height: 1; }
 .repeat-badge .repeat-word { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
 .repeat-badge.one { color: var(--text-muted); }
 

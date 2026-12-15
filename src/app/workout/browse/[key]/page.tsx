@@ -184,7 +184,8 @@ function Body({ d }: { d: Data }) {
 
       {/* In the page, not pinned over it (owner, Dec 11); now right under the moves so it's never far away. */}
       <div className="lib-actions" id="lib-actions">
-        <button className="btn grow" onClick={toQueue}>{planFor ? `Plan for ${shortDate(planFor).replace(/^\w+, /, "")}` : "Plan"}</button>
+        {/* Plan button removed (owner, Dec 15): curated workouts are used as they are; it only shows when you came here from a calendar day. */}
+        {planFor && <button className="btn grow" onClick={toQueue}>{`Plan for ${shortDate(planFor).replace(/^\w+, /, "")}`}</button>}
         <button className="btn primary grow" onClick={start}>{`Start · ${p.minutes} min`}</button>
         <MusicButton d={d} />
       </div>
@@ -330,7 +331,7 @@ function Section({ n, name, rounds, rest, lines, open, onToggle, onSwap, onWatch
       <div className="sec-head">
         <button className="row sec-toggle" style={{ gap: 12, alignItems: "center" }} onClick={onToggle} aria-expanded={open}>
           <span className="sec-n">{n}</span>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}><h3>{name}</h3>{!open && <small className="muted">{lines.length} moves · tap to open</small>}</span>
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", flex: 1, minWidth: 0 }}><h3>{name}</h3>{!open && <small className="muted">{lines.length} moves · tap to open</small>}</span>
           <FoldChevron open={open} />
         </button>
         <span className={`repeat-badge ${rounds > 1 ? "" : "one"}`} role="img" aria-label={rounds > 1 ? `Repeat ${rounds} times` : "Once through"} title={rounds > 1 ? `Repeat ${rounds} times` : "Once through"}><RepeatTimes n={rounds} size={34} /><span className="repeat-word">{rounds > 1 ? "times" : "once"}</span></span>
