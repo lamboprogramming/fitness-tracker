@@ -91,9 +91,10 @@ function Body({ d }: { d: Data }) {
         </div>
       </Fold>
 
-      <Fold id="plan" icon="🥗" title="Meal plan" open={!!open.plan} onToggle={() => toggle("plan")}
+      <Fold id="plan" icon="🥗" title="Meals & meal plan" open={!!open.plan} onToggle={() => toggle("plan")}
         summary={plan ? `${plan.name ?? `${plan.days}-day meal prep`} · ${plan.days} days · ${planKcal.toLocaleString()} cal a day` : "No plan yet"}
         right={<Link className="btn small" href={plan ? "/food/plan" : "/food/plan?new=1"}>{plan ? "Open" : "Build"}</Link>}>
+        <Link className="link small" href="/saved?tab=meals">My meals{(d.meals ?? []).length ? ` (${(d.meals ?? []).length})` : ""} · make one, like a taco bowl ›</Link>
         {plan ? <MealPlanCard d={d} /> : (
           <div className="stack-sm">
             <span className="small muted">Build one in a few taps, with real food numbers. You can change anything after.</span>

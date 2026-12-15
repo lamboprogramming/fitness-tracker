@@ -19,6 +19,9 @@ import { mealCatOf, saveLog } from "@/lib/assistant";
 import { scaleMicros, sumMicros } from "@/lib/micros";
 import { targets } from "@/lib/nutrition";
 import { getData, update } from "@/lib/store";
+import { mealsOf, newMeal, perServing } from "@/lib/meals";
+import { mealsPayload, shareLink, shareUrl } from "@/lib/share";
+import Link from "next/link";
 import type { Data, MealPlan, PlanMeal } from "@/lib/types";
 
 export default function MealPlanPage() {
@@ -34,7 +37,9 @@ async function countMeal(i: number, items: string) {
   if (!text) { setPlan((p) => { const m = p.meals[i]; if (m && m.items === items) Object.assign(m, { kcal: 0, protein: 0, carbs: 0, fat: 0, micros: undefined, missing: undefined, checked: items }); }); return; }
   const res = await resolveAll(text);
   const t = res.reduce((a, r) => r.food ? { kcal: a.kcal + r.food.kcal * r.servings, protein: a.protein + r.food.protein * r.servings, carbs: a.carbs + r.food.carbs * r.servings, fat: a.fat + r.food.fat * r.servings } : a, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
-  const micros = sumMicros(res.map((r) => scaleMicros(r.food?.micros, r.servings))).m;
+  const k = Math.max(1, getData().mealPlan?.meals[i]?.makes ?? 1);
+  t.kcal /= k; t.protein /= k; t.carbs /= k; t.fat /= k;
+  const micros = sumMicros(res.map((r) => scaleMicros(r.food?.micros, r.servings / k))).m;
   const missing = res.filter((r) => !r.food).map((r) => r.item.raw);
   setPlan((p) => {
     const m = p.meals[i];
@@ -51,6 +56,7 @@ function Body({ d }: { d: Data }) {
   const p = d.mealPlan;
   const [open, setOpen] = useState<number | null>(null);
   const [naming, setNaming] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [undo, setUndo] = useState<Undo | null>(null);
   const timer = useRef(0);
   const showUndo = (u: Undo) => { setUndo(u); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), 7000); };
@@ -117,7 +123,9 @@ function Body({ d }: { d: Data }) {
             ? <input className="input plan-name" autoFocus value={p.name ?? ""} placeholder="Name this plan" aria-label="Plan name" onChange={(e) => setPlan((x) => { x.name = e.target.value; })} onBlur={() => setNaming(false)} onKeyDown={(e) => e.key === "Enter" && setNaming(false)} />
             : <h1 className="title plan-title">{p.name?.trim() || "My meal plan"}</h1>}
         </div>
-        <ActionMenu label="Meal plan" top={[]} groups={[
+        <ActionMenu label="Meal plan" top={[
+          { icon: MI.share, label: "Share", onClick: () => shareLink(p.name || "Meal plan", shareUrl(mealsPayload(p.name?.trim() || "My meal plan", p.meals.filter((m) => m.items.trim()).map((m) => ({ name: m.label, items: m.items, makes: m.makes })), p.days, d.profile?.firstName))) },
+        ]} groups={[
           [{ icon: MI.edit, label: "Rename", onClick: () => setNaming(true) }],
           giddOn(d) ? [{ icon: MI.build, label: "Ask Giddit to change it", onClick: () => openAssistant("Change my meal plan: ") }] : [],
           [{ icon: MI.remove, label: "Remove plan", onClick: removePlan }],
@@ -146,7 +154,22 @@ function Body({ d }: { d: Data }) {
         {p.meals.map((m, i) => (
           <MealFold key={i} d={d} m={m} i={i} open={open === i} onToggle={() => setOpen(open === i ? null : i)} onRemove={() => removeMeal(i)} />
         ))}
-        <button className="btn dashed block" onClick={() => { setPlan((x) => { x.meals.push({ label: "Snack", items: "", kcal: 0, protein: 0, carbs: 0, fat: 0 }); }); setOpen(p.meals.length); }}>+ Add a meal</button>
+        {picking ? (
+          <div className="card stack-sm">
+            <div className="between"><b>Add a meal</b><button className="link small" onClick={() => setPicking(false)}>Done</button></div>
+            {mealsOf(d).map((sm) => (
+              <button key={sm.id} className="fr-row" onClick={() => { setPlan((x) => { x.meals.push({ label: sm.name, items: sm.items, makes: sm.makes > 1 ? sm.makes : undefined, kcal: 0, protein: 0, carbs: 0, fat: 0 }); }); setPicking(false); }}>
+                <span className="food-pic sm" aria-hidden>{foodEmoji(`${sm.name} ${sm.items}`)}</span>
+                <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b className="food-name">{sm.name}</b><span className="small muted">{sm.kcal ? `${perServing(sm).kcal} cal · ${perServing(sm).protein} g protein${sm.makes > 1 ? " a serving" : ""}` : sm.items.replace(/\n/g, ", ") || "No foods yet"}</span></span>
+                <span className="fr-add" aria-hidden>+</span>
+              </button>
+            ))}
+            <div className="row" style={{ gap: 8 }}>
+              <Link className="btn small grow" href="/food/meal?from=plan">New named meal</Link>
+              <button className="btn small grow" onClick={() => { setPlan((x) => { x.meals.push({ label: "Snack", items: "", kcal: 0, protein: 0, carbs: 0, fat: 0 }); }); setOpen(p.meals.length); setPicking(false); }}>Just type it</button>
+            </div>
+          </div>
+        ) : <button className="btn dashed block" onClick={() => setPicking(true)}>+ Add a meal</button>}
       </section>
 
       <Fold id="shop" icon="🛒" title="Shopping list" open={open === -1} onToggle={() => setOpen(open === -1 ? null : -1)} summary={shopCount ? `${shopCount} item${shopCount === 1 ? "" : "s"}` : "Nothing yet"}>
@@ -167,18 +190,20 @@ function MealFold({ d, m, i, open, onToggle, onRemove }: { d: Data; m: PlanMeal;
   const n = (v: string) => Math.max(0, Math.round(Number(v.replace(/\D/g, "")) || 0));
   const looking = !!m.items.trim() && m.checked !== m.items;
   const log = () => { saveLog({ meals: [{ text: m.items, kcal: m.kcal, protein: m.protein, cat: mealCatOf(m.label) }], waterOz: 0, weightLb: 0, note: "" }); setLogged(true); return "Logged for today"; };
-  const summary = !m.items.trim() ? "Tap to add foods" : `${m.items.replace(/\s\+\s/g, ", ")}${m.kcal ? ` · ${m.kcal} cal` : ""}`;
+  const summary = !m.items.trim() ? "Tap to add foods" : `${m.items.replace(/\s\+\s|\n/g, ", ")}${m.kcal ? ` · ${m.kcal} cal${m.makes ? " a serving" : ""}` : ""}`;
   void d;
   return (
     <Fold id={`meal-${i}`} icon={foodEmoji(`${m.label} ${m.items}`)} title={m.label || "Meal"} open={open} onToggle={onToggle} summary={summary}
       right={<ActionMenu label={m.label || "Meal"} top={[]} groups={[
         m.items.trim() ? [{ icon: MI.added, label: logged ? "Logged today ✓" : "Log today", onClick: log }] : [],
         [{ icon: MI.edit, label: "Rename", onClick: () => { setNaming(true); if (!open) onToggle(); } }, { icon: MI.list, label: "Edit numbers", onClick: () => { setEditing(true); if (!open) onToggle(); } }],
+        m.items.trim() ? [{ icon: MI.bookmark(false), label: "Save as a meal", sub: "Saved › Meals, to share or reuse", onClick: () => { newMeal(m.label, m.items, m.makes ?? 1); return "Saved ✓ in Saved › Meals"; } }] : [],
         [{ icon: MI.remove, label: "Remove", onClick: onRemove }],
       ]} />}>
       <div className="stack-sm">
         {naming && <input className="input sm plan-label" autoFocus value={m.label} onChange={(e) => set((x) => { x.label = e.target.value; })} onBlur={() => setNaming(false)} onKeyDown={(e) => e.key === "Enter" && setNaming(false)} aria-label="Meal name" />}
         <textarea className="textarea" rows={2} value={m.items} placeholder="e.g. 1.5 chicken breasts, 1 cup rice, a banana" onChange={(e) => set((x) => { x.items = e.target.value; })} aria-label={`${m.label} foods`} />
+        {m.makes ? <span className="small muted">The foods make {m.makes} servings; numbers are for one.</span> : null}
         {m.items.trim() && (
           <span className="small muted num">{looking ? "Looking up real numbers…" : `${m.kcal} cal · ${m.protein} g protein · ${m.carbs ?? 0} g carbs · ${m.fat ?? 0} g fat`}</span>
         )}

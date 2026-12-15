@@ -8,6 +8,7 @@ import { keywordMatch, balanceText } from "../src/lib/queue";
 import { blankEntry, logValue, logsOf, parseClock, removeLog, setValue, sleepBetween } from "../src/lib/journal";
 import type { Data } from "../src/lib/types";
 import { parseFoodText } from "../src/lib/foodLookup";
+import { decodeLink, encodeLink, mealsPayload, readShared } from "../src/lib/share";
 import { codeVariants, validCode } from "../src/lib/nutrition";
 import { scaleMicros, sumMicros, microsFromOff } from "../src/lib/micros";
 
@@ -172,6 +173,14 @@ ok(JSON.stringify(codeVariants("049000028911")) === JSON.stringify(["04900002891
 ok(JSON.stringify(scaleMicros({ sodium: 100, fiber: 1.25 }, 1.5)) === JSON.stringify({ sodium: 150, fiber: 1.9 }), "micros scale");
 ok(sumMicros([{ sodium: 100 }, undefined, { sodium: 50, iron: 2 }]).withData === 2 && sumMicros([{ sodium: 100 }, { sodium: 50 }]).m.sodium === 150, "micros sum");
 ok(microsFromOff({ sodium_100g: 0.0428, "vitamin-d_100g": 0.000002 }, "_100g")?.sodium === 43 && microsFromOff({ "vitamin-d_100g": 0.000002 }, "_100g")?.vitD === 2, "Open Food Facts grams → mg / mcg");
+
+// Meals travel as a link with only names and words (numbers are looked up again where it opens).
+{
+  const o = mealsPayload("Sunday meal prep", [{ name: "Taco bowl", items: "1 lb ground beef\n2 cups rice", makes: 4 }, { name: "Loaded fries", items: "2 potatoes" }], 5, "Lu");
+  const back = readShared(`#${encodeLink(o)}`);
+  ok(!!back && back.t === "f" && back.days === 5 && back.meals[0][2] === 4 && back.meals[1][2] === 1 && back.meals[0][1].includes("\n"), "meal plan link round-trips");
+  ok(JSON.stringify(decodeLink(encodeLink(o))) === JSON.stringify(o), "meal link decodes the same");
+}
 
 console.log(`${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
