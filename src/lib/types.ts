@@ -68,6 +68,7 @@ export type Extra = {
   where: "warmup" | "after";
   done: boolean;
   skipped?: boolean; // passed on today (owner, Dec 10)
+  auto?: boolean; // picked for you by Build my own (owner, Dec 15): refreshed when the parts change until you swap it
 };
 
 export type WorkoutStatus = "planned" | "in_progress" | "paused" | "completed" | "incomplete";
@@ -98,7 +99,7 @@ export type Workout = {
   note: string;
 };
 
-export type Draft = { name: string; kind: string; date: string; blocks: Block[]; extras: Extra[] };
+export type Draft = { name: string; kind: string; date: string; blocks: Block[]; extras: Extra[]; noWarmup?: boolean; noCooldown?: boolean };
 
 export type Profile = {
   firstName: string;
@@ -236,6 +237,7 @@ export type Data = {
   customExercises: Exercise[];
   favourites: string[];
   picks: string[]; // exercises picked in the library, waiting for the builder (the workout queue, lib/queue.ts)
+  pickPairs?: Record<string, string>; // picked move → the pick it supersets with (Giddit recommends, lib/pairs.ts)
   queueRounds?: Record<string, number>;
   /** The one workout being built (owner, Dec 10: one builder). Kept between visits, so + anywhere adds to it. */
   foodGoal?: FoodGoal; // daily food goal (owner, Dec 10; macros and aim Dec 12)

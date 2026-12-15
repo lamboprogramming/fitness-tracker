@@ -5,7 +5,9 @@
 // a big + that puts it in the workout queue (✓ when it's in; tap again to take it out).
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { hasPartner, pairMoves, pairTip, pairedTo } from "@/lib/pairs";
+import { wants } from "@/lib/helpWith";
 import { allExercises } from "@/lib/workouts";
 import { MUSCLE_GROUPS, exerciseCount, partInfo, partsIn, workoutsFor, type PartInfo , muscleNote } from "@/lib/parts";
 import { ExerciseMenu } from "./RowMenus";
@@ -64,6 +66,10 @@ export function MoveBook({ d, pool, label, hint, named = [], children }: { d: Da
   const gear = equipmentIn(pool);
   const word = (g: string) => EQUIP_WORD[g] ?? g;
   const qWords = q.toLowerCase().split(/\s+/);
+  // Giddit recommends (owner, Dec 15): under the move you just added, 1 or 2 that superset with it.
+  const [hidden, setHidden] = useState<string[]>([]);
+  const lastPick = d.picks[d.picks.length - 1];
+  const anchor = lastPick && wants(d, "tips") && !pairedTo(d, lastPick) && !hasPartner(d, lastPick) && !hidden.includes(lastPick) ? lastPick : null;
 
   return (
     <div className="part-drop">
@@ -85,7 +91,12 @@ export function MoveBook({ d, pool, label, hint, named = [], children }: { d: Da
       </div>
       {hint && <span className="small" style={{ color: "var(--warn, #f0a830)" }}>Queue so far: {hint}.</span>}
 
-      {shown.map((e) => <MoveRow key={e.id} d={d} e={e} />)}
+      {shown.map((e) => (
+        <Fragment key={e.id}>
+          <MoveRow d={d} e={e} />
+          {e.id === anchor && <PairCard d={d} e={e} onClose={() => setHidden((h) => [...h, e.id])} />}
+        </Fragment>
+      ))}
       {(all || q || list.length <= 6) && named.filter((m) => !q || m.name.toLowerCase().includes(q.toLowerCase())).map((m) => <NamedMoveRow key={m.id} d={d} id={m.id} name={m.name} />)}
       {list.length === 0 && !named.length && <span className="small muted">Nothing for “{q}” in {p.part.toLowerCase()}. Try another word, or <button className="link" onClick={() => setQ("")}>clear</button>.</span>}
       {!q && !all && list.length > 6 && <button className="btn small" onClick={() => setAll(true)}>Show all {list.length + named.length} {p.part.toLowerCase()} exercises</button>}
@@ -135,6 +146,32 @@ export function MoveRow({ d, e }: { d: Data; e: Exercise }) {
         {on ? <CheckIcon size={18} /> : <PlusIcon size={20} />}
       </button>
       <ExerciseMenu d={d} e={e} />
+    </div>
+  );
+}
+
+/** "Giddit recommends · superset it with": one line why, then 1 or 2 moves, each one tap to pair. */
+function PairCard({ d, e, onClose }: { d: Data; e: Exercise; onClose: () => void }) {
+  const tip = pairTip(d, e);
+  if (!tip) return null;
+  return (
+    <div className="pair-card" role="note" aria-label="Giddit recommends">
+      <div className="between" style={{ alignItems: "flex-start", gap: 8 }}>
+        <span className="stack-sm" style={{ gap: 2 }}>
+          <span className="label accent">Giddit recommends · superset it</span>
+          <span className="small muted">{tip.why}</span>
+        </span>
+        <button className="icon-btn sm plain" aria-label="Hide this tip" onClick={onClose}><XIcon size={16} /></button>
+      </div>
+      {tip.picks.map(({ ex, inBag }) => (
+        <div key={ex.id} className="pair-row">
+          <Link href={`/exercises/${ex.id}`} className="grow" style={{ minWidth: 0 }}>
+            <b>{ex.name}</b>
+            <span className="small muted">{inBag ? "Already in your workout" : `${ex.equipment === "Bodyweight" ? "No equipment" : ex.equipment}`}</span>
+          </Link>
+          <button className="btn tiny primary" onClick={() => pairMoves(e.id, ex.id)}>{inBag ? "⛓ Pair" : "+ Pair"}</button>
+        </div>
+      ))}
     </div>
   );
 }

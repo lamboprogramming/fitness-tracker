@@ -18,7 +18,11 @@ export function inQueue(d: Data, id: string) {
 /** Tap + / ✓: in or out of the workout being built (the draft, plus picks not merged into it yet). */
 export function toggleQueue(id: string) {
   update((d) => {
-    if (d.picks.includes(id)) { d.picks = d.picks.filter((x) => x !== id); return; }
+    if (d.picks.includes(id)) {
+      d.picks = d.picks.filter((x) => x !== id);
+      if (d.pickPairs) d.pickPairs = Object.fromEntries(Object.entries(d.pickPairs).filter(([k, v]) => k !== id && v !== id));
+      return;
+    }
     if (d.draft && inDraft(d, id)) {
       d.draft.blocks = d.draft.blocks.map((b) => ({ ...b, exercises: b.exercises.filter((e) => e.exerciseId !== id) })).filter((b) => b.exercises.length);
       return;
@@ -173,7 +177,12 @@ const announce = () => { if (typeof window !== "undefined") window.dispatchEvent
 /** Take one move out of the bag. */
 export function removeFromBag(key: string) {
   update((d) => {
-    if (key.startsWith("p:")) { const id = key.slice(2); d.picks = d.picks.filter((x) => x !== id); return; }
+    if (key.startsWith("p:")) {
+      const id = key.slice(2);
+      d.picks = d.picks.filter((x) => x !== id);
+      if (d.pickPairs) d.pickPairs = Object.fromEntries(Object.entries(d.pickPairs).filter(([k, v]) => k !== id && v !== id));
+      return;
+    }
     const u = key.slice(2);
     if (!d.draft) return;
     d.draft.blocks = d.draft.blocks.map((b) => ({ ...b, exercises: b.exercises.filter((e) => e.uid !== u) })).filter((b) => b.exercises.length);
@@ -184,7 +193,7 @@ export function removeFromBag(key: string) {
 
 /** Empty the bag: the workout being built and every pick waiting for it. */
 export function clearBag() {
-  update((d) => { delete d.draft; d.picks = []; delete d.queueRounds; });
+  update((d) => { delete d.draft; d.picks = []; delete d.queueRounds; delete d.pickPairs; });
   announce();
 }
 

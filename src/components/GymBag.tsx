@@ -65,7 +65,7 @@ export function GymBag({ d }: { d: Data }) {
                           <span className="watch-n">{i + 1}</span>
                           <span className="stack-sm" style={{ gap: 2, minWidth: 0 }}>
                             <b style={{ fontSize: 18, paddingTop: 2 }}>{it.name}</b>
-                            <span className="small muted">{it.part}{it.equipment ? ` · ${it.equipment}` : ""}</span>
+                            <span className="small muted">{it.part}{it.equipment ? ` · ${it.equipment}` : ""}{(() => { const id = it.key.startsWith("p:") ? it.key.slice(2) : ""; const to = id && d.pickPairs?.[id]; const mate = to && items.find((x) => x.key === `p:${to}`); return mate ? ` · ⛓ superset with ${mate.name}` : ""; })()}</span>
                           </span>
                         </span>
                         <button className="bag-x" aria-label={`Take ${it.name} out`} onClick={() => removeFromBag(it.key)}><XIcon size={18} /></button>

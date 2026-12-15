@@ -82,7 +82,7 @@ export function TodayHero({ d }: { d: Data }) {
         <span className="hero-tags">{partsOf(done).join(" · ")} · {duration(elapsedSeconds(done))}{volumeOf(done) ? ` · ${volumeOf(done).toLocaleString()} lb` : ""}</span>
         <div className="row" style={{ gap: 8 }}>
           <Link className="hero-ghost grow" href={`/day/${done.id}`}>Summary</Link>
-          <Link className="hero-ghost grow" href={`/workout/${done.id}`}>Do this again</Link>
+          <Link className="hero-ghost grow" href={`/workout/${done.id}`}>Extend</Link>
         </div>
       </section>
     );

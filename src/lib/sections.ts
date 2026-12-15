@@ -72,3 +72,16 @@ export function swapExtras(w: Workout, where: Extra["where"]): void {
   const i = list.findIndex((x) => x.name === cur);
   setExtras(w, where, [list[(i + 1) % list.length]]);
 }
+
+/** A warm-up that fits the day (owner, Dec 15: Build my own adds one for you, swap or remove it). Leg days get the
+ *  bike, upper days dynamic stretches, mixed days a brisk treadmill walk. */
+export function autoWarmup(parts: string[]): { name: string; details: string } {
+  const lower = parts.filter((p) => p === "Legs" || p === "Glutes").length, upper = parts.filter((p) => ["Chest", "Back", "Shoulders", "Arms"].includes(p)).length;
+  const name = lower && !upper ? "Bike" : upper && !lower ? "Dynamic stretches" : "Treadmill";
+  return WARMUPS.find((w) => w.name === name) ?? WARMUPS[0];
+}
+/** A cool-down that names what you trained: "Stretching · 5 min · chest, arms". */
+export function autoCooldown(parts: string[]): { name: string; details: string } {
+  const list = [...new Set(parts.filter((p) => p !== "HIIT" && p !== "Full body"))].map((p) => p.toLowerCase());
+  return { name: "Stretching", details: `5 min · ${list.length ? list.join(", ") : "legs, hips, chest, shoulders"}` };
+}

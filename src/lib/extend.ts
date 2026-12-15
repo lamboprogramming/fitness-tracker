@@ -47,10 +47,10 @@ export const RECOMMENDED_SEVEN: SevenChoice = { recovery: "recovery", rest: "res
 export function shortSlots(w: LibWorkout, fit: Fit, n: ShortN, seven: SevenChoice = RECOMMENDED_SEVEN): Slot[] {
   const { sisters, balance } = family(w, fit);
   const s1 = sisters[0] ?? w, s2 = sisters[1] ?? s1, b1 = balance[0] ?? s1, b2 = balance[1] ?? s2;
-  const again: Slot = { kind: "train", w, why: "Same moves again, so you can add a rep or a little weight. That small step is how you get stronger." };
+  const again: Slot = { kind: "train", w, why: "Same moves again. Add a rep to each set first; once every set hits the top of the range, add a little weight." };
   const T = (x: LibWorkout, why: string): Slot => ({ kind: "train", w: x, why });
-  const sis = "From the same group: same goal, different moves.";
-  const bals = "Balances the week so one area isn't worked two days in a row.";
+  const sis = "Same goal, different moves, with a day between so those muscles get about 48 hours to recover.";
+  const bals = "Splits the week like upper/lower or push/pull/legs, so each area gets about 48 hours before it works hard again.";
   if (n === 1) return [again];
   if (n === 2) return [T(w, "Day 1."), T(s1, sis)];
   if (n === 3) return [T(w, "Day 1."), T(s1, sis), T(s2, sis)];
@@ -88,8 +88,8 @@ export function addShort(slots: Slot[], days: string[], fit: Fit): Workout[] {
 type Week = { stage: string; what: string; why: string; up: 0 | 1 };
 const BUILD: Week[] = [
   { stage: "Learn it", what: "Light weight, 2 sets of 12–15. Stop each set with 2–3 reps left.", why: "Learn the form and keep soreness low so you come back.", up: 0 },
-  { stage: "Settle in", what: "Same weights. Add 1 set to each move.", why: "More work at a weight you already own.", up: 0 },
-  { stage: "First step up", what: "Add a little weight (about 5–10%) or 2 reps.", why: "Muscles grow when the job gets a bit harder each week.", up: 0 },
+  { stage: "Settle in", what: "Same weights. Add 1 set to each move.", why: "About 10 hard sets per muscle each week is what builds it.", up: 0 },
+  { stage: "First step up", what: "Add 1–2 reps a set. When every set hits the top of the range, add a little weight.", why: "Reps first, then weight: the job gets a bit harder each week.", up: 0 },
   { stage: "Check-in", what: "Hold the weights. Write down your best set of each move.", why: "A lighter week lets your body catch up, and gives you a starting number.", up: 0 },
   { stage: "Build", what: "3–4 sets of 8–12. Harder versions of a few moves.", why: "A new challenge for the same muscles.", up: 1 },
   { stage: "Build", what: "Add weight again on your main moves.", why: "Keep the climb going.", up: 1 },

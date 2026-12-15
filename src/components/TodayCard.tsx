@@ -89,7 +89,7 @@ export function TodayCard({ d, all, today }: { d: Data; all: Workout[]; today: s
         <span className="muted">{countSets(w, true)} sets · {duration(elapsedSeconds(w))}. Nice work. Rest up or stretch.</span>
         <div className="row" style={{ gap: 10 }}>
           <Link href={`/day/${w.id}`} className="btn grow">Summary</Link>
-          <button className="btn primary grow" onClick={() => setRepeating(w)}><RepeatIcon size={16} /> Do this again</button>
+          <button className="btn primary grow" onClick={() => setRepeating(w)}><RepeatIcon size={16} /> Extend</button>
         </div>
         {repeating && <RepeatSheet d={d} w={repeating} onClose={() => setRepeating(null)} />}
       </section>

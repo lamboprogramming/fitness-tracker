@@ -16,6 +16,8 @@ import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { getData, uid, update } from "@/lib/store";
 import { BAG_EVENT } from "@/lib/queue";
+import { COOLDOWNS, autoCooldown, autoWarmup } from "@/lib/sections";
+import { WARMUPS } from "@/lib/workouts";
 import { BODY_PARTS, KINDS_OF_DAY, type Block, type BlockPart, type Data, type Extra, type Workout, type WorkoutExercise } from "@/lib/types";
 import { FoldChevron, useFolds } from "@/components/Fold";
 import { RepeatTimes } from "@/components/Icons";
@@ -57,15 +59,32 @@ function Builder({ d }: { d: Data }) {
   const [customKind, setCustomKind] = useState(() => (src && src.kind && !KINDS_OF_DAY.includes(src.kind) ? src.kind : ""));
   const [extras, setExtras] = useState<Extra[]>(() => (fresh ? [] : saved?.extras ?? []));
   const [fromSheet, setFromSheet] = useState(false);
+  // Warm-up and cool-down are added for you (owner, Dec 15), matched to what you picked; swap or remove either.
+  const [noWarm, setNoWarm] = useState(!!saved?.noWarmup);
+  const [noCool, setNoCool] = useState(!!saved?.noCooldown);
   const folds = useFolds("builder", [], { startAllClosed: false });
   const [blocks, setBlocks] = useState<Block[]>(() => {
     if (fromWorkout) return copyBlocks(fromWorkout.blocks, plugInLabel(fromWorkout));
     if (baseRoutine) return copyBlocks(baseRoutine.blocks, params.get("edit") ? undefined : baseRoutine.name);
     // The saved draft, then exercises added with + since (one section per body part, in the order picked).
     const out: Block[] = structuredClone(saved?.blocks ?? []);
+    const pairs = fresh ? {} : getData().pickPairs ?? {};
     for (const id of fresh ? [] : getData().picks) {
       const ex = findExercise(d, id);
       if (!ex) continue;
+      // Paired by "Giddit recommends" (owner, Dec 15): into its partner's slot, right after it, as a superset.
+      const anchor = pairs[id];
+      const host = anchor ? out.find((x) => x.exercises.some((e) => e.exerciseId === anchor)) : undefined;
+      if (host) {
+        const used = new Set(out.flatMap((b) => b.exercises.map((e) => e.superset)).filter(Boolean) as string[]);
+        const at = host.exercises.findIndex((e) => e.exerciseId === anchor);
+        const letter = host.exercises[at].superset ?? ("ABCDEFGHIJKLMNOP".split("").find((l) => !used.has(l)) ?? "Z");
+        host.exercises[at] = { ...host.exercises[at], superset: letter };
+        let end = at + 1;
+        while (end < host.exercises.length && host.exercises[end].superset === letter) end++;
+        host.exercises.splice(end, 0, { ...newWorkoutExercise(ex), superset: letter });
+        continue;
+      }
       let b = out.find((x) => x.part === ex.body_part);
       if (!b) { b = { uid: uid(), part: ex.body_part, exercises: [] }; out.push(b); }
       b.exercises.push(newWorkoutExercise(ex));
@@ -101,7 +120,7 @@ function Builder({ d }: { d: Data }) {
   }, [buddy]);
 
   useEffect(() => {
-    if (!fresh && getData().picks.length) update((dd) => { dd.picks = []; delete dd.queueRounds; });
+    if (!fresh && getData().picks.length) update((dd) => { dd.picks = []; delete dd.queueRounds; delete dd.pickPairs; });
   }, [fresh]);
 
   const today = todayKey();
@@ -110,9 +129,41 @@ function Builder({ d }: { d: Data }) {
   useEffect(() => {
     if (buddy) return;
     const empty = !blocks.some((b) => b.exercises.length) && !name.trim() && !extras.length;
-    update((dd) => { if (empty) delete dd.draft; else dd.draft = { name, kind: finalKind, date, blocks, extras }; });
-  }, [blocks, name, finalKind, date, extras, buddy]);
-  const discard = () => { setBlocks([]); setName(""); setKind(""); setCustomKind(""); setExtras([]); update((dd) => { delete dd.draft; dd.picks = []; }); };
+    update((dd) => { if (empty) delete dd.draft; else dd.draft = { name, kind: finalKind, date, blocks, extras, noWarmup: noWarm || undefined, noCooldown: noCool || undefined }; });
+  }, [blocks, name, finalKind, date, extras, buddy, noWarm, noCool]);
+  const parts = blocks.filter((b) => b.exercises.length).map((b) => b.part as string);
+  const partsKey = parts.join(",");
+  useEffect(() => {
+    if (!partsKey || repeatOf) return;
+    const ps = partsKey.split(",");
+    setExtras((xs) => {
+      let out = xs;
+      // Keep a warm-up you chose; refresh one we picked (marked auto) when the parts change.
+      const w = out.find((x) => x.where === "warmup");
+      if (!noWarm && (!w || w.auto)) { const a = autoWarmup(ps); if (!w || w.name !== a.name) out = [...out.filter((x) => x.where !== "warmup"), { uid: uid(), ...a, where: "warmup", done: false, auto: true }]; }
+      const c = out.find((x) => x.where === "after");
+      if (!noCool && (!c || c.auto)) { const a = autoCooldown(ps); if (!c || c.details !== a.details) out = [...out.filter((x) => x.where !== "after"), { uid: uid(), ...a, where: "after", done: false, auto: true }]; }
+      return out;
+    });
+  }, [partsKey, noWarm, noCool, repeatOf]);
+  const extraRow = (where: Extra["where"]) => {
+    const x = extras.find((e) => e.where === where);
+    const off = where === "warmup" ? noWarm : noCool;
+    const setOff = where === "warmup" ? setNoWarm : setNoCool;
+    const word = where === "warmup" ? "Warm-up" : "Cool-down";
+    if (!parts.length) return null;
+    if (!x || off) return <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setOff(false)}>+ Add a {word.toLowerCase()}</button>;
+    const list = where === "warmup" ? WARMUPS : [autoCooldown(parts), ...COOLDOWNS.filter((c) => c.name !== "Stretching")];
+    const next = list[(list.findIndex((l) => l.name === x.name) + 1) % list.length];
+    return (
+      <div className="panel small extra-row" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <span className="grow" style={{ minWidth: 0 }}><b>{word}:</b> {x.name} <span className="muted">· {x.details}</span></span>
+        <button className="link small" onClick={() => setExtras((xs) => xs.map((e) => (e.uid === x.uid ? { ...e, ...next, auto: false } : e)))}>Swap</button>
+        <button className="link small" onClick={() => { setOff(true); setExtras((xs) => xs.filter((e) => e.where !== where)); }}>Remove</button>
+      </div>
+    );
+  };
+  const discard = () => { setBlocks([]); setNoWarm(false); setNoCool(false); setName(""); setKind(""); setCustomKind(""); setExtras([]); update((dd) => { delete dd.draft; dd.picks = []; delete dd.pickPairs; }); };
   // ⟳ on a section: sets for every move in it (3 → 4 → 5 → 1 → 2).
   const cycleSets = (buid: string) => setBlock(buid, (b) => {
     const n = Math.max(...b.exercises.map((e) => e.sets.length));
@@ -221,6 +272,7 @@ function Builder({ d }: { d: Data }) {
       if (Object.keys(later).length) applyPlan(dd, { ...dd.workouts[id], status: "planned" }, later, "same", defaultFit(dd));
       delete dd.draft;
       dd.picks = [];
+      delete dd.pickPairs;
     });
     // Planned for a day: back to Home, where the week shows it (owner, Dec 10: the next screen should make sense).
     router.replace(start ? `/workout/${id}` : "/");
@@ -281,12 +333,7 @@ function Builder({ d }: { d: Data }) {
           <span className="small muted">{pairing === false ? "Tap a move to change its sets, reps, weight or time." : pairing ? "Now tap the move to pair it with." : "Tap two moves to do them back to back."}</span>
         </div>
       )}
-      {extras.some((x) => x.where === "warmup") && (
-        <div className="panel small" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <span className="grow"><b>Warm-up:</b> {extras.filter((x) => x.where === "warmup").map((x) => x.name).join(" · ")}</span>
-          <button className="link small" onClick={() => setExtras((xs) => xs.filter((x) => x.where !== "warmup"))}>Remove</button>
-        </div>
-      )}
+      {extraRow("warmup")}
 
       <section className="stack-sm">
         {blocks.filter((b) => b.exercises.length).map((b, bi) => {
@@ -365,6 +412,7 @@ function Builder({ d }: { d: Data }) {
             </div>
           );
         })}
+        {extraRow("after")}
         {nEx > 0 && !buddy && <button className="link small" style={{ alignSelf: "flex-end", color: "var(--text-muted)" }} onClick={discard}>Clear and start over</button>}
       </section>
       {fromSheet && <StartFrom d={d} onClose={() => setFromSheet(false)} onPick={(bs, nm, ex) => { setBlocks((cur) => [...cur, ...bs]); if (!name.trim() && nm) setName(nm); if (ex.length) setExtras((cur) => [...cur, ...ex]); setFromSheet(false); }} />}

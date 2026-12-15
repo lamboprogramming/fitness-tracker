@@ -136,9 +136,9 @@ export function RepeatSheet({ d, w, onClose }: { d: Data; w: Workout; onClose: (
 
   return (
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Do this again" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Want to extend?" onClick={(e) => e.stopPropagation()}>
         <div className="between">
-          <h2 className="h2 row" style={{ margin: 0, gap: 8 }}><RepeatIcon size={20} /> Do this again</h2>
+          <h2 className="h2 row" style={{ margin: 0, gap: 8 }}><RepeatIcon size={20} /> Want to extend?</h2>
           <button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button>
         </div>
 

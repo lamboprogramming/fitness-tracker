@@ -608,8 +608,8 @@ function WorkoutView({ d }: { d: Data }) {
         <button className="card repeat-card" onClick={() => setRepeating(true)}>
           <span className="repeat-ic" aria-hidden><RepeatIcon size={22} /></span>
           <span className="grow" style={{ textAlign: "left" }}>
-            <b style={{ display: "block" }}>{w.status === "completed" ? "Do this again" : "Repeat on more days"}</b>
-            <span className="small muted">{w.status === "completed" ? "Tomorrow, every other day or the rest of the week. Same, or a little heavier." : "Turn today into a plan: same workout on the days you pick."}</span>
+            <b style={{ display: "block" }}>{w.status === "completed" ? "Want to extend?" : "Repeat on more days"}</b>
+            <span className="small muted">{w.status === "completed" ? "Build on this exact workout: a few more days, or weeks. Same, or a little heavier." : "Turn today into a plan: same workout on the days you pick."}</span>
           </span>
           <span className="link">›</span>
         </button>

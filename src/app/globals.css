@@ -2644,3 +2644,8 @@ html[data-partlook] .part-word { color: #fff; }
 .bt-tall .bt-cap b { font-family: var(--font-head); font-size: 18px; }
 .bt-tall .bt-cap small { color: #B8F227; font-weight: 800; }
 .bt-hero { display: block; margin-bottom: 4px; }
+
+/* Giddit recommends a superset partner (owner, Dec 15), right under the move you just added. */
+.pair-card { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px 12px; padding: 12px 12px 10px; border-radius: 16px; background: color-mix(in srgb, var(--accent-fill, #B8F227) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent-fill, #B8F227) 35%, transparent); }
+.pair-row { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.pair-row a { display: flex; flex-direction: column; gap: 1px; color: var(--text); text-decoration: none; }
