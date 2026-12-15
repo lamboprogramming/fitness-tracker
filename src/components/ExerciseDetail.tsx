@@ -21,10 +21,10 @@ export function ExerciseDetail({
 }) {
   const pi = partInfo(part);
   const from = pi?.color ?? "#7cc22e", to = pi?.to ?? "#1f3a10";
-  // About 3 steps (owner, Dec 15: "condense"): the first 3, then View more for the rest and the feel/avoid notes.
+  // About 3 steps (owner, Dec 15: "if it only needs 2 or 3 steps, just do that"): the library is written in 3 or
+  // fewer. Anything longer (your own moves) shows 3, then View more.
   const [more, setMore] = useState(false);
   const shown = more ? steps : steps.slice(0, 3);
-  const extra = steps.length > 3 || !!(feel || avoid);
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
     <>
@@ -63,8 +63,8 @@ export function ExerciseDetail({
           </div>
         ))}
         {notes && <p style={{ margin: 0, whiteSpace: "pre-wrap", color: "var(--text-2)" }}>{notes}</p>}
-        {extra && <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setMore(!more)}>{more ? "Show less" : steps.length > 3 ? `View more (${steps.length - 3})` : "View more"}</button>}
-        {more && (feel || avoid) && (
+        {steps.length > 3 && <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setMore(!more)}>{more ? "Show less" : `View more (${steps.length - 3})`}</button>}
+        {(feel || avoid) && (
           <div className="stack-sm" style={{ gap: 8, paddingTop: 4 }}>
             {feel && <div className="stack-sm" style={{ gap: 2 }}><span className="label accent">You should feel it in</span><span>{feel}</span></div>}
             {avoid && <div className="stack-sm" style={{ gap: 2 }}><span className="label" style={{ color: "var(--warn)" }}>Avoid</span><span>{avoid}</span></div>}
