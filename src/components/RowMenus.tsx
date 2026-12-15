@@ -8,7 +8,8 @@
 import { muscleNote } from "@/lib/parts";
 import { useRouter } from "next/navigation";
 import { keepReadyMade } from "@/lib/mine";
-import { ActionMenu, MI } from "./ActionMenu";
+import { ActionMenu, MI, type MenuTop } from "./ActionMenu";
+import { matchExercise } from "@/lib/moves";
 import { shareLink } from "@/lib/share";
 import { getData, update } from "@/lib/store";
 import { copyToDays } from "@/lib/repeat";
@@ -21,6 +22,18 @@ import { useState } from "react";
 import { isSaved, toggleSaved } from "@/lib/routines";
 import { todayKey } from "@/lib/dates";
 import type { Data, Exercise } from "@/lib/types";
+
+/** Save + Share, the same two icons on every exercise's ⋯ (owner, Dec 15): browse lists, curated workouts, the
+ *  builder and live. Save = bookmark to Saved › Exercises. Named moves (stretches, drills) have no page to save. */
+export function saveShareTops(d: Data | null, name: string, exerciseId?: string): MenuTop[] {
+  const id = exerciseId && !exerciseId.startsWith("move:") ? exerciseId : matchExercise(name).id;
+  const page = id.startsWith("move:") ? `/moves?name=${encodeURIComponent(name)}` : `/exercises/${encodeURIComponent(id)}`;
+  const fav = !!d?.favourites.includes(id);
+  return [
+    ...(id.startsWith("move:") ? [] : [{ icon: MI.bookmark(fav), label: fav ? "Saved" : "Save", on: fav, onClick: () => update((x) => { x.favourites = x.favourites.includes(id) ? x.favourites.filter((f) => f !== id) : [...x.favourites, id]; }) }]),
+    { icon: MI.share, label: "Share", onClick: () => shareLink(name, `${window.location.origin}${page}`) },
+  ];
+}
 
 export function ExerciseMenu({ d, e }: { d: Data; e: Exercise }) {
   const router = useRouter();
@@ -122,14 +135,14 @@ export function editLabel(e?: { kind?: string; equipment?: string; secs?: number
   return "Edit sets & weight";
 }
 
-/** A move's ⋯ inside a section: Swap, How-to, YouTube on top; then edit and remove where the page allows. */
-export function MoveMenu({ name, onSwap, onHowto, onEdit, onRemove, edit, onAddToMine, inMine }: { name: string; onSwap?: () => unknown; onHowto?: () => unknown; onEdit?: () => unknown; onRemove?: () => unknown; edit?: string; onAddToMine?: () => unknown; inMine?: boolean }) {
+/** An exercise's ⋯ inside a workout (owner, Dec 15: every exercise shares one menu): Swap, Save, Share on top; then
+ *  Add to my workout, Edit sets…, Remove where the page allows. Tapping the name opens How-to + YouTube. */
+export function MoveMenu({ d, name, exerciseId, onSwap, onEdit, onRemove, edit, onAddToMine, inMine }: { d: Data | null; name: string; exerciseId?: string; onSwap?: () => unknown; onHowto?: () => unknown; onEdit?: () => unknown; onRemove?: () => unknown; edit?: string; onAddToMine?: () => unknown; inMine?: boolean }) {
   return (
     <ActionMenu label={name}
       top={[
         ...(onSwap ? [{ icon: MI.swap, label: "Swap", onClick: onSwap, close: true }] : []),
-        ...(onHowto ? [{ icon: MI.info, label: "How-to", onClick: onHowto, close: true }] : []),
-        { icon: MI.play, label: "YouTube", onClick: () => { window.open(videoUrl(name), "_blank", "noopener"); }, close: true },
+        ...saveShareTops(d, name, exerciseId),
       ]}
       groups={[[
         // Borrow it (owner, Dec 15): any move can go into the workout you're building, grouped by body part there.

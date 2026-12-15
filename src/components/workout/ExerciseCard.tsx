@@ -12,7 +12,8 @@ import { CheckIcon, PlayIcon } from "../Icons";
 import { TimerIcon } from "./ExtrasCard";
 import { isBarbell, Plates } from "./Plates";
 import { ActionMenu, MI } from "../ActionMenu";
-import { editLabel } from "../RowMenus";
+import { editLabel, saveShareTops } from "../RowMenus";
+import { useData } from "@/lib/store";
 import { videoUrl } from "@/lib/content/howto";
 
 const IDEAS = ["Push-up", "Bodyweight squat", "Glute bridge", "Band row", "Mountain climber"];
@@ -44,6 +45,7 @@ export function ExerciseCard({
   onAddAfter: (name: string) => void;
 }) {
   const [menu, setMenu] = useState<null | "edit" | "after" | "rest">(null);
+  const dd = useData();
   const [plateFor, setPlateFor] = useState<number | null>(null);
   const [shoot, setShoot] = useState(0);
   const [afterText, setAfterText] = useState("");
@@ -95,16 +97,15 @@ export function ExerciseCard({
           {lastLine && !suggestion && <span className="small faint">{lastLine}</span>}
         </div>
         {canEdit && (
-          // The same small ⋯ as everywhere (owner, Dec 15): Swap, Photo, YouTube on top; then edit, add, remove.
+          // One exercise menu everywhere (owner, Dec 15): Swap, Save, Share on top; then edit, photo or add, remove.
           <ActionMenu label={e.name}
             top={[
               ...(onSwap && !allDone ? [{ icon: MI.swap, label: "Swap", onClick: onSwap, close: true }] : []),
-              ...(media ? [{ icon: MI.camera, label: "Photo", onClick: () => setShoot((n) => n + 1), close: true }] : []),
-              { icon: MI.play, label: "YouTube", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); }, close: true },
+              ...saveShareTops(dd, e.name, e.exerciseId),
             ]}
             groups={[[
               { icon: MI.edit, label: editLabel(e), onClick: () => setMenu("edit") },
-              { icon: MI.add, label: "Add an exercise after", onClick: () => setMenu("after") },
+              ...(media ? [{ icon: MI.camera, label: "Add a photo", onClick: () => setShoot((n) => n + 1) }] : [{ icon: MI.add, label: "Add exercise after", onClick: () => setMenu("after") }]),
               { icon: MI.remove, label: "Remove exercise", onClick: onRemove },
             ]]} />
         )}
