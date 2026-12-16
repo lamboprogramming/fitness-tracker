@@ -330,11 +330,9 @@ export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: strin
   { k: "journal", name: "Journal", href: "/journal", ic: I("M5 4.5A1.5 1.5 0 016.5 3H19v16H6.5A1.5 1.5 0 005 20.5v-16zM5 20.5A1.5 1.5 0 016.5 22H19M9 7.5h6M9 11h4") },
   { k: "water", name: "Water", tone: "water", needs: "water", ic: I("M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z") },
   { k: "build", name: "Build", href: "/workout/new", tone: "build", ic: I("M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11") },
-  { k: "plans", name: "My plans", href: "/programs/mine", ic: I("M4 5h16v15H4zM4 9h16M9 13h6M9 16h4") },
-  { k: "timer", name: "Rest timer", ic: I("M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l2.5 2M10 2.5h4") },
   { k: "friends", name: "Friends", href: "/friends", ic: I("M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 11a3 3 0 100-6M18 14c2 .6 3.5 2.6 3.5 5") },
   { k: "awards", name: "Achievements", href: "/achievements", ic: I("M8 3h8v5a4 4 0 01-8 0zM8 5H5a3 3 0 003 4M16 5h3a3 3 0 01-3 4M12 12v4M8 21h8M9.5 21l.5-5h4l.5 5") },
-  { k: "meals", name: "Meal plan", href: "/food/plan", needs: "food", ic: I("M7 3v8M5 3v4a2 2 0 004 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8") },
+  { k: "meals", name: "Nutrition", href: "/food", needs: "food", ic: I("M7 3v8M5 3v4a2 2 0 004 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8") },
   { k: "run", name: "Run", href: "/run", ic: I("M13 4.5a1.5 1.5 0 100 .01M9 20l2.5-5 3 2.5V21M7 11l3-3 3 1 2 3 3 1") },
   { k: "weight", name: "Weight", href: "/goals/weight", ic: I("M5 7h14l-1.5 13h-11zM9 7a3 3 0 016 0M12 12l2-2") },
   { k: "photos", name: "Photos", href: "/photos", needs: "photos", ic: I("M4 7h3l2-3h6l2 3h3v13H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z") },
@@ -342,7 +340,7 @@ export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: strin
 ];
 // Only what's NOT already one tap away (owner, Dec 15): no Workouts / Giddit / Activity (bottom bar), Saved (top
 // bookmark) or Calendar (the week card on Home). Old picks of those simply drop out.
-const QUICK_START = ["journal", "water", "build", "timer", "plans", "meals", "weight"]; // first 6 that are on
+const QUICK_START = ["journal", "water", "build", "meals"]; // Luchainz, Dec 15: Journal, Water, Build, Nutrition
 
 /** Shortcuts (owner, Dec 15): their own card, 6 at most. Press and hold the card to edit it, like Control Center:
  *  each icon gets a − to take it out, the rest show underneath with a + to put in. Tap Done to finish. */
