@@ -210,7 +210,7 @@ function WorkoutView({ d }: { d: Data }) {
   const sugg = ((x: Suggestion | null) => (x && wants(d, "tips") && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
   const onSugg = (op: NonNullable<Suggestion["op"]>) => {
     if (op === "warmup") { keepUndo("Warm-up added"); mutate((x) => setExtras(x, "warmup", [autoWarmup(x.blocks.map((b) => b.part))])); }
-    if (op === "cooldown") { keepUndo("Stretch added at the end"); mutate((x) => setExtras(x, "after", [autoCooldown(x.blocks.map((b) => b.part))])); }
+    if (op === "cooldown") { keepUndo("Cool-down added"); mutate((x) => setExtras(x, "after", [autoCooldown(x.blocks.map((b) => b.part))])); }
     if (op === "bump") { keepUndo("Up 5 lb on every weighted set"); mutate((x) => x.blocks.forEach((b) => b.exercises.forEach((e) => e.sets.forEach((st) => { const n = Number(st.weight); if (n > 0 && !st.done) st.weight = String(n + 5); })))); }
   };
 
@@ -516,7 +516,7 @@ function WorkoutView({ d }: { d: Data }) {
         return (
           <>
             <div data-part="warmup" className="part-anchor" />
-            <ExtrasCard n={1} current={liveNow && curPart === "warmup"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
+            <ExtrasCard onAuto={() => onSugg("warmup")} n={1} current={liveNow && curPart === "warmup"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
               skipped={!!w.noWarmup} onSkip={(skip) => mutate((x) => { x.noWarmup = skip; })}
               onSwapAll={() => mutate((x) => swapExtras(x, "warmup"))} onRemoveAll={() => { keepUndo("Warm-up removed"); mutate((x) => removeExtras(x, "warmup")); }} />
           </>
@@ -655,17 +655,18 @@ function WorkoutView({ d }: { d: Data }) {
           )}
         </div>
       )}
+      {/* Cool-down is recommended like the warm-up (owner, Dec 16): it sits right after the last part, never folded away. */}
+      <div data-part="after" className="part-anchor" />
+      {!doneView && <ExtrasCard onAuto={() => onSugg("cooldown")} current={liveNow && curPart === "after"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
+          onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
       {/* Calmer while lifting (owner, Dec 9): the end-of-workout bits fold into one row until every set is done. */}
       {(w.status === "in_progress" || w.status === "paused") && doneSets < total && !wrapOpen ? (
         <button className="card between" style={{ textAlign: "left", color: "inherit" }} onClick={() => setWrapOpen(true)} aria-expanded={false}>
-          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How it felt, stretching, photos · opens when your sets are done</span></span>
+          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How it felt, photos · opens when your sets are done</span></span>
           <span className="link">Show</span>
         </button>
       ) : (
         <>
-        <div data-part="after" className="part-anchor" />
-        {!doneView && <ExtrasCard current={liveNow && curPart === "after"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
-          onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
 
         {(() => {
           // Photos (owner, Dec 12): just the 📷 icon (top row and this card); what you took shows here as small
