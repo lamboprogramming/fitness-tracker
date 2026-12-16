@@ -56,13 +56,13 @@ export function ActionMenu({ label, top, groups, lift = 6 }: { label: string; to
             style={pos ? { top: pos.top, right: pos.right, transformOrigin: pos.up ? "bottom right" : "top right" } : { visibility: "hidden", top: 0, right: 10 }}>
             {flash ? <div className="amenu-flash">{flash}</div> : (
               <>
-                <div className="amenu-top">
+                {top.length > 0 && <div className="amenu-top">
                   {top.map((t) => (
                     <button key={t.label} role="menuitem" className={t.on ? "on" : ""} onClick={() => run(t.onClick, !t.close)}>
                       <span className="ic">{t.icon}</span>{t.label}
                     </button>
                   ))}
-                </div>
+                </div>}
                 {groups.filter((g) => g.length).map((g, i) => (
                   <div key={i} className="amenu-group">
                     {g.map((it) => {

@@ -21,7 +21,7 @@ import { PRESETS } from "@/lib/content/programs";
 export const HOME_CARDS: { k: string; name: string; sub: string; on: boolean }[] = [
   { k: "today", name: "Today's workout", sub: "Start, continue or see what you did", on: true },
   { k: "program", name: "Plan progress", sub: "Where you are in your plan", on: false },
-  { k: "meals", name: "Today's meals", sub: "From your meal plan, when you have one", on: true },
+  { k: "meals", name: "Today's food", sub: "What you ate or plan to eat, with macros", on: true },
 ];
 
 // Cards about something you switched off (Settings → What do you want help with?) stay hidden.
