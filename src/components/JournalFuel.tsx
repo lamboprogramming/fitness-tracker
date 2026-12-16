@@ -3,6 +3,7 @@
 // Journal & Fuel (Master UI, Dec 12): the date bar shared with Home (‹ Thu, Dec 10 | Fri, Dec 11 (Today) ›), the
 // daily summary, hands-free voice & text entry (spoken meals, weigh-ins and soreness notes become timeline cards),
 // every entry editable and deletable, and a food bank: tick foods, Log Meal.
+import { Em } from "@/components/LineIcons";
 import { giddOn } from "@/lib/helpWith";
 import { OpenClose } from "./Icons";
 import Link from "next/link";
@@ -103,7 +104,7 @@ export function FoodLink({ d, date }: { d: Data; date: string }) {
   const t = totals(ms);
   return (
     <Link href={`/food${date !== todayKey() ? `?date=${date}` : ""}`} className="card food-link">
-      <span className="dc-ic" aria-hidden>🍽️</span>
+      <span className="dc-ic" aria-hidden><Em e="🍽️" /></span>
       <span className="grow"><b>Food</b><span className="small muted" style={{ display: "block" }}>{ms.length ? `${ms.length} logged · ${t.kcal.toLocaleString()} cal · ${t.protein}g protein` : "Nothing logged yet"}</span></span>
       <span className="sec-link">Open ›</span>
     </Link>
@@ -168,7 +169,7 @@ export function FoodRow({ d, m, date }: { d: Data; m: Meal; date: string }) {
   return (
     <div className={`food-row ${open ? "open" : ""}`}>
       <button className="food-main" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {photo ? <FoodPhoto id={photo.id} /> : <span className="food-pic" aria-hidden>{foodEmoji(m.text)}</span>}
+        {photo ? <FoodPhoto id={photo.id} /> : <span className="food-pic" aria-hidden><Em e={foodEmoji(m.text)} /></span>}
         <span className="grow" style={{ minWidth: 0, textAlign: "left" }}>
           <b className="food-name">{m.text}</b>
           <span className="small muted">{[m.serving, m.time ? hm(m.time).replace(/a$/, " AM").replace(/p$/, " PM") : "", m.protein ? `${m.protein}g protein` : ""].filter(Boolean).join(" · ") || "Tap to edit"}</span>

@@ -50,7 +50,7 @@ function ThemeBody({ d }: { d: Data }) {
         <div className="seg full" role="radiogroup" aria-label="Appearance" style={{ gridTemplateColumns: "1fr 1fr" }}>
           {(["light", "dark"] as const).map((m) => (
             <button key={m} role="radio" aria-checked={(d.mode ?? "light") === m} className={(d.mode ?? "light") === m ? "on" : ""}
-              onClick={() => update((x) => { if (m === "light") delete x.mode; else x.mode = m; })}>{m === "light" ? "☀️ Light" : "🌙 Dark"}</button>
+              onClick={() => update((x) => { if (m === "light") delete x.mode; else x.mode = m; })}>{m === "light" ? "Light" : "Dark"}</button>
           ))}
         </div>
       </section>

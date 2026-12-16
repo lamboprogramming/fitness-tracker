@@ -4,6 +4,7 @@
 // dark Today's Workout hero, Fuel & Hydration, the weigh-in strip); a past day turns Home into that day's receipt
 // (workout with every set, food and water totals, meals, weight, steps, notes); a future day previews what's planned
 // and the food targets. No empty filler: nothing planned on a future day is one quiet line with + Plan.
+import { Em } from "@/components/LineIcons";
 import { curatedOf } from "@/lib/curated";
 import Link from "next/link";
 import { giddOn, wants } from "@/lib/helpWith";
@@ -313,7 +314,7 @@ export function MealPlanCard({ d }: { d: Data }) {
           const done = logged(m.items);
           return (
             <div key={i} className="pm-row">
-              <span className="pm-ic" aria-hidden>{foodEmoji(`${m.label} ${m.items}`)}</span>
+              <span className="pm-ic" aria-hidden><Em e={foodEmoji(`${m.label} ${m.items}`)} /></span>
               <span className="grow" style={{ minWidth: 0 }}>
                 <span className="label">{m.label}</span>
                 <b className="pm-items">{m.items}</b>

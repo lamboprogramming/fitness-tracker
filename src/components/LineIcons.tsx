@@ -16,6 +16,38 @@ const P: Record<string, ReactNode> = {
   sparkle: <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z" /></>,
   list: <><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r=".6" /><circle cx="4.5" cy="12" r=".6" /><circle cx="4.5" cy="18" r=".6" /></>,
   bowl: <><path d="M3.5 11h17a8.5 8.5 0 01-17 0z" /><path d="M8 20h8" /></>,
+  camera: <><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
+  book: <><path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z" /><path d="M5 17a3 3 0 013-3h10" /></>,
+  people: <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0111 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.2A4.5 4.5 0 0121 18.5" /></>,
+  cap: <><path d="M2.5 9.5L12 5l9.5 4.5L12 14z" /><path d="M6.5 11.5V16c3 2 8 2 11 0v-4.5" /></>,
+  trophy: <><path d="M8 4h8v5a4 4 0 01-8 0z" /><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8.5 20h7M10 17h4" /></>,
+  medal: <><circle cx="12" cy="15" r="5" /><path d="M9 4l3 6 3-6M8 4h8" /></>,
+  bookmark: <path d="M7 4h10v16l-5-3.5L7 20z" />,
+  repeat: <><path d="M4 11V9a3 3 0 013-3h12l-3-3M20 13v2a3 3 0 01-3 3H5l3 3" /></>,
+  chat: <path d="M5 5h14v10H10l-4 4v-4H5z" />,
+  pin: <><path d="M12 21s6-6 6-11a6 6 0 00-12 0c0 5 6 11 6 11z" /><circle cx="12" cy="10" r="2.2" /></>,
+  headphones: <><path d="M4 15v-3a8 8 0 0116 0v3" /><rect x="3.5" y="14" width="4" height="6" rx="1.5" /><rect x="16.5" y="14" width="4" height="6" rx="1.5" /></>,
+  music: <><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></>,
+  file: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></>,
+  clip: <path d="M8 12.5l6-6a3 3 0 014 4l-7.5 7.5a5 5 0 01-7-7L11 4.5" />,
+  map: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
+  target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r=".8" /></>,
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M3 20h18" />,
+  trend: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
+  sprout: <><path d="M12 21v-9" /><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-3 2.5-5 6-5 0 3-2.5 5-6 5z" /></>,
+  flag: <><path d="M5 21V4" /><path d="M5 4h12l-2 4 2 4H5" /></>,
+  shoe: <path d="M3 16v-4l5-6 2 3 3 1 7 3v3zM3 19h18" />,
+  road: <path d="M8 3L4 21M16 3l4 18M12 4v3M12 10v3M12 16v3" />,
+  flame: <path d="M12 3c1 3 5 5 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" />,
+  stretch: <><circle cx="12" cy="4.5" r="1.8" /><path d="M4 9l8 1.5L20 9M12 10.5V15l-4 6M12 15l4 6" /></>,
+  lotus: <><circle cx="12" cy="5" r="1.8" /><path d="M12 8v5M7 10l5 3 5-3M4 19c2-3 5-4 8-4s6 1 8 4z" /></>,
+  hand: <path d="M8 13V6a1.5 1.5 0 013 0v5V4.5a1.5 1.5 0 013 0V11V6a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-.5a6 6 0 01-5-2.7L3 14.5a1.6 1.6 0 012.5-2z" />,
+  lockKey: <><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 018 0v3" /></>,
+  scale: <><path d="M12 4v16M7 20h10M5 7h14" /><path d="M5 7l-2.5 6a2.5 2.5 0 005 0zM19 7l-2.5 6a2.5 2.5 0 005 0z" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M5.2 18.8l1.4-1.4M17.4 6.6l1.4-1.4" /></>,
+  moon: <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />,
+  coffee: <><path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5z" /><path d="M17 11h1.5a2.5 2.5 0 010 5H17M8 3v3M12 3v3" /></>,
+  cart: <><path d="M3 4h2.5l2 11h11l2-8H6.5" /><circle cx="9" cy="19.5" r="1.3" /><circle cx="17" cy="19.5" r="1.3" /></>,
   run: <><circle cx="14" cy="4.5" r="1.6" /><path d="M8 21l3-6 3 2 1 4M6 12l3-3 4 1 2 3 3 1M11 15l2-5" /></>,
   pencil: <><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z" /><path d="M14.5 6.5l3 3" /></>,
   drop: <path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z" />,
@@ -77,9 +109,24 @@ export const CURATED_LOOK: Record<string, { ic: string; sub: string; tint: strin
   cardio: { ic: "heartPulse", sub: "Endurance", tint: "cardio", short: "Cardio" },
 };
 
-/** Old emoji badges → line icons (stone look, Dec 16: "monochrome icons, no emoji"). Unknown ones stay as they are. */
-const EMOJI: Record<string, string> = { "★": "star", "⭐": "star", "✨": "sparkle", "📋": "list", "🥣": "bowl", "✏️": "pencil", "🕑": "clock", "🕘": "clock", "📅": "calendar", "🗓": "calendar", "💪": "dumbbell", "🏃": "run", "💧": "drop", "🍽": "fork", "🔥": "heartPulse", "🎯": "atom" };
+
+/** Old emoji badges → line icons (stone look, Dec 16: "monochrome icons, no emoji"). */
+const EMOJI: Record<string, string> = {
+  "★": "star", "⭐": "star", "✨": "sparkle", "📋": "list", "✏️": "pencil", "✍️": "pencil", "🕑": "clock", "🕘": "clock", "⏱️": "clock", "⏱": "clock",
+  "📅": "calendar", "🗓": "calendar", "🗓️": "calendar", "💪": "dumbbell", "🏋": "dumbbell", "🏋️": "dumbbell", "🏃": "run", "👟": "shoe", "💧": "drop",
+  "🔥": "flame", "🎯": "target", "📷": "camera", "📓": "book", "👥": "people", "🎓": "cap", "🔐": "lockKey", "🛡️": "shield", "🛡": "shield",
+  "🏆": "trophy", "🏅": "medal", "🔖": "bookmark", "🔁": "repeat", "💬": "chat", "📍": "pin", "🎧": "headphones", "🎵": "music", "📄": "file",
+  "📎": "clip", "🗺️": "map", "🗺": "map", "📊": "chart", "📈": "trend", "🌱": "sprout", "🏁": "flag", "🛣️": "road", "🛣": "road", "🤸": "stretch",
+  "🧘": "lotus", "👏": "hand", "🙌": "hand", "🤝": "hand", "🧠": "atom", "🛒": "cart", "☕": "coffee", "☀️": "sun", "⚙️": "sliders", "⚙": "sliders", "⚖️": "scale", "⚖": "scale", "❤️": "heartPulse", "⚡": "flame", "🌙": "moon", "🎉": "sparkle", "👋": "hand",
+};
+const FOOD = /[\u{1F345}-\u{1F37F}\u{1F950}-\u{1F96F}\u{1F9C0}-\u{1F9CB}\u{1FAD0}-\u{1FADB}]|🍽|🥜|🥛|🫐/u;
+export function emIcon(e: string): string | null {
+  const k = EMOJI[e] ?? EMOJI[e.replace(/\uFE0F/g, "")];
+  return k ?? (FOOD.test(e) ? "fork" : null);
+}
 export function Em({ e, size = 20 }: { e: string; size?: number }) {
-  const k = EMOJI[e];
+  const k = emIcon(e);
   return k ? <Li k={k} size={size} /> : <>{e}</>;
 }
+/** Text with emoji in it ("🔥 3-day streak", "Goal hit 🎉"): the emoji drop out, the words stay. */
+export const noEmoji = (t: string) => t.replace(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, "").replace(/\s{2,}/g, " ").trim();

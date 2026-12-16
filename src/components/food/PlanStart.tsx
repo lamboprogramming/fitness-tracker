@@ -46,7 +46,7 @@ export function PlanStart({ d, onClose, mode = "new" }: { d: Data; onClose: () =
 
         {view === "main" && (
           <div className="ps-list">
-            {mine > 0 && <Row ic="🥣" title="My meals" sub="⭐ Saved and 🕘 eaten, one tap each" onClick={() => go(() => newPlan("meals"), "?pick=1")} />}
+            {mine > 0 && <Row ic="🥣" title="My meals" sub="Saved and eaten, one tap each" onClick={() => go(() => newPlan("meals"), "?pick=1")} />}
             {plans.length > 0 && <Row ic="📋" title="A plan I have" sub="Copy it and change it" onClick={() => setView("mine")} />}
             {top && <Row ic="✨" title={top.name} sub={`Giddit recommends · ${top.why}`} onClick={() => go(() => takeReadyPlan(top))} />}
             <Row ic="✏️" title="From scratch" sub="Breakfast, lunch, snack and dinner to type in" onClick={() => go(() => newPlan("scratch"))} />

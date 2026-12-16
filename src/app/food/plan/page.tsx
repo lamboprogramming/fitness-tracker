@@ -5,6 +5,7 @@
 // against your goal, the meals (each folds to one line and opens on tap), and the shopping list. Type what's in a meal
 // in plain words and the numbers fill in by themselves from the food databases (USDA, Open Food Facts), never guessed.
 // One ⋯ menu per meal and one for the plan; Remove always comes with Undo.
+import { Em } from "@/components/LineIcons";
 import { giddOn } from "@/lib/helpWith";
 import { resolveAll } from "@/lib/foodLookup";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -168,7 +169,7 @@ function Body({ d }: { d: Data }) {
             <div className="between"><b>Add a meal</b><button className="link small" onClick={() => setPicking(false)}>Done</button></div>
             {mealsOf(d).map((sm) => (
               <button key={sm.id} className="fr-row" onClick={() => { setPlan((x) => { x.meals.push({ label: sm.name, items: sm.items, makes: sm.makes > 1 ? sm.makes : undefined, kcal: 0, protein: 0, carbs: 0, fat: 0 }); }); setPicking(false); }}>
-                <span className="food-pic sm" aria-hidden>{foodEmoji(`${sm.name} ${sm.items}`)}</span>
+                <span className="food-pic sm" aria-hidden><Em e={foodEmoji(`${sm.name} ${sm.items}`)} /></span>
                 <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b className="food-name">{sm.name}</b><span className="small muted">{sm.kcal ? `${perServing(sm).kcal} cal · ${perServing(sm).protein} g protein${sm.makes > 1 ? " a serving" : ""}` : sm.items.replace(/\n/g, ", ") || "No foods yet"}</span></span>
                 <span className="fr-add" aria-hidden>+</span>
               </button>
@@ -176,7 +177,7 @@ function Body({ d }: { d: Data }) {
             {/* 🕘 Eaten lately: a meal you had goes in with its real numbers (owner, Dec 16: "My meals" = saved + eaten). */}
             {recentGroups(d).filter((g) => !mealsOf(d).some((sm) => sm.items === g.items)).map((g) => (
               <button key={`${g.date}${g.cat}`} className="fr-row" onClick={() => { setPlan((x) => { x.meals.push({ label: g.label, items: g.items, kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, micros: g.micros, checked: g.counted ? g.items : undefined }); }); setPicking(false); }}>
-                <span className="food-pic sm" aria-hidden>🕘</span>
+                <span className="food-pic sm" aria-hidden><Em e="🕘" /></span>
                 <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b className="food-name">{g.text}</b><span className="small muted">{g.label} · {g.kcal} cal · {g.protein} g protein</span></span>
                 <span className="fr-add" aria-hidden>+</span>
               </button>

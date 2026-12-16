@@ -1,5 +1,6 @@
 "use client";
 
+import { Em } from "@/components/LineIcons";
 import { wants } from "@/lib/helpWith";
 
 import { gidRead } from "@/lib/gid";
@@ -116,7 +117,7 @@ function Hub({ d }: { d: Data }) {
     <div className="hub-tiles">
       {tiles.map((t) => (
         <Link key={t.name} href={t.href} className="hub-tile">
-          <span aria-hidden style={{ fontSize: 24 }}>{t.emoji}</span>
+          <span aria-hidden><Em e={t.emoji} size={24} /></span>
           <b>{t.name}</b>
           <span className="small muted">{t.sub}</span>
         </Link>
@@ -133,7 +134,7 @@ function ProgressPhotos({ d }: { d: Data }) {
   return (
     <section className="card">
       <div className="between">
-        <span className="card-title">📷 Photos &amp; videos</span>
+        <span className="card-title">Photos &amp; videos</span>
         <span className="small muted">{all.length} · on this phone</span>
       </div>
       <div className="m-grid">{all.slice(0, 12).map((m) => <Thumb key={m.id} m={m} onOpen={() => setOpen(m)} />)}</div>

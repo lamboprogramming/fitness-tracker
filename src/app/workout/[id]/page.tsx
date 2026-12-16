@@ -1,5 +1,6 @@
 "use client";
 
+import { Em } from "@/components/LineIcons";
 import { AppHeader } from "@/components/Brand";
 import { wants } from "@/lib/helpWith";
 import { blockTint } from "@/lib/parts";
@@ -677,7 +678,7 @@ function WorkoutView({ d }: { d: Data }) {
               {(["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core", "Full body"] as const).map((p) => (
                 <button key={p} className="chip" onClick={() => { mutate((x) => addSection(d, x, p)); setAddingSec(false); }}>{p}</button>
               ))}
-              {CARDIO.map((c) => <button key={c.name} className="chip" onClick={() => { mutate((x) => addSection(d, x, "Cardio", { cardio: c.name, at: "start" })); setAddingSec(false); }}>🏃 {c.label}</button>)}
+              {CARDIO.map((c) => <button key={c.name} className="chip" onClick={() => { mutate((x) => addSection(d, x, "Cardio", { cardio: c.name, at: "start" })); setAddingSec(false); }}>{c.label}</button>)}
             </div>
           )}
         </div>
@@ -730,7 +731,7 @@ function WorkoutView({ d }: { d: Data }) {
       )}
 
       {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
-      {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
+      {best && <div className="best-toast" role="status" key={best}><Em e="🏆" size={16} /> {best}</div>}
       <div className={`bottombar ${(doneView || (liveNow && (!timer || stone) && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""}`}>
         {restTip && (
           // One time only (owner, Dec 15): people should know auto-start exists, without being nagged about it.

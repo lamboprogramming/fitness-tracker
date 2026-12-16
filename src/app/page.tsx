@@ -1,5 +1,6 @@
 "use client";
 
+import { Em } from "@/components/LineIcons";
 import { giddOn, wants } from "@/lib/helpWith";
 
 import Link from "next/link";
@@ -183,7 +184,7 @@ function StartCards({ d, planned }: { d: Data; planned: boolean }) {
       {meal && (
         <div className="card start-card soft">
           <Link href="/food?plan=1" className="sc-main">
-            <span className="sc-ic food" aria-hidden>🍽</span>
+            <span className="sc-ic food" aria-hidden><Em e="🍽" /></span>
             <span className="grow"><b>Make a meal plan</b><small>Optional. Takes a minute.</small></span>
           </Link>
           <button className="icon-btn sm" aria-label="Not now" onClick={hide}>✕</button>

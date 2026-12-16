@@ -3832,3 +3832,7 @@ html[data-scroll="down"] .tabbar { width: min(calc(100% - 24px), 406px); max-wid
 .mk-meals .dots-btn { margin-right: -4px; flex: none; }
 .ft-btns { flex-wrap: nowrap !important; }
 .ft-btns .btn { flex: 1 1 auto !important; justify-content: center; min-width: 0; }
+/* Line icons where emoji used to be: same size box, quiet ink. */
+.more-ic svg, .hm-ic svg, .help-ic svg, .fold-ic svg, .gid-ic svg, .gid-suggest-ic svg, .food-pic svg, .pm-ic svg, .dc-ic svg, .ps-em svg, .ps-ic svg, .ready-ic svg, .rs-ic svg, .run-row-ic svg, .sc-ic svg, .learn-emoji svg { color: var(--text-primary); }
+.more-ic, .hm-ic, .help-ic, .gid-ic, .gid-suggest-ic, .food-pic, .pm-ic, .dc-ic, .learn-emoji { display: inline-grid; place-items: center; }
+.learn-emoji { background: var(--bg-subtle) !important; }

@@ -73,7 +73,7 @@ export function JournalCard({ d, today }: { d: Data; today: string }) {
   const e = d.journal[today];
   return (
     <Link href="/journal" className="card home-mini">
-      <span className="hm-ic" aria-hidden>📓</span>
+      <span className="hm-ic" aria-hidden><Em e="📓" /></span>
       <span className="grow"><b>{e?.notes?.trim() ? "Today's journal" : "How did today go?"}</b><span className="small muted">{e?.notes?.trim() ? e.notes.trim().slice(0, 70) : "Sleep, mood, a note. Takes a minute."}</span></span>
       <span aria-hidden>›</span>
     </Link>
@@ -135,7 +135,7 @@ export function RecordsCard({ d }: { d: Data }) {
   const last = r[r.length - 1];
   return (
     <Link href="/progress" className="card home-mini">
-      <span className="hm-ic" aria-hidden>🏆</span>
+      <span className="hm-ic" aria-hidden><Em e="🏆" /></span>
       <span className="grow"><b>{r.length ? `${r.length} personal record${r.length === 1 ? "" : "s"}` : "No records yet"}</b><span className="small muted">{last ? `Newest: ${last.name} ${last.text}` : "Finish a workout to set your first."}</span></span>
       <span aria-hidden>›</span>
     </Link>
@@ -145,7 +145,7 @@ export function RecordsCard({ d }: { d: Data }) {
 export function SavedCard({ d }: { d: Data }) {
   return (
     <Link href="/saved" className="card home-mini">
-      <span className="hm-ic" aria-hidden>🔖</span>
+      <span className="hm-ic" aria-hidden><Em e="🔖" /></span>
       <span className="grow"><b>Saved · {d.saved.length}</b><span className="small muted">{d.saved.length ? "Your bookmarked workouts and exercises" : "Tap the bookmark on any workout to keep it here"}</span></span>
       <span aria-hidden>›</span>
     </Link>
@@ -155,7 +155,7 @@ export function SavedCard({ d }: { d: Data }) {
 export function LearnCard() {
   return (
     <Link href="/learn" className="card home-mini">
-      <span className="hm-ic" aria-hidden>🎓</span>
+      <span className="hm-ic" aria-hidden><Em e="🎓" /></span>
       <span className="grow"><b>Learn something today</b><span className="small muted">Short lessons on form, food and recovery</span></span>
       <span aria-hidden>›</span>
     </Link>

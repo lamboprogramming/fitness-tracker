@@ -3,6 +3,7 @@
 // Food tab pieces (owner, Dec 12, from his reference apps): Calories Remaining (Goal − Food = Left), carbs / fat /
 // protein bars against your targets, a diary card per meal with a Log button, and the food detail (serving size,
 // number of servings, which meal, add to several days at once, a macro ring and % of your daily goals).
+import { Em } from "@/components/LineIcons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { addDays, fromKey, shortDate, todayKey, nowHM } from "@/lib/dates";
@@ -78,7 +79,7 @@ export function DiaryCards({ d, date }: { d: Data; date: string }) {
           <div key={c.k} className="card diary-card">
             <div className="dc-top">
               <button className="dc-main" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : c.k)} disabled={!ms.length}>
-                <span className="dc-ic" aria-hidden>{MEAL_IC[c.k]}</span>
+                <span className="dc-ic" aria-hidden><Em e={MEAL_IC[c.k]} /></span>
                 <span className="grow" style={{ minWidth: 0, textAlign: "left" }}>
                   <b className="dc-title">{c.k === "snack" ? "Snacks" : c.label}</b>
                   <span className="dc-sum">{ms.length ? `${ms[0].text}${ms.length > 1 ? ` and ${ms.length - 1} more` : ""}` : "Nothing yet"}</span>

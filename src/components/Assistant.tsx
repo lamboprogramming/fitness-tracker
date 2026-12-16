@@ -3,6 +3,7 @@
 // Git, Giddit (Dec 12): one "Ask Giddit" pill bottom-right on every tab screen and on the workout screen
 // (also mid-workout), opening a clean chat drawer. New people get a one-time hint that he's there to help. He builds
 // workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
+import { Em } from "@/components/LineIcons";
 import { giddOn, wants } from "@/lib/helpWith";
 import { findHits } from "@/lib/search";
 import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
@@ -380,7 +381,7 @@ function QuickPick({ food, onSend, onGo }: { food: boolean; onSend: (t: string) 
         <div className="ai-chips">{cat.asks!.map((t) => <button key={t} className="chip" onClick={() => onSend(t)}>{t}</button>)}</div>
       </> : cats.map((c) => (
         <button key={c.k} className="ai-cat" onClick={() => (c.href ? onGo(c.href) : setOpen(c.k))}>
-          <span aria-hidden>{c.ic}</span><b className="grow">{c.name}</b><span className="muted" aria-hidden>›</span>
+          <span aria-hidden><Em e={c.ic} /></span><b className="grow">{c.name}</b><span className="muted" aria-hidden>›</span>
         </button>
       ))}
     </div>

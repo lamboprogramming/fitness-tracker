@@ -109,7 +109,7 @@ export function QuickLog({ date: start, onClose, listen = false, initialText = "
   };
   const chips = [
     ...(saved.length ? [{ k: "saved", label: "⭐ Saved" }] : []),
-    ...(eaten.length ? [{ k: "eaten", label: "🕘 Eaten" }] : []),
+    ...(eaten.length ? [{ k: "eaten", label: "Eaten" }] : []),
     ...PICK_GROUPS.map((g) => ({ k: g.k, label: `${FOOD_GROUPS.find((x) => x.k === g.k)?.ic ?? ""} ${g.label}` })),
   ];
   const open = pick === "saved" ? saved : pick === "eaten" ? eaten : null;
