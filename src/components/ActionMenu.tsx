@@ -23,8 +23,7 @@ export function ActionMenu({ label, top, groups, lift = 6 }: { label: string; to
     const r = btn.current.getBoundingClientRect();
     const h = card.current?.offsetHeight ?? 420;
     // Mid-workout the live dock owns the bottom (owner, Dec 15: nothing overlaps), so menus stop above it.
-    const fromDock = !!btn.current.closest(".live-dock");
-    const vh = window.innerHeight - (document.documentElement.dataset.livedock && !fromDock ? 90 : 0);
+    const vh = window.innerHeight;
     const up = r.bottom + h + 12 > vh && r.top - h - 12 > 0;
     const right = Math.max(10, window.innerWidth - r.right - 4);
     setPos({ top: up ? Math.max(10, r.top - h - lift) : Math.min(r.bottom + 6, vh - h - 10), right, up });

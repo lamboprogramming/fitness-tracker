@@ -3260,3 +3260,21 @@ html[data-livedock] body:has(.bottombar.over-dock:not(.empty)) :is(.undo-bar, .g
 .ai-drawer.plus-open .ai-plus { border: 0; box-shadow: none; padding: 4px 0 0; background: none; overflow: visible; }
 .ai-cats { gap: 6px; }
 .ai-cat { padding: 10px 12px; }
+
+/* One live bar at the top (owner, Dec 16): clock + sets/time left, ‹ › parts, one ⋯. Nothing at the bottom. */
+.live-top { flex: 1 0 100%; order: -1; display: flex; align-items: center; gap: 8px; }
+.lt-clock { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 0; background: none; padding: 0; color: var(--text); text-align: left; font: inherit; }
+.lt-clock b { display: flex; align-items: center; gap: 8px; font: 700 24px/1.1 var(--font-head, inherit); letter-spacing: -.01em; }
+.lt-clock small { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lt-pp { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--press); color: var(--text); }
+.live-top.paused .lt-clock b { color: #c99a00; }
+.live-top.paused .lt-pp { background: var(--accent-fill); color: var(--on-accent); }
+.lt-start b { font-size: 17px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--accent-fill); color: var(--on-accent); }
+.lt-nav { display: flex; gap: 6px; flex: none; }
+.lt-sq { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: grid; place-items: center; padding: 0; }
+.lt-sq:disabled { opacity: .35; }
+.lt-more { flex: none; }
+.lt-more .dots-btn { width: 40px; height: 40px; margin: 0; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.lt-more.done .dots-btn { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+/* On the workout page the top bar has the clock; the small Live pill would only repeat it. */
+body:has(.live-top) .live-pill { display: none !important; }

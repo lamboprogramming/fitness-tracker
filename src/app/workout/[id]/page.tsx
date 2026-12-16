@@ -44,7 +44,6 @@ import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useShare
 import { clock, duration, labelDate, shortDate, todayKey } from "@/lib/dates";
 import { countRoutineUse, toggleSaved } from "@/lib/routines";
 import { LiveDock } from "@/components/workout/LiveDock";
-import { giddOn } from "@/lib/helpWith";
 import { update } from "@/lib/store";
 import type { Data, Workout, WorkoutExercise } from "@/lib/types";
 import {
@@ -387,34 +386,45 @@ function WorkoutView({ d }: { d: Data }) {
       </div>
 
       {(status === "in_progress" || status === "paused") ? (
-        <div className={`live-bar ${status}`} role="status">
-          {/* The clock, pause and the one ⋯ moved to the live dock at the bottom (owner, Dec 15, Maps-style bar). */}
-          {/* A glance (owner, Dec 15): how far along, in one bar and a few words. */}
-          {total > 0 && (() => {
-            const left = total - doneSets - skippedSets; const f = (total - left) / total;
-            const cheer = left <= 0 ? "All done. End it when you're ready." : left === 1 ? "Last set!" : f >= 0.8 ? "Almost done" : f >= 0.5 ? "Halfway there" : f > 0 ? "Nice start" : "Let's get started";
-            return <div className="live-prog" aria-label={`${Math.round(f * 100)}% done`}><span className="lp-bar"><span style={{ width: `${Math.round(f * 100)}%` }} /></span><span className="lp-cheer">{cheer}</span></div>;
-          })()}
+        <div className={`live-bar ${status}`}>
           {(() => {
-            // Numbered parts on top (owner, Dec 15): fill in as you finish; tap one to jump straight to it.
+            // One bar at the top (owner, Dec 16): clock, ‹ › and ⋯, then how far along and the numbered parts.
             const pd = partsDone(w); const keys = Object.keys(pd); const cur = keys.find((k) => !pd[k]);
-            if (keys.length < 2) return null;
             const nameOf = (k: string) => (k === "warmup" ? "Warm-up" : k === "after" ? "Cool-down" : sectionTitle(w.blocks.find((b) => b.uid === k)!));
-            const shown = keys.find((k) => folds.isOpen(k)) ?? cur;
+            const shown = keys.find((k) => folds.isOpen(k)) ?? cur ?? keys[0];
             const jump = (k: string) => {
               folds.setAll(keys.filter((x) => x !== k), false); folds.setAll([k], true);
               if (k === "after") setWrapOpen(true);
               setTimeout(() => document.querySelector(`[data-part="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
             };
+            const at = shown ? keys.indexOf(shown) : -1;
+            const left = total - doneSets - skippedSets; const f = total ? (total - left) / total : 0;
+            const cheer = left <= 0 ? "All done. End it when you're ready." : left === 1 ? "Last set!" : f >= 0.8 ? "Almost done" : f >= 0.5 ? "Halfway there" : f > 0 ? "Nice start" : "Let's get started";
             return (
-              <div className="part-chips" role="group" aria-label="Parts">
-                {keys.map((k, i) => (
-                  <button key={k} className={`pc ${pd[k] ? "done" : ""} ${k === shown ? "cur" : ""}`} aria-label={`${i + 1}: ${nameOf(k)}${pd[k] ? ", done" : ""}`} aria-current={k === shown ? "step" : undefined} onClick={() => jump(k)}>
-                    {pd[k] ? <CheckIcon size={14} /> : i + 1}
-                  </button>
-                ))}
-                {shown && <span className="pc-name">{nameOf(shown)}</span>}
-              </div>
+              <>
+                <LiveDock paused={status === "paused"} waiting={!!w.waiting && status === "in_progress"} clock={clock(elapsed)}
+                  line={banner.line.replace(/ · about /, " · ~").replace(/ left$/, " left")} allDone={total > 0 && doneSets + skippedSets >= total}
+                  saved={d.saved.includes(saveKey)} name={w.name}
+                  onPrev={at > 0 ? () => jump(keys[at - 1]) : null} onNext={at >= 0 && at < keys.length - 1 ? () => jump(keys[at + 1]) : null}
+                  onToggle={status === "paused" ? resume : pause} onStartClock={startClock}
+                  onSave={() => { toggleSaved(saveKey); return d.saved.includes(saveKey) ? "Taken out of Saved" : "Saved ✓"; }}
+                  onTimer={() => setTimerPanel(true)}
+                  onAddPart={() => { setAddingSec(true); setTimeout(() => document.querySelector(".add-sec-row")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); }}
+                  onLater={() => { pause(); router.push("/"); }}
+                  onStop={() => setConfirm("incomplete")}
+                  onEnd={() => (doneSets >= total ? finish() : setConfirm("finish"))} />
+                {total > 0 && <div className="live-prog" role="status" aria-label={`${Math.round(f * 100)}% done`}><span className="lp-bar"><span style={{ width: `${Math.round(f * 100)}%` }} /></span><span className="lp-cheer">{cheer}</span></div>}
+                {keys.length > 1 && (
+                  <div className="part-chips" role="group" aria-label="Parts">
+                    {keys.map((k, i) => (
+                      <button key={k} className={`pc ${pd[k] ? "done" : ""} ${k === shown ? "cur" : ""}`} aria-label={`${i + 1}: ${nameOf(k)}${pd[k] ? ", done" : ""}`} aria-current={k === shown ? "step" : undefined} onClick={() => jump(k)}>
+                        {pd[k] ? <CheckIcon size={14} /> : i + 1}
+                      </button>
+                    ))}
+                    {shown && <span className="pc-name">{nameOf(shown)}</span>}
+                  </div>
+                )}
+              </>
             );
           })()}
         </div>
@@ -691,7 +701,7 @@ function WorkoutView({ d }: { d: Data }) {
 
       {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
       {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
-      <div className={`bottombar ${(doneView || (liveNow && !timer && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""} ${liveNow ? "over-dock" : ""}`}>
+      <div className={`bottombar ${(doneView || (liveNow && !timer && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""}`}>
         {restTip && (
           // One time only (owner, Dec 15): people should know auto-start exists, without being nagged about it.
           <div className="rest-tip" role="status">
@@ -737,18 +747,6 @@ function WorkoutView({ d }: { d: Data }) {
           <Link className="btn block" href="/progress">Back to calendar</Link>
         )}
       </div>
-      {liveNow && (
-        <LiveDock giddit={giddOn(d)} paused={status === "paused"} waiting={!!w.waiting && status === "in_progress"} clock={clock(elapsed)}
-          line={banner.line.replace(/ · about /, " · ~").replace(/ left$/, " left")} allDone={total > 0 && doneSets + skippedSets >= total}
-          saved={d.saved.includes(saveKey)} name={w.name}
-          onToggle={status === "paused" ? resume : pause} onStartClock={startClock}
-          onSave={() => { toggleSaved(saveKey); return d.saved.includes(saveKey) ? "Taken out of Saved" : "Saved ✓"; }}
-          onTimer={() => setTimerPanel(true)}
-          onAddPart={() => { setAddingSec(true); setTimeout(() => document.querySelector(".add-sec-row")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); }}
-          onLater={() => { pause(); router.push("/"); }}
-          onStop={() => setConfirm("incomplete")}
-          onEnd={() => (doneSets >= total ? finish() : setConfirm("finish"))} />
-      )}
     </>
   );
 }

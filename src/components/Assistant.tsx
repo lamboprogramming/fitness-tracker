@@ -31,7 +31,7 @@ export const Sparkle = ({ size = 22 }: { size?: number }) => (
 );
 
 /** Opens the assistant from anywhere (e.g. Journal's "+ Log via AI Chat"). */
-export const openAssistant = (text?: string, listen = false, send = false) => window.dispatchEvent(new CustomEvent("giddit:assistant", { detail: { text, listen, send } }));
+export const openAssistant = (text?: string, listen?: boolean, send = false) => window.dispatchEvent(new CustomEvent("giddit:assistant", { detail: { text, listen, send } }));
 
 const INTRO = "giddit:git-intro";
 // The one-time hello (owner picked, Dec 15). Not "trainer": he's Giddit, here to help.
@@ -62,7 +62,7 @@ export function Assistant({ d, fab }: { d: Data; fab?: boolean }) {
   const [listen, setListen] = useState(false);
   const [auto, setAuto] = useState<string | null>(null); // a message to send as soon as the drawer opens (Home goals card)
   useEffect(() => {
-    const on = (e: Event) => { if (!giddOn(getData())) { window.location.href = "/gidd"; return; } const det = (e as CustomEvent<{ text?: string; listen?: boolean; send?: boolean }>).detail; setListen(!!det?.listen); setOpen(true); if (det?.send && det.text) setAuto(det.text); else if (det?.text) setDraft(det.text); };
+    const on = (e: Event) => { if (!giddOn(getData())) { window.location.href = "/gidd"; return; } const det = (e as CustomEvent<{ text?: string; listen?: boolean; send?: boolean }>).detail; setListen(det?.listen ?? !det?.text); /* mic on as soon as the chat opens (owner, Dec 16), unless it opened with words */ setOpen(true); if (det?.send && det.text) setAuto(det.text); else if (det?.text) setDraft(det.text); };
     window.addEventListener("giddit:assistant", on);
     // ?ask=<text> opens it too (old Pick for me / Build my week links land here).
     const q = new URLSearchParams(window.location.search).get("ask");
