@@ -113,3 +113,37 @@ export const FOOD_GROUPS: { k: string; ic: string; foods: string[] }[] = [
   { k: "Dairy & fats", ic: "🧀", foods: ["1 cup greek yogurt", "1 oz cheddar cheese", "1/2 avocado", "1 tbsp olive oil", "2 tbsp peanut butter", "1 oz almonds", "1 cup milk"] },
   { k: "Sauces & extras", ic: "🌶️", foods: ["2 tbsp salsa", "2 tbsp hummus", "1 tbsp honey", "2 tbsp sour cream", "1 tbsp butter"] },
 ];
+
+// ---------- Starting a meal plan (owner, Dec 16): the same chain as exercises → workouts. "Are we building a plan? Do
+// we want to use something we already have, or start from scratch?" The plan in use is never lost: starting another
+// keeps it in My plans.
+const keepCurrent = (x: Data) => { if (x.mealPlan && x.mealPlan.meals.some((m) => m.items.trim())) (x.mealPlans ??= []).unshift({ ...x.mealPlan, id: x.mealPlan.id ?? uid() }); };
+
+/** A new plan in use: empty (to fill from your meals) or the usual 4 meals to type into. */
+export function newPlan(from: "meals" | "scratch") {
+  update((x) => {
+    keepCurrent(x);
+    x.mealPlan = { id: uid(), createdAt: Date.now(), days: 5, name: "My meal plan", by: "me", shopping: [],
+      meals: from === "meals" ? [] : ["Breakfast", "Lunch", "Snack", "Dinner"].map((label) => ({ label, items: "", kcal: 0, protein: 0, carbs: 0, fat: 0 })) };
+  });
+}
+
+/** A copy of one of your plans (the one in use or a kept one), to change without losing the old one. */
+export function copyPlan(src: MealPlan) {
+  update((x) => {
+    const copy: MealPlan = { ...structuredClone(src), id: uid(), createdAt: Date.now(), name: `${src.name?.trim() || "Meal plan"} (copy)`, from: undefined };
+    keepCurrent(x);
+    x.mealPlan = copy;
+  });
+}
+
+/** Use a ready-made plan: its words become your plan; numbers are looked up on the plan page. */
+export function takeReadyPlan(p: { name: string; meals: { label: string; items: string }[] }) {
+  update((x) => {
+    keepCurrent(x);
+    x.mealPlan = { id: uid(), createdAt: Date.now(), days: 5, name: p.name, by: "me", from: "Giddit", shopping: [], meals: p.meals.map((m) => ({ label: m.label, items: m.items, kcal: 0, protein: 0, carbs: 0, fat: 0 })) };
+  });
+}
+
+/** Every plan you have, the one in use first. */
+export const plansOf = (d: Data): MealPlan[] => [...(d.mealPlan ? [d.mealPlan] : []), ...(d.mealPlans ?? [])];

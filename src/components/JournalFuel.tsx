@@ -20,7 +20,7 @@ import { openAssistant } from "./Assistant";
 import { foodEmoji } from "./HomeToday";
 import { addMedia, mediaWhere, removeMedia, useBlobUrl } from "@/lib/media";
 
-export function DateBar({ date, base = "/journal" }: { date: string; base?: string }) {
+export function DateBar({ date, base = "/journal", ahead = 0 }: { date: string; base?: string; ahead?: number /* days past today you can move to (Nutrition plans ahead) */ }) {
   const router = useRouter();
   const today = todayKey();
   const go = (k: string) => router.push(k === today ? base : `${base}?date=${k}`);
@@ -28,7 +28,7 @@ export function DateBar({ date, base = "/journal" }: { date: string; base?: stri
     <div className="card date-bar">
       <button className="date-arrow" aria-label={`Previous day, ${shortDate(addDays(date, -1))}`} onClick={() => go(addDays(date, -1))}>‹</button>
       <b className="grow" style={{ textAlign: "center" }}>{date === today ? `Today, ${shortDate(date).replace(/^\w+, /, "")}` : shortDate(date)}</b>
-      <button className="date-arrow" aria-label={`Next day, ${shortDate(addDays(date, 1))}`} disabled={date >= today} onClick={() => go(addDays(date, 1))}>›</button>
+      <button className="date-arrow" aria-label={`Next day, ${shortDate(addDays(date, 1))}`} disabled={date >= addDays(today, ahead)} onClick={() => go(addDays(date, 1))}>›</button>
     </div>
   );
 }

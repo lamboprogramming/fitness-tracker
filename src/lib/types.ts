@@ -321,7 +321,7 @@ export type SavedMeal = {
 };
 /** Micronutrients and the rest of the label, per serving, only when a food database gave them (never guessed). */
 export type Micros = Partial<Record<"fiber" | "sugar" | "satFat" | "sodium" | "cholesterol" | "potassium" | "calcium" | "iron" | "vitC" | "vitD", number>>;
-export type SavedFood = { name: string; brand?: string; serving: string; kcal: number; protein: number; carbs: number; fat: number; code?: string; src?: string; micros?: Micros };
+export type SavedFood = { name: string; brand?: string; serving: string; kcal: number; protein: number; carbs: number; fat: number; code?: string; src?: string; micros?: Micros; pack?: number /* servings in the whole container, from the label (scan) */ };
 export type PlanMeal = { label: string; items: string; makes?: number /* the words are a whole recipe that makes this many servings; numbers are per serving */; kcal: number; protein: number; carbs?: number; fat?: number; micros?: Micros; missing?: string[] /* foods the databases didn't have */; checked?: string /* the words the numbers were looked up for */ };
 /** A meal plan: one day of meals you repeat for `days` days. Built by you, or by the assistant and then edited. */
 export type MealPlan = { id?: string; from?: string /* who sent it */; createdAt: number; days: number; name?: string; meals: PlanMeal[]; shopping: { aisle: string; items: string[] }[]; by?: "ai" | "me"; checkedAt?: number /* numbers checked against the food databases */ };

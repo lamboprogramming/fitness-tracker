@@ -1918,10 +1918,6 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .wm-track i { display: block; height: 100%; background: #3b9cf2; transition: width .3s; }
 .water-mini em { font-style: normal; white-space: nowrap; }
 .quick-log { gap: 12px; display: flex; flex-direction: column; max-height: 88dvh; overflow-y: auto; }
-.ql-input { position: relative; }
-.ql-input .textarea { padding-right: 60px; width: 100%; }
-.ql-mic { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent-fill); color: var(--on-accent); display: grid; place-items: center; }
-.ql-mic.on { background: #ef5a4c; color: #fff; animation: pulse 1.2s infinite; }
 .ql-rows { display: flex; flex-direction: column; gap: 10px; }
 .ql-rows > .ql-row { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .ql-rows > .ql-row.miss { border-style: dashed; border-color: var(--warn, #f2a93b); }
@@ -3021,6 +3017,7 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 
 /* Log sheet: when, meal, again in one tap, Giddit's 2 picks. */
 .ql-when { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ql-when .seg { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; background: var(--surface-2); }
 .ql-when .input { width: auto; flex: 1; min-width: 140px; }
 .ql-again .chip { display: flex; flex-direction: column; align-items: flex-start; gap: 0; height: auto; min-height: 48px; padding: 6px 12px; max-width: 190px; }
 .ql-again .qa-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 166px; }
@@ -3069,3 +3066,35 @@ button[aria-expanded] > .oc { align-self: flex-start; }
 .quick-ic.jiggle:nth-child(2n) .qi-circle { animation-delay: -.14s; }
 @keyframes qi-jiggle { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 @media (prefers-reduced-motion: reduce) { .quick-ic.jiggle .qi-circle { animation: none; } }
+
+/* Meals & plans on Nutrition, and Make a meal plan (owner, Dec 16): one line each. */
+.plan-start { gap: 14px; }
+.ps-list { display: flex; flex-direction: column; gap: 8px; }
+.ps-row { display: flex; align-items: center; gap: 12px; border: 1px solid transparent; border-radius: 14px; background: var(--surface-2); color: var(--text); padding: 10px 14px; min-height: 60px; text-align: left; width: 100%; }
+.ps-row.on { border-color: var(--accent-fill); }
+.ps-row b { display: block; font-size: 15.5px; }
+.ps-row small { display: block; color: var(--text-muted); font-size: 13px; }
+.ps-row .grow { min-width: 0; }
+.ps-ic { flex: none; font-size: 20px; width: 28px; text-align: center; }
+.plan-switch { border: 0; background: transparent; padding: 0; color: var(--accent); font-weight: 800; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
+.ps-row small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Log food, one box (owner, Dec 16): type it, 🎤 say it, 📷 scan it, in one rounded box; Pick chips under it. */
+.ql-box { display: flex; align-items: flex-end; gap: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); padding: 6px 6px 6px 4px; }
+.ql-box .textarea { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; box-shadow: none; padding: 8px 10px; }
+.ql-box .textarea:focus { outline: none; }
+.ql-tools { display: flex; gap: 6px; flex-shrink: 0; }
+.ql-tool { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); display: grid; place-items: center; }
+.ql-tool.on { background: var(--accent-fill); color: var(--on-accent); }
+.ql-scan { display: flex; flex-direction: column; gap: 8px; }
+.ql-pickrow { flex-wrap: wrap; }
+.ql-pickrow .chip.on { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.ql-foods { flex-wrap: wrap; }
+.seg.ql-frac { display: grid; width: 100%; grid-template-columns: 1.6fr repeat(4, 1fr); background: var(--surface-2); }
+.ql-keep { display: flex; align-items: center; gap: 10px; min-height: 44px; flex-wrap: wrap; }
+.ql-keep .input { flex: 1 1 100%; }
+.ft-water { display: flex; align-items: center; gap: 8px; }
+.ft-wbar { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.ft-wbar i { display: block; height: 100%; background: #4FB3F6; border-radius: inherit; }
+.ft-btns { display: flex; gap: 8px; }
+.ft-btns .ft-plan { flex: 0 0 auto; padding-inline: 18px; }

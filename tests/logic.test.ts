@@ -9,7 +9,7 @@ import { blankEntry, logValue, logsOf, parseClock, removeLog, setValue, sleepBet
 import type { Data } from "../src/lib/types";
 import { parseFoodText } from "../src/lib/foodLookup";
 import { decodeLink, encodeLink, mealsPayload, readShared } from "../src/lib/share";
-import { codeVariants, validCode } from "../src/lib/nutrition";
+import { codeVariants, packOf, validCode } from "../src/lib/nutrition";
 import { scaleMicros, sumMicros, microsFromOff } from "../src/lib/micros";
 
 let fails = 0, passes = 0;
@@ -217,6 +217,8 @@ ok(microsFromOff({ sodium_100g: 0.0428, "vitamin-d_100g": 0.000002 }, "_100g")?.
 {
   const h = parseFoodText("1/2 cup oats, 3/4 cup rice");
   ok(h[0].qty === 0.5 && h[0].unit === "cup" && h[0].name === "oats" && h[1].qty === 0.75, `"1/2 cup oats" reads as half a cup: ${JSON.stringify(h)}`);
+  // Scan a container (Dec 16): ¼ ½ ¾ All only when the label gives both weights.
+  ok(packOf({ product_quantity: 500, serving_quantity: 125 }, "1 cup (125 g)") === 4 && packOf({ product_quantity: "300" }, "100 g") === 3 && packOf({ product_quantity: 30, serving_quantity: 30 }, "1 bar") === undefined && packOf({}, "100 g") === undefined, "packOf counts servings in a container");
 }
 
 console.log(`${passes} passed, ${fails} failed`);

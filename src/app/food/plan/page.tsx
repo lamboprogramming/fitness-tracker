@@ -16,13 +16,14 @@ import { Fold } from "@/components/FoldSection";
 import { MicrosFold } from "@/components/food/Micros";
 import { foodEmoji } from "@/components/HomeToday";
 import { mealCatOf, saveLog } from "@/lib/assistant";
-import { logWhole, planOnCalendar } from "@/lib/dayMeals";
+import { logWhole, planOnCalendar, recentGroups } from "@/lib/dayMeals";
 import { todayKey } from "@/lib/dates";
 import { ScheduleSheet } from "@/components/ScheduleSheet";
 import { scaleMicros, sumMicros } from "@/lib/micros";
 import { targets } from "@/lib/nutrition";
 import { getData, update } from "@/lib/store";
-import { mealsOf, newMeal, perServing } from "@/lib/meals";
+import { mealsOf, newMeal, perServing, plansOf } from "@/lib/meals";
+import { PlanStart } from "@/components/food/PlanStart";
 import { mealsPayload, shareLink, shareUrl } from "@/lib/share";
 import Link from "next/link";
 import type { Data, MealPlan, PlanMeal } from "@/lib/types";
@@ -31,7 +32,6 @@ export default function MealPlanPage() {
   return <Suspense><Screen>{(d) => <Body d={d} />}</Screen></Suspense>;
 }
 
-const BLANK: PlanMeal[] = ["Breakfast", "Lunch", "Snack", "Dinner"].map((label) => ({ label, items: "", kcal: 0, protein: 0, carbs: 0, fat: 0 }));
 const setPlan = (fn: (p: MealPlan) => void) => update((x) => { if (x.mealPlan) fn(x.mealPlan); });
 
 /** Look up one meal's words in the food databases and put the numbers on it (only if the words haven't changed since). */
@@ -61,10 +61,12 @@ function Body({ d }: { d: Data }) {
   const [naming, setNaming] = useState(false);
   const [picking, setPicking] = useState(false);
   const [cal, setCal] = useState(false);
+  const params = useSearchParams();
+  const [start, setStart] = useState<null | "new" | "switch">(fresh && !p ? "new" : null);
+  useEffect(() => { if (params.get("pick")) setPicking(true); }, [params]);
   const [undo, setUndo] = useState<Undo | null>(null);
   const timer = useRef(0);
   const showUndo = (u: Undo) => { setUndo(u); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), 7000); };
-  const start = () => update((x) => { x.mealPlan = { createdAt: Date.now(), days: 5, name: "My meal plan", meals: BLANK.map((m) => ({ ...m })), shopping: [], by: "me" }; });
 
   // Any meal whose words haven't been looked up yet (a plan from Giddit, or one saved before Dec 15) gets real numbers.
   const todo = p?.meals.map((m, i) => (m.items.trim() && m.checked !== m.items ? `${i}\u0000${m.items}` : "")).filter(Boolean).join("\u0001") ?? "";
@@ -88,10 +90,11 @@ function Body({ d }: { d: Data }) {
         <section className="card stack-sm">
           <b>Plan your meals for the week</b>
           <span className="small muted">Type what you&apos;ll eat. GIDDIT looks up the real numbers.</span>
-          <button className="btn primary block" onClick={start}>{fresh ? "Start a plan" : "Build my own"}</button>
+          <button className="btn primary block" onClick={() => setStart("new")}>Make a meal plan</button>
           {giddOn(d) && <button className="btn block" onClick={() => openAssistant("Build me a meal plan: ")}>Ask Giddit to build one</button>}
         </section>
         {undoBar}
+        {start && <PlanStart d={d} mode={start} onClose={() => setStart(null)} />}
       </>
     );
   }
@@ -122,7 +125,8 @@ function Body({ d }: { d: Data }) {
       <div className="head">
         <BackButton href="/food" label="Back to Nutrition" />
         <div className="grow" style={{ minWidth: 0 }}>
-          <span className="label">{p.by === "ai" ? "Meal plan · by Giddit" : "Meal plan"}</span>
+          {/* Your plans at the top (owner, Dec 16): one tap to switch, or start a new one. */}
+          <button className="plan-switch" onClick={() => setStart("switch")} aria-label="My plans">{plansOf(d).length > 1 ? `My plans · ${plansOf(d).length}` : p.by === "ai" ? "Meal plan · by Giddit" : "Meal plan"} ▾</button>
           {naming
             ? <input className="input plan-name" autoFocus value={p.name ?? ""} placeholder="Name this plan" aria-label="Plan name" onChange={(e) => setPlan((x) => { x.name = e.target.value; })} onBlur={() => setNaming(false)} onKeyDown={(e) => e.key === "Enter" && setNaming(false)} />
             : <h1 className="title plan-title">{p.name?.trim() || "My meal plan"}</h1>}
@@ -169,8 +173,15 @@ function Body({ d }: { d: Data }) {
                 <span className="fr-add" aria-hidden>+</span>
               </button>
             ))}
+            {/* 🕘 Eaten lately: a meal you had goes in with its real numbers (owner, Dec 16: "My meals" = saved + eaten). */}
+            {recentGroups(d).filter((g) => !mealsOf(d).some((sm) => sm.items === g.items)).map((g) => (
+              <button key={`${g.date}${g.cat}`} className="fr-row" onClick={() => { setPlan((x) => { x.meals.push({ label: g.label, items: g.items, kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, micros: g.micros, checked: g.counted ? g.items : undefined }); }); setPicking(false); }}>
+                <span className="food-pic sm" aria-hidden>🕘</span>
+                <span className="grow" style={{ minWidth: 0, textAlign: "left" }}><b className="food-name">{g.text}</b><span className="small muted">{g.label} · {g.kcal} cal · {g.protein} g protein</span></span>
+                <span className="fr-add" aria-hidden>+</span>
+              </button>
+            ))}
             <div className="row" style={{ gap: 8 }}>
-              <Link className="btn small grow" href="/food/meal?from=plan">New named meal</Link>
               <button className="btn small grow" onClick={() => { setPlan((x) => { x.meals.push({ label: "Snack", items: "", kcal: 0, protein: 0, carbs: 0, fat: 0 }); }); setOpen(p.meals.length); setPicking(false); }}>Just type it</button>
             </div>
           </div>
@@ -183,6 +194,7 @@ function Body({ d }: { d: Data }) {
       </Fold>
 
       {undoBar}
+      {start && <PlanStart d={d} mode={start} onClose={() => setStart(null)} />}
       {/* Put the plan on the calendar (owner, Dec 15): its meals go on each day you pick, as planned ○. */}
       {cal && <ScheduleSheet name={p.name || "Meal plan"} often startMany onClose={() => setCal(false)} onPick={(day, more) => { const r = planOnCalendar(getData(), [day, ...more]); setCal(false); showUndo({ text: `Meals planned on ${r.n} day${r.n === 1 ? "" : "s"}`, fn: r.undo }); }} />}
     </>

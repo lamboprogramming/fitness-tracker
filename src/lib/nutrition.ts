@@ -87,7 +87,7 @@ export function localFoods(d: Data, q: string): SavedFood[] {
   return [...(d.recentFoods ?? []), ...COMMON].filter((f) => hit(f) && !seen.has(f.name.toLowerCase()) && seen.add(f.name.toLowerCase())).slice(0, 12);
 }
 
-type OffProduct = { code?: string; product_name?: string; brands?: string; serving_size?: string; nutriments?: Record<string, number> };
+type OffProduct = { code?: string; product_name?: string; brands?: string; serving_size?: string; nutriments?: Record<string, number>; product_quantity?: number | string; serving_quantity?: number | string };
 function fromOff(p: OffProduct): SavedFood | null {
   const n = p.nutriments ?? {};
   const per = n["energy-kcal_serving"] !== undefined ? "_serving" : "_100g";
@@ -136,6 +136,16 @@ export function validCode(code: string): boolean {
 
 const timed = (ms: number) => (typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(ms) : undefined);
 
+/** How many servings the whole container holds, from the label's weights (owner, Dec 16: "say you'll be using half").
+ *  Only when the label gives both; otherwise ¼ ½ ¾ All isn't offered. */
+export function packOf(p: { product_quantity?: number | string; serving_quantity?: number | string }, serving: string): number | undefined {
+  const whole = Number(p.product_quantity);
+  const one = serving === "100 g" ? 100 : Number(p.serving_quantity);
+  if (!(whole > 0) || !(one > 0)) return undefined;
+  const n = Math.round((whole / one) * 10) / 10;
+  return n > 1 ? n : undefined;
+}
+
 /** A barcode → the product (per serving when the label gives one, else per 100 g). Open Food Facts first (free, open,
  *  worldwide), then USDA's Branded Foods (free, US labels) through /api/food-lookup. Tries the UPC and EAN forms. */
 export async function scanCode(code: string): Promise<SavedFood | { error: string }> {
@@ -144,13 +154,13 @@ export async function scanCode(code: string): Promise<SavedFood | { error: strin
   let reached = false;
   for (const c of codeVariants(clean)) {
     try {
-      const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`, { signal: timed(8000) });
+      const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments,product_quantity,serving_quantity`, { signal: timed(8000) });
       reached = true;
       if (!res.ok) continue;
       const data = (await res.json()) as { status?: number; product?: OffProduct & { product_name_en?: string } };
       const p = data.product;
       const f0 = data.status && p ? fromOff({ ...p, product_name: p.product_name || p.product_name_en, code: clean }) : null;
-      if (f0) return { ...f0, src: `Label scan · Open Food Facts${f0.brand ? ` · ${f0.brand}` : ""}` };
+      if (f0) return { ...f0, pack: packOf(p!, f0.serving), src: `Label scan · Open Food Facts${f0.brand ? ` · ${f0.brand}` : ""}` };
     } catch { /* try the next form, then USDA */ }
   }
   try {

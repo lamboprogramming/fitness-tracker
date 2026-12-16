@@ -17,14 +17,25 @@ import { ActionMenu, MI } from "../ActionMenu";
 import { ScheduleSheet } from "../ScheduleSheet";
 import { MicrosFold } from "./Micros";
 import { QuickLog } from "./QuickLog";
+import { PlanStart } from "./PlanStart";
+import { waterOz } from "../DayLog";
+import { blankEntry } from "@/lib/journal";
+import { update } from "@/lib/store";
+import { helpList, wants } from "@/lib/helpWith";
 import { C_CARB, C_FAT, C_PRO } from "./FoodBits";
 
-export function TodayFood({ d, date = todayKey() }: { d: Data; date?: string }) {
+// On Nutrition (owner, Dec 16: "1 thing that matters… build it and around it easily") the same card is the whole page:
+// ‹ › days above it, a water line inside it, and two buttons: + Log food and ⚒ Plan. Goals, the water goal and What to
+// eat & why sit in the card's ⋯ so nothing repeats.
+export function TodayFood({ d, date = todayKey(), full = false, startPlan = false, startScan = false }: { d: Data; date?: string; full?: boolean; startPlan?: boolean; startScan?: boolean }) {
   const router = useRouter();
   const today = todayKey();
-  const [logging, setLogging] = useState<MealCategory | true | null>(null);
+  const [logging, setLogging] = useState<MealCategory | true | null>(startScan ? true : null);
+  const [scanFirst, setScanFirst] = useState(startScan);
   const [undo, setUndo] = useState<{ text: string; fn: () => void } | null>(null);
   const [cal, setCal] = useState<MealGroup | null>(null);
+  const [planning, setPlanning] = useState(startPlan);
+  useEffect(() => { if (startPlan) setPlanning(true); }, [startPlan]);
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 5000); return () => clearTimeout(t); }, [undo]);
 
   const g = targets(d);
@@ -36,6 +47,11 @@ export function TodayFood({ d, date = todayKey() }: { d: Data; date?: string }) 
   // Your meal plan's meals for today, until they're logged.
   // (Not the one you logged and then added to the plan.)
   const plan = date === today ? (d.mealPlan?.meals ?? []).filter((m) => m.items.trim() && !(d.journal[date]?.meals ?? []).some((x) => x.said === m.items || x.text === m.label) && !groups.some((g) => g.items === m.items)) : [];
+  const showWater = full && wants(d, "water");
+  const oz = waterOz(d.journal[date]);
+  const wGoal = d.waterGoal ?? 100;
+  const drink = (n: number) => update((x) => { const j = (x.journal[date] ??= blankEntry(date)); j.waterOz = Math.max(0, waterOz(j) + n); j.updatedAt = Date.now(); });
+  const waterSwitch = () => update((x) => { const l = helpList(x); x.helpWith = l.includes("water") ? l.filter((k) => k !== "water") : [...l, "water"]; });
   const title = date === today ? "Today's food" : date === addDays(today, 1) ? "Tomorrow's food" : `Food · ${shortDate(date)}`;
 
   return (
@@ -43,10 +59,13 @@ export function TodayFood({ d, date = todayKey() }: { d: Data; date?: string }) 
       <div className="between">
         <span className="sec-label">{title}</span>
         <ActionMenu label={title} top={[
-          { icon: MI.add, label: future ? "Plan food" : "Log food", close: true, onClick: () => setLogging(true) },
           { icon: MI.list, label: "Meal plan", close: true, onClick: () => router.push(d.mealPlan ? "/food/plan" : "/food/plan?new=1") },
           { icon: MI.bookmark(false), label: "My meals", close: true, onClick: () => router.push("/saved?tab=meals") },
-        ]} groups={[[{ icon: MI.info, label: "Nutrition", sub: "Every food, water and your goals", href: `/food${date !== today ? `?date=${date}` : ""}` }]]} />
+        ]} groups={full ? [[
+          { icon: MI.edit, label: "Goals & targets", sub: "Calories, protein and your goal", href: "/food/goals" },
+          { icon: MI.info, label: wants(d, "water") ? "Water goal: on" : "Water goal: off", sub: wants(d, "water") ? `${wGoal} oz a day · tap to turn off` : "Tap to track water here", onClick: () => { waterSwitch(); return wants(d, "water") ? "Water off" : "Water on ✓"; } },
+          { icon: MI.info, label: "What to eat & why", sub: "Before and after workouts and more", href: "/food/find" },
+        ]] : [[{ icon: MI.info, label: "Nutrition", sub: "Every food, water and your goals", href: `/food${date !== today ? `?date=${date}` : ""}` }]]} />
       </div>
 
       {future && !groups.length ? <span className="muted">Nothing planned yet. Plan breakfast, lunch and dinner so the day is ready.</span> : <div className="ft-nums">
@@ -90,15 +109,29 @@ export function TodayFood({ d, date = todayKey() }: { d: Data; date?: string }) 
             <div key={`p${i}`} className="ft-row planned from-plan">
               <button className="ft-tick" aria-label={`Log ${m.label} from your meal plan`} onClick={() => logWhole(date, catOfLabel(m.label), m.label, m, "Meal plan · USDA / Open Food Facts", m.items, false)} />
               <Link href="/food/plan" className="ft-main"><b>{m.label}</b><small>From your meal plan</small></Link>
-              <span className="ft-kcal num">{m.kcal}<small> cal</small></span>
+              <span className="ft-kcal num">{m.kcal ? m.kcal : "…"}<small> cal</small></span>
             </div>
           ))}
         </div>
       )}
 
-      <button className="btn primary block ft-add" onClick={() => setLogging(true)}>+ {future ? "Plan food" : groups.length ? "Log more" : "Log food"}</button>
+      {showWater && (
+        <div className="ft-water">
+          <span aria-hidden>💧</span>
+          <span className="ft-wbar" aria-hidden><i style={{ width: `${Math.min(100, (oz / Math.max(1, wGoal)) * 100)}%` }} /></span>
+          <span className="small num">{oz} / {wGoal} oz</span>
+          {oz > 0 && <button className="btn small" onClick={() => drink(-8)} aria-label="Take off 8 ounces">−</button>}
+          <button className="btn small primary" onClick={() => drink(8)} aria-label="Add 8 ounces of water">+8 oz</button>
+        </div>
+      )}
 
-      {logging && <QuickLog date={date} meal={logging === true ? undefined : logging} onClose={() => setLogging(null)} />}
+      <div className="ft-btns">
+        <button className="btn primary grow ft-add" onClick={() => setLogging(true)}>+ {future ? "Plan food" : groups.length ? "Log more" : "Log food"}</button>
+        {full && <button className="btn ft-plan" onClick={() => setPlanning(true)}>⚒ Plan</button>}
+      </div>
+
+      {planning && <PlanStart d={d} onClose={() => setPlanning(false)} />}
+      {logging && <QuickLog scan={scanFirst} date={date} meal={logging === true ? undefined : logging} onClose={() => { setLogging(null); setScanFirst(false); }} />}
       {cal && <ScheduleSheet name={cal.label} often onClose={() => setCal(null)} onPick={(day, more) => {
         const days = [day, ...more];
         const back = copyGroup(cal, cal.cat, days, true);

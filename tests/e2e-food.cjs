@@ -8,7 +8,7 @@ const seed = { version: 1, profile: { firstName: 'Lu', lastName: '', birthday: '
   customExercises: [], favourites: [], picks: [], routines: {}, schedules: [], saved: [], journal: {}, goals: [], programs: [], learn: { read: [], saved: [], requests: [] }, ownGoals: [],
   mode: 'dark', tourSeen: true, hints: { 'start:skip': '2026-12-01' }, toursSeen: ['nutrition','home','workouts','you','activity','train'], foodGoal: { kcal: 2400, protein: 150, carbs: 280, fat: 75, aim: 'maintain' } };
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
   const ctx = await b.newContext({ viewport: { width: 402, height: 874 }, colorScheme: 'dark', permissions: ['clipboard-read', 'clipboard-write'] });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => { console.log('PAGE ERROR', e.message); fails++; });
@@ -25,7 +25,7 @@ const seed = { version: 1, profile: { firstName: 'Lu', lastName: '', birthday: '
     if (opts.when === 'tomorrow') await s.locator('.ql-when button').nth(1).click();
     if (opts.when && opts.when.match(/^\d/)) { await s.locator('.ql-when button').nth(2).click(); await s.locator('.ql-when input').fill(opts.when); }
     await s.locator('.seg.full button', { hasText: meal }).click();
-    if (opts.again) { await p.waitForTimeout(200); const c = s.locator('.ql-again .chip', { hasText: opts.again }); if (await c.count()) await c.first().click(); else { console.log('   (from Giddit recommends)'); await s.locator('.ql-pick', { hasText: opts.again }).first().click(); } await p.waitForTimeout(300); return; }
+    if (opts.again) { await p.waitForTimeout(200); const e = s.locator('.ql-pickrow .chip', { hasText: 'Eaten' }); if (await e.count()) await e.first().click(); const c = s.locator('.ql-again .chip', { hasText: opts.again }); if (await c.count()) await c.first().click(); else { console.log('   (from Giddit recommends)'); await s.locator('.ql-pick', { hasText: opts.again }).first().click(); } await p.waitForTimeout(300); return; }
     await s.locator('textarea').fill(text);
     await s.getByRole('button', { name: /Fill in the numbers/ }).click();
     await s.locator('.ql-rows').waitFor();
@@ -87,8 +87,17 @@ const seed = { version: 1, profile: { firstName: 'Lu', lastName: '', birthday: '
   await card().locator('.ft-row').nth(0).locator('.ft-tick').click(); await p.waitForTimeout(300);
   // Nutrition page agrees
   await p.goto(BASE + '/food', { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
-  const sum = await p.locator('.fold', { hasText: 'Calories & macros' }).first().textContent().catch(() => '');
+  const sum = await p.locator('.food-today .ft-left').first().textContent().catch(() => '');
   ok(sum.includes(`${(2400 - bk).toLocaleString()} cal left`), `Nutrition page agrees (${sum.slice(0, 60)})`);
+  // Nutrition is the same card (Dec 16): water line, Log food + ⚒ Plan, ⋯ with goals / water / what to eat.
+  ok(await p.locator('.food-today .ft-water').count() === 1 && await p.locator('.food-today .ft-plan').count() === 1, 'Nutrition: one card with water line and ⚒ Plan');
+  await p.locator('.food-today .ft-water button', { hasText: '+8 oz' }).click(); await p.waitForTimeout(200);
+  ok(((await p.locator('.food-today .ft-water').textContent()) || '').includes('8 /'), 'Water +8 oz on the card');
+  await p.locator('.food-today .ft-plan').click(); await p.waitForTimeout(300);
+  const ps = await p.locator('.plan-start .ps-row b').allTextContents();
+  ok(ps.includes('My meals') && ps.includes('From scratch'), `⚒ Plan step 1: ${ps.join(' / ')}`);
+  await p.keyboard.press('Escape'); await p.goto(BASE + '/food?scan=1', { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
+  ok(await p.locator('.quick-log .ql-scan').count() === 1, '/food?scan=1 opens Log food with the scanner');
   await home();
 
   // ---- ⋯ on a meal row (Lunch)
@@ -137,7 +146,7 @@ const seed = { version: 1, profile: { firstName: 'Lu', lastName: '', birthday: '
   await home();
   await card().locator('.between .dots-btn').first().click(); await p.waitForTimeout(300);
   const items = await p.locator('.amenu [role=menuitem], .amenu a').allTextContents(); console.log('  card ⋯', items);
-  ok(items.join('|').match(/Log food.*Meal plan.*My meals.*Nutrition/s) !== null, 'Card ⋯: Log food, Meal plan, My meals, Nutrition');
+  ok(items.join('|').match(/Meal plan.*My meals.*Nutrition/s) !== null && !items.join('|').includes('Log food'), 'Card ⋯: Meal plan, My meals, Nutrition (Log food is the button)');
   await p.locator('.amenu').getByText('Meal plan').click(); await p.waitForURL(/food\/plan/);
   ok(true, 'Card ⋯ Meal plan opens the plan');
   step = 'plan calendar';
