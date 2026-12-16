@@ -34,7 +34,7 @@ function ThemeBody({ d }: { d: Data }) {
   const reset = () => {
     setT(GREEN);
     update((x) => { x.theme = undefined; });
-    setNote("Saved ✓ Back to GIDDIT green");
+    setNote("Saved ✓ Back to GIDDIT teal");
   };
 
   return (
@@ -110,7 +110,7 @@ function ThemeBody({ d }: { d: Data }) {
 
       {note && <span className="small accent" role="status">{note}</span>}
       <button className="btn primary block" onClick={use}>Use this colour</button>
-      {!same(saved, GREEN) || !same(t, GREEN) ? <button className="btn ghost block" onClick={reset}>Back to GIDDIT green</button> : null}
+      {!same(saved, GREEN) || !same(t, GREEN) ? <button className="btn ghost block" onClick={reset}>Back to GIDDIT teal</button> : null}
     </div>
   );
 }
