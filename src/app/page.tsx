@@ -150,7 +150,7 @@ function HomeBody({ d }: { d: Data }) {
       {view === "today" && (
         <>
           {show("today") && <TodayHero d={d} />}
-          {/* Shortcuts (owner, Dec 15): their own card, 3 at most; hold it to edit. Journal, Water, Build to start. */}
+          {/* Shortcuts (owner, Dec 15): their own card, 6 at most; hold it to edit. Only things not already one tap away. */}
           {!newcomer && <QuickRow d={d} />}
           {/* No big Find / Build buttons (owner, Dec 15): the Build icon goes straight to the builder, and Workouts
               has Find a workout and Build your own. */}
