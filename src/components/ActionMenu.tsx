@@ -87,6 +87,7 @@ const s = { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "
 export const MI = {
   addEx: <svg {...s}><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12" /></svg>,
   add: <svg {...s}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M12 8v8M8 12h8" stroke="var(--amenu-bg, #1a1d1a)" strokeWidth="2.2" /></svg>,
+  minus: <svg {...s}><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></svg>,
   added: <svg {...s}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M8 12.5l2.7 2.7L16 9.5" stroke="var(--amenu-bg, #1a1d1a)" strokeWidth="2.2" /></svg>,
   star: (on: boolean) => <svg {...s}><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill={on ? "currentColor" : "none"} /></svg>,
   bookmark: (on: boolean) => <svg {...s}><path d="M6 3.5h12v17l-6-4.2-6 4.2z" fill={on ? "currentColor" : "none"} /></svg>,

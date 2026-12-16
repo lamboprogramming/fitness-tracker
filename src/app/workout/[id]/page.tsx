@@ -205,6 +205,7 @@ function WorkoutView({ d }: { d: Data }) {
     if (new Set(keys).size !== keys.length) update((dd) => { const x = dd.workouts[id]; if (x) mergeSameParts(x.blocks); });
   }, [d.workouts, id]);
   const [best, setBest] = useState<string | null>(null);
+  const [focusEx, setFocusEx] = useState<string | null>(null); // Focus list: the exercise you tapped to do now
   const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
   // Giddit's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
   const sugg = ((x: Suggestion | null) => (x && wants(d, "tips") && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
@@ -560,7 +561,14 @@ function WorkoutView({ d }: { d: Data }) {
               onRemove={() => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) delete bb.partner; })}
             />
           )}
-          {b.exercises.map((e, ei) => (
+          {b.exercises.map((e, ei, list) => { const open = (x: typeof e) => x.sets.some((st) => !st.done && !st.skipped);
+            // Focus list (owner, Dec 16): the exercise you're on (your pick, else the first one not done) is open;
+            // the one after it says "Up next"; the rest are one line. Only while training, never in a superset or with a friend.
+            const fUid = liveNow && !b.partner && !b.exercises.some((x) => x.superset) ? ((list.find((x) => x.uid === focusEx && open(x)) ?? list.find(open))?.uid ?? null) : undefined;
+            const fAt = fUid ? list.findIndex((x) => x.uid === fUid) : -1;
+            const fNext = fAt >= 0 ? list.slice(fAt + 1).find(open)?.uid : undefined;
+            const focus = fUid === undefined ? undefined : e.uid === fUid ? "now" as const : e.uid === fNext ? "next" as const : null;
+            return (
             <div key={e.uid} className="stack-sm" style={b.partner ? { gap: 0, borderRadius: 18, border: "1px solid var(--friend-border)", padding: 0, background: "var(--surface)" } : { display: "contents" }}>
             <ExerciseCard
               e={e}
@@ -583,6 +591,7 @@ function WorkoutView({ d }: { d: Data }) {
               onTimer={canCheck ? () => { setTimer(countDown(e.rest > 0 && b.part !== "HIIT" ? e.rest : 60, "Rest")); if (!d.autoRest && !d.restTipSeen) { setRestTip(true); update((x) => { x.restTipSeen = true; }); } } : undefined}
               suggestion={canCheck || w.status === "planned" ? suggestWeight(d, w, e) : null}
               media={(tools, shoot) => <ExerciseMedia d={d} w={w} name={e.name} tools={tools} shoot={shoot} />}
+              focus={focus} onFocus={() => setFocusEx(e.uid)}
             />
             {b.partner && (
               <div style={{ padding: "0 14px 12px" }}>
@@ -591,7 +600,7 @@ function WorkoutView({ d }: { d: Data }) {
               </div>
             )}
             </div>
-          ))}
+          ); })}
           {canEdit && !w.together && (pickerFor === b.uid ? (
             <ExercisePicker d={d} part={b.part} context={b.exercises.map((x) => x.exerciseId)} onClose={() => setPickerFor(null)}
               onPick={(p) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) bb.exercises.push(newWorkoutExercise(p, { hiit: b.part === "HIIT" })); })} />
