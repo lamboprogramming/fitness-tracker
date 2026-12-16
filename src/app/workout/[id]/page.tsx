@@ -42,7 +42,9 @@ import { JoinBlock, PartnerSets } from "@/components/workout/Together";
 import { newPartner } from "@/lib/together";
 import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useSharedTimer, type Timer } from "@/components/workout/timer";
 import { clock, duration, labelDate, shortDate, todayKey } from "@/lib/dates";
-import { countRoutineUse } from "@/lib/routines";
+import { countRoutineUse, toggleSaved } from "@/lib/routines";
+import { LiveDock } from "@/components/workout/LiveDock";
+import { giddOn } from "@/lib/helpWith";
 import { update } from "@/lib/store";
 import type { Data, Workout, WorkoutExercise } from "@/lib/types";
 import {
@@ -84,7 +86,6 @@ function WorkoutView({ d }: { d: Data }) {
   const [undo, setUndo] = useState<{ text: string; before: Workout } | null>(null);
   const [watchB, setWatchB] = useState<{ title: string; lines: Line[] } | null>(null);
   const [addingSec, setAddingSec] = useState(false);
-  const [dragUid, setDragUid] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
   const [justDone, setJustDone] = useState(false); // the celebration plays once, right after Finish
   // ONE way to repeat (owner, Dec 15): the calendar sheet, opened as Once or More often.
@@ -110,11 +111,8 @@ function WorkoutView({ d }: { d: Data }) {
     if (!isLive) return;
     const order = Object.keys(now);
     const next = order.find((k) => !now[k]);
-    // Starting (or coming back): nothing open yet, so open the part you're on.
-    if (!before || !order.some((k) => folds.isOpen(k))) {
-      if (next && !order.some((k) => folds.isOpen(k))) folds.setAll([next], true);
-      return;
-    }
+    // Everything starts folded and can stay folded (owner, Dec 15), the part you're on is marked "Now" instead.
+    if (!before) return;
     const justDone = order.filter((k) => now[k] && before[k] === false);
     if (!justDone.length) return;
     folds.setAll(justDone, false);
@@ -337,9 +335,42 @@ function WorkoutView({ d }: { d: Data }) {
     editing: { title: "Editing a completed workout", line: "Changes save when you press Save changes", clock: clock(elapsed) },
   }[status];
 
+  const liveNow = (status === "in_progress" || status === "paused") && !editing;
+  // The part you're on (owner, Dec 15): the first one not finished, marked "Now" even when folded.
+  const curPart = (() => { const pd = partsDone(w); return Object.keys(pd).find((k) => !pd[k]); })();
+  const moveEx = (buid: string, i: number, dir: -1 | 1) => mutate((x) => {
+    const bb = x.blocks.find((y) => y.uid === buid); const j = i + dir;
+    if (!bb || j < 0 || j >= bb.exercises.length) return;
+    [bb.exercises[i], bb.exercises[j]] = [bb.exercises[j], bb.exercises[i]];
+  });
+  const saveKey = w.libraryId ? `l:${w.libraryId}` : `w:${w.id}`;
   const tLeft = timer ? timerMs(timer, now) : 0;
   const timeUp = timer?.mode === "down" && tLeft <= 0;
 
+  // The timer panel (owner, Dec 15): opened from the live dock's ⋯, it shows right above the dock, not up top.
+  const timerPanelEl = (
+        <div className="panel">
+          <div className="seg" style={{ alignSelf: "flex-start", background: "var(--surface)" }}>
+            <button className={panelMode === "down" ? "on" : ""} onClick={() => setPanelMode("down")}>Count down</button>
+            <button className={panelMode === "up" ? "on" : ""} onClick={() => setPanelMode("up")}>Count up</button>
+          </div>
+          {panelMode === "down" && (
+            <div className="chips">
+              {PRESETS.map((p) => <button key={p} className={`chip ${preset === p ? "on" : ""}`} style={{ height: 32 }} onClick={() => setPreset(p)}>{p < 60 ? `${p} s` : clock(p)}</button>)}
+            </div>
+          )}
+          <span className="small muted">The timer runs in GIDDIT and buzzes when time&apos;s up. Keep this screen open.</span>
+          {/* Auto-start rest lives with the timer now (it left the live ⋯ with the dock). */}
+          <div className="row" style={{ gap: 10 }}>
+            <span className="grow small">Start rest on its own after each set</span>
+            <button role="switch" aria-checked={!!d.autoRest} aria-label="Auto-start rest" className={`switch ${d.autoRest ? "on" : ""}`} onClick={() => update((x) => { x.autoRest = !x.autoRest; })}><i /></button>
+          </div>
+          <div className="row">
+            <button className="btn small grow" onClick={() => setTimerPanel(false)}>Close</button>
+            <button className="btn small primary grow" onClick={() => { setTimer(panelMode === "down" ? countDown(preset, "Timer") : countUp("Counting up")); setTimerPanel(false); }}>Start</button>
+          </div>
+        </div>
+  );
   return (
     <>
       <div className="head">
@@ -357,27 +388,7 @@ function WorkoutView({ d }: { d: Data }) {
 
       {(status === "in_progress" || status === "paused") ? (
         <div className={`live-bar ${status}`} role="status">
-          {/* One line (owner, Dec 10): clock · sets and time left · ⋯ · pause, all centered on the same row. */}
-          {/* No clock here (owner, Dec 15): the running time lives only on the Live button. */}
-          <span className="grow live-sub">
-            <b>{status === "paused" ? "Paused · " : ""}{banner.line.split(" · ")[0]}</b>
-            {banner.line.includes(" · ") && <span>{banner.line.split(" · ").slice(1).join(" · ").replace(/^about /, "~")}</span>}
-          </span>
-          {w.waiting && status === "in_progress" && <button className="ck-start" onClick={startClock}><PlayIcon size={14} />Start clock</button>}
-          {!editing && <ActionMenu label={w.name}
-            top={[
-              { icon: MI.swap, label: "Switch", close: true, onClick: () => setSwitching(true) },
-              { icon: <TimerIcon size={22} />, label: "Timer", close: true, onClick: () => setTimerPanel(true) },
-              { icon: MI.add, label: "Add a part", close: true, onClick: () => { setAddingSec(true); setTimeout(() => document.querySelector(".add-sec-row")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); } },
-            ]}
-            groups={[[
-              { icon: <TimerIcon size={20} />, label: `Auto-start rest: ${d.autoRest ? "On" : "Off"}`, sub: "After every set you check", onClick: () => { const on = !d.autoRest; update((x) => { x.autoRest = on; }); return on ? "Auto-start rest on ✓" : "Auto-start rest off ✓"; } },
-              { icon: MI.less, label: "Mark incomplete", onClick: () => setConfirm("incomplete") },
-              { icon: MI.remove, label: "Delete workout", onClick: () => setConfirm("delete") },
-            ]]} />}
-          {!(w.waiting && status === "in_progress") && <button className="live-pause" onClick={status === "paused" ? resume : pause} aria-label={status === "paused" ? "Resume" : "Pause"}>
-            {status === "paused" ? <PlayIcon size={22} /> : <PauseIcon size={22} />}
-          </button>}
+          {/* The clock, pause and the one ⋯ moved to the live dock at the bottom (owner, Dec 15, Maps-style bar). */}
           {/* A glance (owner, Dec 15): how far along, in one bar and a few words. */}
           {total > 0 && (() => {
             const left = total - doneSets - skippedSets; const f = (total - left) / total;
@@ -458,7 +469,7 @@ function WorkoutView({ d }: { d: Data }) {
           </div>
         </div>
       )}
-      {confirm === "incomplete" && (
+      {confirm === "incomplete" && !liveNow && (
         <div className="confirm" style={{ background: "var(--warn-bg)", borderColor: "#5a3a17" }}>
           <b>Mark it incomplete?</b>
           <span className="small">The {doneSets} sets you did are saved, and the day shows as incomplete. You can pick it back up.</span>
@@ -470,24 +481,7 @@ function WorkoutView({ d }: { d: Data }) {
       )}
 
 
-      {timerPanel && (
-        <div className="panel">
-          <div className="seg" style={{ alignSelf: "flex-start", background: "var(--surface)" }}>
-            <button className={panelMode === "down" ? "on" : ""} onClick={() => setPanelMode("down")}>Count down</button>
-            <button className={panelMode === "up" ? "on" : ""} onClick={() => setPanelMode("up")}>Count up</button>
-          </div>
-          {panelMode === "down" && (
-            <div className="chips">
-              {PRESETS.map((p) => <button key={p} className={`chip ${preset === p ? "on" : ""}`} style={{ height: 32 }} onClick={() => setPreset(p)}>{p < 60 ? `${p} s` : clock(p)}</button>)}
-            </div>
-          )}
-          <span className="small muted">The timer runs in GIDDIT and buzzes when time&apos;s up. Keep this screen open.</span>
-          <div className="row">
-            <button className="btn small grow" onClick={() => setTimerPanel(false)}>Close</button>
-            <button className="btn small primary grow" onClick={() => { setTimer(panelMode === "down" ? countDown(preset, "Timer") : countUp("Counting up")); setTimerPanel(false); }}>Start</button>
-          </div>
-        </div>
-      )}
+      {timerPanel && !liveNow && timerPanelEl}
 
       {(status === "completed" || status === "incomplete") && skippedLine && (
         <div className="skipped-note small"><b>Skipped</b> · {skippedLine}</div>
@@ -512,7 +506,7 @@ function WorkoutView({ d }: { d: Data }) {
         return (
           <>
             <div data-part="warmup" className="part-anchor" />
-            <ExtrasCard n={1} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
+            <ExtrasCard n={1} current={liveNow && curPart === "warmup"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
               skipped={!!w.noWarmup} onSkip={(skip) => mutate((x) => { x.noWarmup = skip; })}
               onSwapAll={() => mutate((x) => swapExtras(x, "warmup"))} onRemoveAll={() => { keepUndo("Warm-up removed"); mutate((x) => removeExtras(x, "warmup")); }} />
           </>
@@ -520,34 +514,18 @@ function WorkoutView({ d }: { d: Data }) {
       })()}
 
       {!doneView && w.blocks.map((b, bi) => { const bOpen = folds.isOpen(b.uid); const bDone = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.done).length, 0); const bAll = b.exercises.reduce((t, e) => t + e.sets.length, 0); const bSkip = b.exercises.reduce((t, e) => t + e.sets.filter((x) => x.skipped && !x.done).length, 0); const setSkip = (on: boolean) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) for (const e of bb.exercises) for (const st of e.sets) { if (on && !st.done) st.skipped = true; if (!on) delete st.skipped; } }); return (
-        <section key={b.uid} className={`stack-sm ${dragUid === b.uid ? "dragging" : ""}`} aria-label={b.part} data-buid={b.uid} data-part={b.uid}>
-          <div className={`sec-card live tinted ${bOpen ? "" : "closed"}`} style={{ "--c": blockTint(b), "--tint": blockTint(b) } as React.CSSProperties}>
+        <section key={b.uid} className="stack-sm" aria-label={b.part} data-buid={b.uid} data-part={b.uid}>
+          <div className={`sec-card live tinted ${bOpen ? "" : "closed"} ${liveNow && curPart === b.uid ? "is-current" : ""}`} style={{ "--c": blockTint(b), "--tint": blockTint(b) } as React.CSSProperties}>
           <div className="sec-head">
-            {/* Drag the handle to change the order (owner, Dec 15). Giddit's order is the default; ⋯ › Reset brings it back. */}
-            {canEdit && w.blocks.length > 1 && (
-              <span className="drag-h" role="button" tabIndex={-1} aria-label={`Drag to move ${sectionTitle(b)}`}
-                onPointerDown={(ev) => { ev.currentTarget.setPointerCapture(ev.pointerId); setDragUid(b.uid); }}
-                onPointerMove={(ev) => {
-                  if (dragUid !== b.uid) return;
-                  const els = [...document.querySelectorAll<HTMLElement>("[data-buid]")];
-                  const to = els.findIndex((el) => { const r = el.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
-                  const idx = to < 0 ? els.length - 1 : to;
-                  const cur = els.findIndex((el) => el.dataset.buid === b.uid);
-                  if (idx !== cur) mutate((x) => placeSection(x, b.uid, idx > cur && to >= 0 ? idx - 1 : idx));
-                }}
-                onPointerUp={() => setDragUid(null)} onPointerCancel={() => setDragUid(null)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
-              </span>
-            )}
             <button className="row sec-toggle block-fold" style={{ gap: 12, alignItems: "center" }} onClick={() => folds.toggle(b.uid)} aria-expanded={bOpen}>
               <span className="sec-n" style={{ background: blockTint(b), color: "#0b0b0b" }}>{bi + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)}</span>
               <span className="sec-titles">
-                <h3>{sectionTitle(b)}</h3>
+                <h3>{sectionTitle(b)}{liveNow && curPart === b.uid && <span className="now-tag">Now</span>}</h3>
                 <small className="num">{bAll && bDone === bAll ? "✓ all done" : bSkip && bDone + bSkip === bAll ? (bDone ? `${bDone} done · ${bSkip} skipped` : "Skipped") : `${bDone} of ${bAll} sets${bSkip ? ` · ${bSkip} skipped` : ""}`}</small>
               </span>
               <FoldChevron open={bOpen} />
             </button>
-            {canEdit && !bDone ? (
+            {canEdit ? (
               // The same ⋯ as everywhere (owner, Dec 15): add, watch, swap; edit, rounds, superset; move; remove.
               <SectionMenu label={sectionTitle(b)} rounds={Math.max(1, ...b.exercises.map((e) => e.sets.length))}
                 onAddMove={w.together ? undefined : () => { folds.setAll([b.uid], true); setPickerFor(b.uid); }}
@@ -556,8 +534,9 @@ function WorkoutView({ d }: { d: Data }) {
                 onEdit={() => folds.setAll([b.uid], true)}
                 onRounds={(n) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) for (const e of bb.exercises) { const base = e.sets[e.sets.length - 1] ?? { target: 10, weight: "", done: false }; e.sets = Array.from({ length: n }, (_, k) => e.sets[k] ?? { ...base, done: false }); } })}
                 onSuperset={b.exercises.length > 1 && !b.exercises[0].superset ? () => superset(b.exercises[0].uid, b.exercises[1].uid) : undefined}
-                onUp={bi > 0 ? () => mutate((x) => moveSection(x, b.uid, -1)) : undefined}
-                onDown={bi < w.blocks.length - 1 ? () => mutate((x) => moveSection(x, b.uid, 1)) : undefined}
+                live={liveNow} skipped={!!bSkip && bDone + bSkip === bAll} onSkip={bDone < bAll ? () => setSkip(!(bSkip && bDone + bSkip === bAll)) : undefined}
+                onUp={bi > 0 ? () => mutate((x) => placeSection(x, b.uid, bi - 1)) : undefined} upTo={bi > 0 ? sectionTitle(w.blocks[bi - 1]) : undefined}
+                onDown={bi < w.blocks.length - 1 ? () => mutate((x) => placeSection(x, b.uid, bi + 1)) : undefined} downTo={bi < w.blocks.length - 1 ? sectionTitle(w.blocks[bi + 1]) : undefined}
                 onRemove={() => { keepUndo(`${sectionTitle(b)} removed`); mutate((x) => removeSection(x, b.uid)); }} />
             ) : (() => { const m = Math.max(0, ...b.exercises.map((e) => e.sets.length)); return <span className={`repeat-badge ${m > 1 ? "" : "one"}`}><RepeatTimes n={m} size={34} /><span className="repeat-word">{m === 1 ? "set" : "sets"}</span></span>; })()}
           </div>
@@ -571,7 +550,7 @@ function WorkoutView({ d }: { d: Data }) {
               onRemove={() => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) delete bb.partner; })}
             />
           )}
-          {b.exercises.map((e) => (
+          {b.exercises.map((e, ei) => (
             <div key={e.uid} className="stack-sm" style={b.partner ? { gap: 0, borderRadius: 18, border: "1px solid var(--friend-border)", padding: 0, background: "var(--surface)" } : { display: "contents" }}>
             <ExerciseCard
               e={e}
@@ -589,6 +568,8 @@ function WorkoutView({ d }: { d: Data }) {
               onRemove={() => { keepUndo(`${e.name} removed`); removeEx(e.uid); }}
               onAddAfter={(name) => addAfter(e.uid, name)}
               onSwap={() => setSwapFor(e.uid)}
+              onUp={canEdit && ei > 0 ? () => moveEx(b.uid, ei, -1) : undefined} upTo={b.exercises[ei - 1]?.name}
+              onDown={canEdit && ei < b.exercises.length - 1 ? () => moveEx(b.uid, ei, 1) : undefined} downTo={b.exercises[ei + 1]?.name}
               onTimer={canCheck ? () => { setTimer(countDown(e.rest > 0 && b.part !== "HIIT" ? e.rest : 60, "Rest")); if (!d.autoRest && !d.restTipSeen) { setRestTip(true); update((x) => { x.restTipSeen = true; }); } } : undefined}
               suggestion={canCheck || w.status === "planned" ? suggestWeight(d, w, e) : null}
               media={(tools, shoot) => <ExerciseMedia d={d} w={w} name={e.name} tools={tools} shoot={shoot} />}
@@ -605,9 +586,7 @@ function WorkoutView({ d }: { d: Data }) {
             <ExercisePicker d={d} part={b.part} context={b.exercises.map((x) => x.exerciseId)} onClose={() => setPickerFor(null)}
               onPick={(p) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) bb.exercises.push(newWorkoutExercise(p, { hiit: b.part === "HIIT" })); })} />
           ) : null)}
-          {canCheck && bDone < bAll && (bSkip && bDone + bSkip === bAll
-            ? <button className="sec-skip" onClick={() => setSkip(false)}>Skipped · Undo</button>
-            : <button className="sec-skip" onClick={() => setSkip(true)}>Skip the rest</button>)}
+
           </div>}
           </div>
         </section>
@@ -675,7 +654,7 @@ function WorkoutView({ d }: { d: Data }) {
       ) : (
         <>
         <div data-part="after" className="part-anchor" />
-        {!doneView && <ExtrasCard canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
+        {!doneView && <ExtrasCard current={liveNow && curPart === "after"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
           onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
 
         {(() => {
@@ -712,7 +691,7 @@ function WorkoutView({ d }: { d: Data }) {
 
       {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
       {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
-      <div className={`bottombar ${doneView && !restTip ? "empty" : ""}`}>
+      <div className={`bottombar ${(doneView || (liveNow && !timer && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""} ${liveNow ? "over-dock" : ""}`}>
         {restTip && (
           // One time only (owner, Dec 15): people should know auto-start exists, without being nagged about it.
           <div className="rest-tip" role="status">
@@ -724,7 +703,18 @@ function WorkoutView({ d }: { d: Data }) {
         {timer && w.status !== "completed" && !(confirm !== "finish" && !editing && (w.status === "in_progress" || w.status === "paused")) && (
           <TimerStrip timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} />
         )}
-        {confirm === "finish" ? (
+        {timerPanel && liveNow ? timerPanelEl : confirm === "incomplete" && liveNow ? (
+          // Can't finish (owner, Dec 15): life happens. Keep what you did; pick it back up any time.
+          <div className="stack-sm">
+            <b>Stop here?</b>
+            <span className="small muted">{doneSets ? `Your ${doneSets} ${doneSets === 1 ? "set is" : "sets are"} saved. You can pick it back up later.` : "Nothing's checked off yet. You can pick it back up later."}</span>
+            <div className="row">
+              <button className="btn grow" onClick={() => setConfirm(null)}>Keep going</button>
+              <button className="btn primary grow" onClick={markIncomplete}>Stop &amp; save</button>
+            </div>
+            <button className="ld-del" onClick={() => setConfirm("delete")}>Delete it instead</button>
+          </div>
+        ) : confirm === "finish" ? (
           <div className="stack-sm">
             <b>End and save?</b>
             <span className="small muted">{total - doneSets ? `${total - doneSets} sets aren't checked off. They'll be saved as skipped.` : "Nice work. Every set is checked off."}</span>
@@ -741,15 +731,24 @@ function WorkoutView({ d }: { d: Data }) {
         ) : w.status === "planned" ? (
           <button className="btn primary block" onClick={start} disabled={!total}>Start workout</button>
         ) : w.status === "in_progress" || w.status === "paused" ? (
-          // One slim bar (owner, Dec 15): the rest timer and End share a row, so nothing stacks.
-          <div className="row live-foot" style={{ gap: 8 }}>
-            {timer && <TimerStrip timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} />}
-            <button className={`btn primary ${timer ? "end-sm" : "block grow"}`} onClick={() => (doneSets >= total ? finish() : setConfirm("finish"))}>{timer ? "End" : "End workout"}</button>
-          </div>
+          // End lives in the dock's ⋯ now (owner, Dec 15); only the rest chip sits here, just above the dock.
+          timer ? <TimerStrip timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} /> : null
         ) : w.status === "completed" ? null : (
           <Link className="btn block" href="/progress">Back to calendar</Link>
         )}
       </div>
+      {liveNow && (
+        <LiveDock giddit={giddOn(d)} paused={status === "paused"} waiting={!!w.waiting && status === "in_progress"} clock={clock(elapsed)}
+          line={banner.line.replace(/ · about /, " · ~").replace(/ left$/, " left")} allDone={total > 0 && doneSets + skippedSets >= total}
+          saved={d.saved.includes(saveKey)} name={w.name}
+          onToggle={status === "paused" ? resume : pause} onStartClock={startClock}
+          onSave={() => { toggleSaved(saveKey); return d.saved.includes(saveKey) ? "Taken out of Saved" : "Saved ✓"; }}
+          onTimer={() => setTimerPanel(true)}
+          onAddPart={() => { setAddingSec(true); setTimeout(() => document.querySelector(".add-sec-row")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); }}
+          onLater={() => { pause(); router.push("/"); }}
+          onStop={() => setConfirm("incomplete")}
+          onEnd={() => (doneSets >= total ? finish() : setConfirm("finish"))} />
+      )}
     </>
   );
 }

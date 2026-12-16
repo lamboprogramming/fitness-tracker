@@ -11,7 +11,7 @@ import { DotsIcon } from "./Icons";
 export type MenuTop = { icon: ReactNode; label: string; onClick: () => unknown; on?: boolean; /** opens something else (a sheet, a page): close the menu */ close?: boolean };
 export type MenuItem = { icon: ReactNode; label: string; sub?: string; href?: string; onClick?: () => unknown };
 
-export function ActionMenu({ label, top, groups }: { label: string; top: MenuTop[]; groups: MenuItem[][] }) {
+export function ActionMenu({ label, top, groups, lift = 6 }: { label: string; top: MenuTop[]; groups: MenuItem[][]; /** gap above the button when it opens upward */ lift?: number }) {
   const btn = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -22,10 +22,12 @@ export function ActionMenu({ label, top, groups }: { label: string; top: MenuTop
     if (!open || !btn.current) return;
     const r = btn.current.getBoundingClientRect();
     const h = card.current?.offsetHeight ?? 420;
-    const vh = window.innerHeight;
+    // Mid-workout the live dock owns the bottom (owner, Dec 15: nothing overlaps), so menus stop above it.
+    const fromDock = !!btn.current.closest(".live-dock");
+    const vh = window.innerHeight - (document.documentElement.dataset.livedock && !fromDock ? 90 : 0);
     const up = r.bottom + h + 12 > vh && r.top - h - 12 > 0;
     const right = Math.max(10, window.innerWidth - r.right - 4);
-    setPos({ top: up ? Math.max(10, r.top - h - 6) : Math.min(r.bottom + 6, vh - h - 10), right, up });
+    setPos({ top: up ? Math.max(10, r.top - h - lift) : Math.min(r.bottom + 6, vh - h - 10), right, up });
   }, [open]);
   useEffect(() => {
     if (!open) return;
@@ -108,5 +110,6 @@ export const MI = {
   down: <svg {...s}><path d="M12 5v14M6 13l6 6 6-6" /></svg>,
   camera: <svg {...s}><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>,
   remove: <svg {...s}><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" /></svg>,
+  skip: <svg {...s}><path d="M5 6l7 6-7 6zM12 6l7 6-7 6z" /></svg>,
   less: <svg {...s}><path d="M7 14V4M7 14l3.5 6.5c1.2 0 2-1 1.7-2.2L11.5 15H17a2 2 0 002-2.3l-1-6A2 2 0 0016 5H7M4 4h3v10H4z" /></svg>,
 };

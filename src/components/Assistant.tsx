@@ -3,7 +3,7 @@
 // Git, Giddit (Dec 12): one "Ask Giddit" pill bottom-right on every tab screen and on the workout screen
 // (also mid-workout), opening a clean chat drawer. New people get a one-time hint that he's there to help. He builds
 // workouts and plans of up to 6 months, changes the workout in progress, makes meal plans and logs things.
-import { giddOn } from "@/lib/helpWith";
+import { giddOn, wants } from "@/lib/helpWith";
 import { findHits } from "@/lib/search";
 import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import { todayKey } from "@/lib/dates";
@@ -252,17 +252,9 @@ function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }
           {msgs.length === 0 && (
             <div className="ai-hello">
               <span className="ai-mark lg" aria-hidden><Sparkle size={26} /></span>
-              {first ? (
-                <>
-                  <b className="ai-intro">{INTRO_TEXT}</b>
-                  <button className="btn small primary" onClick={() => window.dispatchEvent(new Event("giddit:intro-seen"))}>Got it</button>
-                </>
-              ) : (
-                <>
-                  <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, what do you need?` : "What do you need?"}</b>
-                  <span className="small muted">Tap one below, or type or talk to me.</span>
-                </>
-              )}
+              {/* No intro here (owner, Dec 15: "annoying and in the way"): the tour says what Giddit is for, so the
+                  chat just asks how it can help, with up to 4 starter asks for this screen. */}
+              <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, how can I help?` : "How can I help?"}</b>
               {/* Ready-made asks for this screen (owner, Dec 12: not everyone wants the mic). */}
               <div className="ai-sugs">{suggestFor(d).map((t) => <button key={t} className="ai-sug" onClick={() => void send(t)}>{t}</button>)}</div>
             </div>
@@ -345,17 +337,20 @@ function logLine(l: { meals: { text: string; cat: string }[]; waterOz: number; w
 
 /** 3 asks that fit the screen you opened Giddit from. */
 export function suggestFor(d: Data, where = whereAmI()): string[] {
-  if (liveOf(d)) return ["Set my rest to 90 seconds", "Swap this exercise", "Add 5 lb to my next sets"];
+  // Up to 4 starter asks (owner, Dec 15): what you'd likely want next here. Food asks only when food is on.
+  const food = wants(d, "food");
+  const pick = (xs: (string | false)[]) => xs.filter(Boolean).slice(0, 4) as string[];
+  if (liveOf(d)) return pick(["Swap this exercise", "Set my rest to 90 seconds", "Add 5 lb to my next sets", "Make the rest of it shorter"]);
   const part = /^(.+) section$/.exec(where)?.[1];
-  if (part) return [`Build me a ${part.toLowerCase()} workout`, `${part} plus another body part`, `${part} with supersets`];
-  if (where.startsWith("workout page")) return ["Make this one shorter", "Make it easier for me", "Put this on my week"];
-  if (where === "Workouts") return ["Build a workout by body part", "Build a workout by type (HIIT, yoga, strength…)", "Plan my whole week"];
-  if (where === "Nutrition") return ["Log a meal", "Plan my meals for the week", "How much should I eat?"];
-  if (where === "You") return ["How am I doing?", "Change my goals", "Plan my next month"];
-  if (where === "Train") return ["Build my workout for today", "Something quick, 20 minutes", "I don't have a machine, swap it"];
-  if (where === "Running") return ["Plan a run for me", "Help me run a faster mile", "Build me a 5K plan"];
-  if (where === "Saved") return ["Plan my week with my saved workouts", "Mix my saved exercises into a workout", "Build a meal plan"];
-  return ["What should I do today?", "Build me a plan", "Log my water"];
+  if (part) return pick([`Build me a ${part.toLowerCase()} workout`, `${part} plus another body part`, `${part} with supersets`, `A quick ${part.toLowerCase()} workout`]);
+  if (where.startsWith("workout page")) return pick(["Make this one shorter", "Make it easier for me", "Put this on my week", food && "What should I eat after?"]);
+  if (where === "Workouts") return pick(["Build a workout by body part", "Build a workout by type (HIIT, yoga, strength…)", "Plan my whole week", "Something quick, 20 minutes"]);
+  if (where === "Nutrition") return pick(["Log a meal", "Plan my meals for the week", "How much should I eat?", "Ideas for a high-protein snack"]);
+  if (where === "You") return pick(["How am I doing?", "Change my goals", "Plan my next month", food && "Help me find what to eat"]);
+  if (where === "Train") return pick(["Build my workout for today", "Something quick, 20 minutes", "I don't have a machine, swap it", "Plan my whole week"]);
+  if (where === "Running") return pick(["Plan a run for me", "Help me run a faster mile", "Build me a 5K plan", "A warm-up before I run"]);
+  if (where === "Saved") return pick(["Plan my week with my saved workouts", "Mix my saved exercises into a workout", food && "Build a meal plan", "Show me around the app"]);
+  return pick(["Build me a workout", food && "Help me find what to eat", "Plan my week", "Show me around the app"]);
 }
 
 /** Pick for me, folded in (owner, Dec 12): two taps (what and how long) and Giddit builds it; no typing needed.

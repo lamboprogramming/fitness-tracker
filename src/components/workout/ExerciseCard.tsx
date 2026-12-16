@@ -23,8 +23,10 @@ export type SetRun = { euid: string; idx: number; endsAt: number };
 /** One exercise in a workout (3.10): set rows with checks, timed sets, + Add set, and the ⋯ menu. */
 export function ExerciseCard({
   e, hiit, others, last, canCheck, canEdit, run, now, suggestion,
-  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media, live = false,
+  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media, live = false, onUp, onDown, upTo, downTo,
 }: {
+  /** Move one slot within its part (owner, Dec 15), with the exercise it lands above / below. */
+  onUp?: () => void; onDown?: () => void; upTo?: string; downTo?: string;
   live?: boolean; // mid-workout (owner, Dec 15): steppers on every set, Remove Set / Add Set, ⏱ starts rest on a tap
   media?: (tools: React.ReactNode[], shoot: number) => React.ReactNode; // photos of this exercise (Dec 9); shoot bumps open the picker
   suggestion?: { line: string; short: string; weight: string | null } | null;
@@ -104,6 +106,11 @@ export function ExerciseCard({
               ...saveShareTops(dd, e.name, e.exerciseId),
             ]}
             groups={[[
+              ...(onUp ? [{ icon: MI.up, label: "Move up", sub: upTo ? `Above ${upTo}` : undefined, onClick: onUp }] : []),
+              ...(onDown ? [{ icon: MI.down, label: "Move down", sub: downTo ? `Below ${downTo}` : undefined, onClick: onDown }] : []),
+            ], [
+              // Watch it here (owner, Dec 15: everything in the one ⋯): a YouTube how-to in a new tab.
+              { icon: MI.play, label: "Watch on YouTube", sub: "How to do it", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); } },
               { icon: MI.edit, label: editLabel(e), onClick: () => setMenu("edit") },
               ...(media ? [{ icon: MI.camera, label: "Add a photo", onClick: () => setShoot((n) => n + 1) }] : [{ icon: MI.add, label: "Add exercise after", onClick: () => setMenu("after") }]),
               { icon: MI.remove, label: "Remove exercise", onClick: onRemove },

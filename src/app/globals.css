@@ -3054,3 +3054,46 @@ body:has(.live-pill) .gid-pin { display: none; }
 /* Next steps and "Which one?" (Dec 15): up to 3 taps under Giddit's reply. */
 .ai-choices { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
 .ai-choice { padding: 11px 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--text); text-align: left; cursor: pointer; }
+
+/* Live dock (owner, Dec 15, from the Google Maps driving bar): in a workout, one dark bar takes the tabs' place.
+   Giddit left (only when on), the clock in the middle (tap = pause / resume), one ⋯ right with every option. */
+html[data-livedock] .tabbar, html[data-livedock] .live-pill, html[data-livedock] .bag-bar, html[data-livedock] .bag-fab { display: none !important; }
+.live-dock {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabs-safe) + var(--tab-gap));
+  width: calc(100% - 28px); max-width: calc(var(--app-w) - 28px); height: 68px; box-sizing: border-box;
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 0 12px;
+  background: #111315; color: #fff; border-radius: 34px; border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 12px 30px rgba(15,23,42,.28);
+}
+.live-dock.solo { grid-template-columns: 1fr 44px; padding-left: 20px; }
+.live-dock.solo .ld-mid { align-items: flex-start; }
+.ld-gid { width: 44px; height: 44px; margin: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: #24272b; color: #B8F227; padding: 0; cursor: pointer; }
+.ld-mid { min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.ld-clock { display: inline-flex; align-items: center; gap: 8px; font: 700 26px/1 var(--font-head, inherit); color: #B8F227; letter-spacing: -.01em; }
+.ld-pp { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #fff; }
+.ld-line { max-width: 100%; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-dock.paused .ld-clock { color: #ffd84d; }
+.ld-start .ld-clock { font-size: 17px; gap: 6px; height: 30px; padding: 0 14px; border-radius: 999px; background: #B8F227; color: #111315; }
+.ld-more { display: grid; place-items: center; }
+.ld-more { width: 44px; height: 44px; }
+.live-dock .ld-more .dots-btn { width: 44px; height: 44px; min-width: 0; margin: 0; padding: 0; border-radius: 50%; background: #24272b; color: #fff; border: 0; display: grid; place-items: center; box-shadow: none; transform: none; }
+.live-dock .ld-more.done .dots-btn { background: #B8F227; color: #111315; }
+.screen:not(.no-tabs) .bottombar.over-dock { bottom: calc(var(--tabs-safe) + var(--tab-gap) + 68px + 10px); width: calc(100% - 28px); max-width: calc(var(--app-w) - 28px); padding: 10px 12px; border-radius: 22px; border: 1px solid var(--border); box-shadow: 0 10px 26px rgba(15,23,42,.14); }
+.ld-del { border: 0; background: none; padding: 4px 8px; font: inherit; font-size: 13px; color: var(--text-muted); text-decoration: underline; align-self: center; cursor: pointer; }
+:root[data-mode="dark"] .live-dock { background: #262A30; border-color: rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+:root[data-mode="dark"] .ld-gid, :root[data-mode="dark"] .live-dock .ld-more .dots-btn { background: #363B42; }
+/* Now marker (owner, Dec 15): the part you're on, even folded. Skip right on the warm-up / cool-down header. */
+.sec-card.is-current { box-shadow: 0 0 0 2px var(--accent-fill), 0 6px 18px rgba(15,23,42,.08); }
+.now-tag { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--accent-fill); color: var(--on-accent); font: 700 11px/1.4 var(--font-body, inherit); letter-spacing: .04em; text-transform: uppercase; }
+.skip-chip { flex: none; height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.skip-chip.on { background: transparent; color: var(--text-muted); }
+/* One thing at a time (owner, Dec 15): when Giddit's chat or any sheet is up, the live dock steps aside and comes
+   back when it closes. Toasts and Undo sit just above the dock, and above the rest chip / confirm card when one shows. */
+html[data-livedock] body:has(.ai-back, .sheet-back) .live-dock,
+html[data-livedock] body:has(.ai-back, .sheet-back) .bottombar.over-dock { display: none; }
+html[data-livedock] { --dock-top: calc(var(--tabs-safe) + var(--tab-gap) + 68px + 12px); }
+html[data-livedock] .undo-bar, html[data-livedock] .gid-toast, html[data-livedock] .best-toast { bottom: var(--dock-top) !important; }
+html[data-livedock] body:has(.bottombar.over-dock:not(.empty)) :is(.undo-bar, .gid-toast, .best-toast) { bottom: calc(var(--dock-top) + var(--bar-h, 90px) + 10px) !important; }
+/* Up to 4 starter asks (owner, Dec 15) in a 2 × 2 grid, so all four fit above the chat bar. */
+.ai-sugs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-sugs .ai-sug { padding: 12px 12px; min-height: 64px; display: flex; align-items: center; font-size: 14px; line-height: 1.25; border-radius: 16px; }
