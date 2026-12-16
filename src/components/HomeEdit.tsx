@@ -21,7 +21,7 @@ import { PRESETS } from "@/lib/content/programs";
 export const HOME_CARDS: { k: string; name: string; sub: string; on: boolean }[] = [
   { k: "today", name: "Today's workout", sub: "Start, continue or see what you did", on: true },
   { k: "program", name: "Plan progress", sub: "Where you are in your plan", on: false },
-  { k: "meals", name: "Today's meals", sub: "From your meal plan, when you have one", on: true },
+  { k: "meals", name: "Today's food", sub: "What you ate or plan to eat, with macros", on: true },
 ];
 
 // Cards about something you switched off (Settings → What do you want help with?) stay hidden.
@@ -41,7 +41,13 @@ export function HomeEditSheet({ d, onClose }: { d: Data; onClose: () => void }) 
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Edit Home" onClick={(e) => e.stopPropagation()}>
         <div className="between"><h2 className="h2" style={{ margin: 0 }}>Edit Home</h2><button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button></div>
-        <span className="small muted">Your week is always on top. Pick the cards under it. Hold Shortcuts on Home to change them.</span>
+        <span className="small muted">Your week is always on top. Pick what goes under it.</span>
+        <div className="switch-row">
+          <span><b>Shortcuts</b><span className="small muted" style={{ display: "block" }}>Journal, water, build and more</span></span>
+          <div className="seg" role="group" aria-label="How many shortcuts">
+            {([6, 3, 0] as const).map((n) => <button key={n} className={(d.quickShow ?? 6) === n ? "on" : ""} onClick={() => update((x) => { x.quickShow = n; })}>{n ? n : "Off"}</button>)}
+          </div>
+        </div>
         {HOME_CARDS.filter((c) => !OFF[c.k]?.(d)).map(row)}
         <button className="btn primary block" onClick={onClose}>Done</button>
       </div>

@@ -1918,10 +1918,6 @@ button.qcard-head { width: 100%; background: none; border: 0; border-bottom: 1px
 .wm-track i { display: block; height: 100%; background: #3b9cf2; transition: width .3s; }
 .water-mini em { font-style: normal; white-space: nowrap; }
 .quick-log { gap: 12px; display: flex; flex-direction: column; max-height: 88dvh; overflow-y: auto; }
-.ql-input { position: relative; }
-.ql-input .textarea { padding-right: 60px; width: 100%; }
-.ql-mic { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent-fill); color: var(--on-accent); display: grid; place-items: center; }
-.ql-mic.on { background: #ef5a4c; color: #fff; animation: pulse 1.2s infinite; }
 .ql-rows { display: flex; flex-direction: column; gap: 10px; }
 .ql-rows > .ql-row { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .ql-rows > .ql-row.miss { border-style: dashed; border-color: var(--warn, #f2a93b); }
@@ -2963,8 +2959,78 @@ section.dragging .drag-h { cursor: grabbing; color: var(--text); }
 .set-group-head b { font-size: 16px; }
 .set-group-body { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 12px; }
 .set-group-body > .card { box-shadow: none; }
+
+/* More nutrients (Dec 15): one quiet row that opens the rest of the label. */
+.micros { display: flex; flex-direction: column; gap: 6px; }
+.micros-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-top: 1px solid var(--divider); padding: 10px 0 2px; color: var(--text); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.micros-list { display: flex; flex-direction: column; gap: 2px; }
+.micro-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14.5px; border-bottom: 1px solid var(--divider); }
+.micro-row b { font-weight: 700; }
+.micro-dv { min-width: 42px; text-align: right; font-size: 13px; }
+.scan-torch { position: absolute; right: 10px; bottom: 10px; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; font-size: 14px; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(8px); cursor: pointer; }
+.scan-torch[aria-pressed="true"] { background: var(--accent-fill); color: #111; }
+
+/* Meal plan (Dec 15 clean-up): the plan's name is the title, one total card, meals fold to one line. */
+.plan-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.plan-kcal { font-family: var(--font-head); font-size: 26px; font-weight: 800; }
+.plan-sum .mb-track { height: 8px; }
+.plan-days-row { border-top: 1px solid var(--divider); padding-top: 10px; }
+.quick-log > * { flex-shrink: 0; } /* long result lists scroll; buttons keep their height */
 .mem-row { display: flex; align-items: center; gap: 8px; }
 .mem-link { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-width: 0; padding: 4px 0; }
+.search-scope.four { grid-template-columns: repeat(4, 1fr); } .search-scope.four button { padding-left: 4px; padding-right: 4px; font-size: 14.5px; }
+/* Meals (Dec 15): ingredients list on a meal and on a shared meal. */
+.meal-parts { display: flex; flex-direction: column; }
+.meal-part { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--divider); }
+.meal-part b { display: block; font-size: 15px; }
+.meal-part small { display: block; }
+.meal-part .num { text-align: right; white-space: nowrap; }
+.meal-part.miss small { color: var(--warn); }
+.add-chip { font-size: 14px; }
+
+/* Today's food on Home (owner, Dec 15): eaten ✓ / planned ○, macros, one ⋯ per meal. */
+.food-today { display: flex; flex-direction: column; gap: 12px; }
+.ft-nums { display: flex; flex-direction: column; gap: 8px; }
+.ft-left { font-size: 22px; }
+.ft-bar { display: flex; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.ft-bar i { display: block; height: 100%; background: var(--accent-fill); }
+.ft-bar i.pl { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent-fill) 55%, transparent) 0 4px, transparent 4px 8px); }
+.ft-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ft-macros span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ft-macros b { font-size: 15px; }
+.ft-macros b small { font-weight: 600; color: var(--text-muted); font-size: 12px; }
+.ft-macros i { display: block; height: 4px; border-radius: 99px; max-width: 100%; min-width: 4px; }
+.ft-rows { display: flex; flex-direction: column; border-top: 1px solid var(--line, rgba(127,127,127,.18)); }
+.ft-row { display: flex; align-items: center; gap: 10px; min-height: 56px; border-bottom: 1px solid var(--line, rgba(127,127,127,.18)); }
+.ft-row:last-child { border-bottom: 0; }
+.ft-tick { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--text-muted); background: transparent; color: var(--on-accent); font-weight: 900; font-size: 14px; display: grid; place-items: center; padding: 0; }
+.ft-tick.on { background: var(--accent-fill); border-color: var(--accent-fill); }
+.ft-tick:disabled { opacity: .55; }
+.ft-main { flex: 1; min-width: 0; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.ft-main b { font-size: 15.5px; }
+.ft-main small { color: var(--text-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-kcal { flex: none; font-weight: 800; font-size: 15px; }
+.ft-kcal small { font-weight: 600; color: var(--text-muted); font-size: 12px; }
+.ft-row.planned .ft-main b { color: var(--text-muted); }
+.ft-row.from-plan { padding-right: 44px; }
+.ft-add { margin-top: 2px; }
+
+/* Log sheet: when, meal, again in one tap, Giddit's 2 picks. */
+.ql-when { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ql-when .seg { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; background: var(--surface-2); }
+.ql-when .input { width: auto; flex: 1; min-width: 140px; }
+.ql-again .chip { display: flex; flex-direction: column; align-items: flex-start; gap: 0; height: auto; min-height: 48px; padding: 6px 12px; max-width: 190px; }
+.ql-again .qa-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 166px; }
+.ql-picks { display: flex; flex-direction: column; gap: 8px; }
+.ql-pick { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--text); padding: 10px 14px; min-height: 56px; }
+.ql-pick b { display: block; font-size: 15px; }
+.ql-pick small { display: block; font-size: 13px; }
+.ql-pick .small { flex: none; font-weight: 700; }
+.stack-xs { display: flex; flex-direction: column; gap: 6px; }
+.quick-log .seg { background: var(--surface-2); }
+.quick-log .seg button { height: 40px; }
+.quick-log .seg.full { grid-template-columns: repeat(4, 1fr); }
+.quick-log .seg.full button { padding: 0 6px; }
 
 /* Dec 15 (owner): the open/close button sits in the card's top-right corner on every fold card, level with the
    first line, never floating halfway down a two-line header. */
@@ -3001,6 +3067,37 @@ button[aria-expanded] > .oc { align-self: flex-start; }
 @keyframes qi-jiggle { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 @media (prefers-reduced-motion: reduce) { .quick-ic.jiggle .qi-circle { animation: none; } }
 
+/* Meals & plans on Nutrition, and Make a meal plan (owner, Dec 16): one line each. */
+.plan-start { gap: 14px; }
+.ps-list { display: flex; flex-direction: column; gap: 8px; }
+.ps-row { display: flex; align-items: center; gap: 12px; border: 1px solid transparent; border-radius: 14px; background: var(--surface-2); color: var(--text); padding: 10px 14px; min-height: 60px; text-align: left; width: 100%; }
+.ps-row.on { border-color: var(--accent-fill); }
+.ps-row b { display: block; font-size: 15.5px; }
+.ps-row small { display: block; color: var(--text-muted); font-size: 13px; }
+.ps-row .grow { min-width: 0; }
+.ps-ic { flex: none; font-size: 20px; width: 28px; text-align: center; }
+.plan-switch { border: 0; background: transparent; padding: 0; color: var(--accent); font-weight: 800; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
+.ps-row small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Log food, one box (owner, Dec 16): type it, 🎤 say it, 📷 scan it, in one rounded box; Pick chips under it. */
+.ql-box { display: flex; align-items: flex-end; gap: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); padding: 6px 6px 6px 4px; }
+.ql-box .textarea { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; box-shadow: none; padding: 8px 10px; }
+.ql-box .textarea:focus { outline: none; }
+.ql-tools { display: flex; gap: 6px; flex-shrink: 0; }
+.ql-tool { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); display: grid; place-items: center; }
+.ql-tool.on { background: var(--accent-fill); color: var(--on-accent); }
+.ql-scan { display: flex; flex-direction: column; gap: 8px; }
+.ql-pickrow { flex-wrap: wrap; }
+.ql-pickrow .chip.on { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.ql-foods { flex-wrap: wrap; }
+.seg.ql-frac { display: grid; width: 100%; grid-template-columns: 1.6fr repeat(4, 1fr); background: var(--surface-2); }
+.ql-keep { display: flex; align-items: center; gap: 10px; min-height: 44px; flex-wrap: wrap; }
+.ql-keep .input { flex: 1 1 100%; }
+.ft-water { display: flex; align-items: center; gap: 8px; }
+.ft-wbar { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.ft-wbar i { display: block; height: 100%; background: #4FB3F6; border-radius: inherit; }
+.ft-btns { display: flex; gap: 8px; }
+.ft-btns .ft-plan { flex: 0 0 auto; padding-inline: 18px; }
 /* Giddit is the middle button (owner, Dec 15): the same round button, dark with his lime sparkle. */
 .tabbar .gidd-tab { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .tabbar .gidd-tab .train-ic { background: #111315 !important; color: #B8F227 !important; box-shadow: 0 0 0 2px #B8F227, 0 8px 22px rgba(17,19,21,.28); }
@@ -3054,3 +3151,112 @@ body:has(.live-pill) .gid-pin { display: none; }
 /* Next steps and "Which one?" (Dec 15): up to 3 taps under Giddit's reply. */
 .ai-choices { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
 .ai-choice { padding: 11px 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--text); text-align: left; cursor: pointer; }
+
+/* Live dock (owner, Dec 15, from the Google Maps driving bar): in a workout, one dark bar takes the tabs' place.
+   Giddit left (only when on), the clock in the middle (tap = pause / resume), one ⋯ right with every option. */
+html[data-livedock] .tabbar, html[data-livedock] .live-pill, html[data-livedock] .bag-bar, html[data-livedock] .bag-fab { display: none !important; }
+.live-dock {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabs-safe) + var(--tab-gap));
+  width: calc(100% - 28px); max-width: calc(var(--app-w) - 28px); height: 68px; box-sizing: border-box;
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 0 12px;
+  background: #111315; color: #fff; border-radius: 34px; border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 12px 30px rgba(15,23,42,.28);
+}
+.live-dock.solo { grid-template-columns: 1fr 44px; padding-left: 20px; }
+.live-dock.solo .ld-mid { align-items: flex-start; }
+.ld-gid { width: 44px; height: 44px; margin: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: #24272b; color: #B8F227; padding: 0; cursor: pointer; }
+.ld-mid { min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.ld-clock { display: inline-flex; align-items: center; gap: 8px; font: 700 26px/1 var(--font-head, inherit); color: #B8F227; letter-spacing: -.01em; }
+.ld-pp { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #fff; }
+.ld-line { max-width: 100%; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-dock.paused .ld-clock { color: #ffd84d; }
+.ld-start .ld-clock { font-size: 17px; gap: 6px; height: 30px; padding: 0 14px; border-radius: 999px; background: #B8F227; color: #111315; }
+.ld-more { display: grid; place-items: center; }
+.ld-more { width: 44px; height: 44px; }
+.live-dock .ld-more .dots-btn { width: 44px; height: 44px; min-width: 0; margin: 0; padding: 0; border-radius: 50%; background: #24272b; color: #fff; border: 0; display: grid; place-items: center; box-shadow: none; transform: none; }
+.live-dock .ld-more.done .dots-btn { background: #B8F227; color: #111315; }
+.screen:not(.no-tabs) .bottombar.over-dock { bottom: calc(var(--tabs-safe) + var(--tab-gap) + 68px + 10px); width: calc(100% - 28px); max-width: calc(var(--app-w) - 28px); padding: 10px 12px; border-radius: 22px; border: 1px solid var(--border); box-shadow: 0 10px 26px rgba(15,23,42,.14); }
+.ld-del { border: 0; background: none; padding: 4px 8px; font: inherit; font-size: 13px; color: var(--text-muted); text-decoration: underline; align-self: center; cursor: pointer; }
+:root[data-mode="dark"] .live-dock { background: #262A30; border-color: rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+:root[data-mode="dark"] .ld-gid, :root[data-mode="dark"] .live-dock .ld-more .dots-btn { background: #363B42; }
+/* Now marker (owner, Dec 15): the part you're on, even folded. Skip right on the warm-up / cool-down header. */
+.sec-card.is-current { box-shadow: 0 0 0 2px var(--accent-fill), 0 6px 18px rgba(15,23,42,.08); }
+.now-tag { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--accent-fill); color: var(--on-accent); font: 700 11px/1.4 var(--font-body, inherit); letter-spacing: .04em; text-transform: uppercase; }
+.skip-chip { flex: none; height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.skip-chip.on { background: transparent; color: var(--text-muted); }
+/* One thing at a time (owner, Dec 15): when Giddit's chat or any sheet is up, the live dock steps aside and comes
+   back when it closes. Toasts and Undo sit just above the dock, and above the rest chip / confirm card when one shows. */
+html[data-livedock] body:has(.ai-back, .sheet-back) .live-dock,
+html[data-livedock] body:has(.ai-back, .sheet-back) .bottombar.over-dock { display: none; }
+html[data-livedock] { --dock-top: calc(var(--tabs-safe) + var(--tab-gap) + 68px + 12px); }
+html[data-livedock] .undo-bar, html[data-livedock] .gid-toast, html[data-livedock] .best-toast { bottom: var(--dock-top) !important; }
+html[data-livedock] body:has(.bottombar.over-dock:not(.empty)) :is(.undo-bar, .gid-toast, .best-toast) { bottom: calc(var(--dock-top) + var(--bar-h, 90px) + 10px) !important; }
+/* Up to 4 starter asks (owner, Dec 15) in a 2 × 2 grid, so all four fit above the chat bar. */
+.ai-sugs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-sugs .ai-sug { padding: 12px 12px; min-height: 64px; display: flex; align-items: center; font-size: 14px; line-height: 1.25; border-radius: 16px; }
+
+/* New here (owner, Dec 15): two quiet suggestion cards under Shortcuts. */
+.start-cards{display:flex;flex-direction:column;gap:10px}
+.start-card{flex-direction:row!important;align-items:center;gap:12px;padding:14px 14px;text-decoration:none;color:inherit}
+.start-card .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.start-card small{color:var(--text-muted);font-size:13px}
+.start-card .sc-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.sc-ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent-fill);color:#111;font-size:22px;font-weight:700}
+.sc-ic.food{background:var(--accent-soft-bg);font-size:18px}
+.start-card.soft{padding-right:8px}
+
+/* Workouts find box (owner, Dec 15 cleanup): one box to type or talk, chips under it. */
+.find-box{display:flex;flex-direction:column;gap:10px}
+.fb-field{display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 14px;border-radius:16px;background:var(--surface);border:1.5px solid var(--border);color:var(--text-muted)}
+.fb-field input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;color:var(--text);outline:none}
+.fb-field .fb-x{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--text-muted);font-size:15px}
+.fb-chips{margin:0}
+.fb-chips .chip{text-decoration:none}
+.chip.fb-g{border-color:var(--accent-border)}
+.fb-results{display:flex;flex-direction:column;gap:8px}
+.fb-row{display:flex;align-items:center;gap:12px;padding:11px 2px;color:inherit;text-decoration:none;border-bottom:1px solid var(--divider)}
+.fb-row:last-child{border-bottom:0}
+.fb-row .grow{display:flex;flex-direction:column;min-width:0}
+.fb-row small{color:var(--text-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-dot{width:12px;height:12px;border-radius:50%;flex:none}
+.fb-open{color:var(--text-muted);font-size:20px}
+.fb-build{gap:6px}
+.fb-build small{color:var(--text-muted);font-size:12.5px;line-height:1.4}
+/* A plan, step 1 (owner, Dec 15 cleanup). */
+.ps-steps{display:flex;gap:6px}
+.ps-steps i{flex:1;height:4px;border-radius:4px;background:var(--border)}
+.ps-steps i.on{background:var(--accent-fill)}
+.plan-start{gap:8px}
+.ps-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:16px;border:0;background:var(--press);color:var(--text);text-align:left;font:inherit}
+.ps-row:disabled{opacity:.5}
+.ps-row .grow{display:flex;flex-direction:column;min-width:0}
+.ps-row small{color:var(--text-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-em{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface);flex:none;font-size:17px}
+.ps-chev{color:var(--text-muted);font-size:18px}
+.ps-gid{border:1.5px dashed var(--accent-border)}
+.ps-gid .ps-em{color:var(--accent)}
+.ps-pick{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px 9px 18px;border:0;background:transparent;color:var(--text);font:inherit;text-align:left}
+.ps-pick small{color:var(--text-muted)}
+.ps-tick{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--border);display:grid;place-items:center;font-size:13px;flex:none}
+.ps-pick.on .ps-tick{background:var(--accent-fill);border-color:var(--accent-fill);color:#111}
+
+/* Giddit's chat box (owner, Dec 15, from his screenshot): words on top, + left, outline mic + send right. */
+.ai-compose.ai-box { border-radius: 26px; padding: 12px 10px 10px 16px; gap: 6px; }
+.ai-box .ai-field { min-height: 26px; padding: 4px 0; line-height: 1.35; }
+.ai-box .ai-row { display: flex; align-items: center; gap: 8px; }
+.ai-box .ai-round { width: 42px; height: 42px; border: 0; background: var(--press); color: var(--text); }
+.ai-box .ai-round.on { background: var(--accent-fill); color: #111315; }
+.ai-box .ai-round.mic.on { background: #ef4444; color: #fff; }
+.ai-box .ai-round.send { background: var(--text); color: var(--bg); }
+.ai-box .ai-round.send:disabled { background: var(--press); color: var(--text-faint); }
+.ai-cats { display: flex; flex-direction: column; gap: 6px; }
+.ai-cat { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 0; background: var(--press); color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+/* Round outline mic (find box). */
+.mic-ic { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--press); color: var(--text); display: grid; place-items: center; flex: none; padding: 0; }
+.mic-ic.on { background: #ef4444; color: #fff; }
+/* + open: its short list takes the place of the chat (one thing at a time). */
+.ai-drawer.plus-open .ai-scroll { display: none; }
+.ai-drawer.plus-open .ai-plus { max-height: none; margin-top: 4px; }
+.ai-drawer.plus-open .ai-plus { border: 0; box-shadow: none; padding: 4px 0 0; background: none; overflow: visible; }
+.ai-cats { gap: 6px; }
+.ai-cat { padding: 10px 12px; }
