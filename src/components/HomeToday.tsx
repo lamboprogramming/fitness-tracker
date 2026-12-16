@@ -329,7 +329,7 @@ const I = (d: string) => <svg width="24" height="24" viewBox="0 0 24 24" fill="n
 export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: string; tone?: string; needs?: "water" | "photos" | "food" | "giddit" }[] = [
   { k: "journal", name: "Journal", href: "/journal", ic: I("M5 4.5A1.5 1.5 0 016.5 3H19v16H6.5A1.5 1.5 0 005 20.5v-16zM5 20.5A1.5 1.5 0 016.5 22H19M9 7.5h6M9 11h4") },
   { k: "water", name: "Water", tone: "water", needs: "water", ic: I("M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z") },
-  { k: "build", name: "Build", href: "/workout/new", tone: "build", ic: I("M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11") },
+  { k: "build", name: "Build", href: "/workout/categories", tone: "build", ic: I("M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11") },
   { k: "awards", name: "Achievements", href: "/achievements", ic: I("M8 3h8v5a4 4 0 01-8 0zM8 5H5a3 3 0 003 4M16 5h3a3 3 0 01-3 4M12 12v4M8 21h8M9.5 21l.5-5h4l.5 5") },
   { k: "meals", name: "Nutrition", href: "/food", needs: "food", ic: I("M7 3v8M5 3v4a2 2 0 004 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8") },
 ];

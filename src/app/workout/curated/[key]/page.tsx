@@ -9,7 +9,6 @@ import type { CSSProperties } from "react";
 import { BackButton, Screen } from "@/components/Chrome";
 import { CategoryIcon } from "@/components/CategoryIcons";
 import { LibRow, SaveButton } from "@/components/LibraryCards";
-import { TrainAtSwitch } from "@/components/TrainAt";
 import { curated, subOf, subWorkouts } from "@/lib/curated";
 import { defaultFit } from "@/lib/library";
 import type { Data } from "@/lib/types";
@@ -47,7 +46,7 @@ function Body({ d }: { d: Data }) {
         <span className="small muted">{s.line}</span>
         <div className="stack-sm">{subWorkouts(s).map((w) => <LibRow key={w.key} d={d} w={w} fit={fit} showCat={false} />)}</div>
       </section>
-      <TrainAtSwitch d={d} compact />
+      {/* No second Gym / Home switch here (owner, Dec 15 cleanup): the one on Workouts sets it for every page. */}
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { giddOn } from "@/lib/helpWith";
+import { giddOn, wants } from "@/lib/helpWith";
 import { TourButton } from "@/components/Tour";
 
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { DayReceipt, FuelCard, FutureDay, MealPlanCard, QuickRow, quickShow, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
-import { GidCoachCard, isNewcomer } from "@/components/GidCoach";
+import { isNewcomer } from "@/components/GidCoach";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
 import { CalendarIcon, ChevronRight } from "@/components/Icons";
 import { WeekStrip, weekDays } from "@/components/MonthGrid";
@@ -18,7 +18,6 @@ import { AddToDay } from "@/components/AddToDay";
 import { WeekGoal } from "@/components/WeekGoal";
 import { Gym } from "@/components/GymIcons";
 import { streaks } from "@/lib/achievements";
-import { todaysPick } from "@/lib/library";
 import { dayLooks, inkOn, lookOf } from "@/lib/weekLook";
 import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences } from "@/lib/routines";
@@ -76,7 +75,7 @@ function HomeBody({ d }: { d: Data }) {
   // Home never looks empty (owner, Dec 12): with no plan yet, the goals card and a plan to try show even if you
   // switched everything off.
   const hasPlan = d.programs.some((r) => r.status === "active");
-  const show = (k: string) => (k === "goals" ? !hasPlan && cards.includes(k) : cards.includes(k));
+  const show = (k: string) => (newcomer && k !== "today" && k !== "week" ? false : k === "goals" ? !hasPlan && cards.includes(k) : cards.includes(k));
   return (
     <>
       <AppHeader d={d} />
@@ -90,10 +89,8 @@ function HomeBody({ d }: { d: Data }) {
         )}
       </div>
 
-      {/* New here: Giddit first, introducing himself. Back again (owner, Dec 12): your week on top, a smaller Giddit under it. */}
-      {/* Picked from your sign-up answers (owner, Dec 12), so Home has a real first workout right away. */}
-      {wk === 0 && !day && newcomer && <FirstPick d={d} />}
-      {wk === 0 && !day && newcomer && <GidCoachCard d={d} />}
+      {/* New here (owner, Dec 15): nothing but the calendar, Shortcuts, one way to put a workout on it and one
+          optional meal plan. No Giddit card or "Start here" list: he's in the middle button when they want him. */}
 
       {/* Time-machine week (Master UI, Dec 12): tap a past day for its receipt, a future day for its plan. */}
       {show("week") && <section className="card week-card" aria-label="Your week">
@@ -134,14 +131,14 @@ function HomeBody({ d }: { d: Data }) {
           </div>
         )}
         {/* Empty week (owner, Dec 15): a clear way to put something on the calendar, this week or any week ahead. */}
-        {view === "today" && emptyAhead && (
+        {view === "today" && emptyAhead && !newcomer && (
           <button className="week-empty" onClick={() => setAdding(days[0] > today ? days[0] : today)}>
             <span className="we-plus" aria-hidden>+</span>
             <span><b>Add something to your calendar</b></span>
           </button>
         )}
         {/* Nothing on the calendar: get a goal (owner, Dec 15). Once set, its progress stays here every week. */}
-        {view === "today" && wk === 0 && (emptyAhead || d.weekGoal || goalEdit > 0) && <WeekGoal key={goalEdit} d={d} weekStart={days[0]} editing={goalEdit > 0} />}
+        {view === "today" && wk === 0 && !newcomer && (emptyAhead || d.weekGoal || goalEdit > 0) && <WeekGoal key={goalEdit} d={d} weekStart={days[0]} editing={goalEdit > 0} />}
       </section>}
       {/* Calm Home (owner, Dec 15): no recap, Giddit card or goals card here any more. Home is what's going on,
           what's coming up (or that nothing is), and one way in: find a workout or build your own. */}
@@ -151,7 +148,8 @@ function HomeBody({ d }: { d: Data }) {
         <>
           {show("today") && <TodayHero d={d} />}
           {/* Shortcuts (owner, Dec 15): a fixed 6, only things not already one tap away. Optional: Edit Home shows 6, 3 or none. */}
-          {!newcomer && quickShow(d) > 0 && <QuickRow d={d} />}
+          {quickShow(d) > 0 && <QuickRow d={d} />}
+          {newcomer && <StartCards d={d} planned={!emptyAhead || all.some((w) => w.date === today && w.status !== "completed")} />}
           {/* No big Find / Build buttons (owner, Dec 15): the Build icon goes straight to the builder, and Workouts
               has Find a workout and Build your own. */}
           {show("goals") && (giddOn(d) ? <GoalsCard /> : <TryPlanCard d={d} />)}
@@ -174,35 +172,30 @@ function HomeBody({ d }: { d: Data }) {
   );
 }
 
-/** New here? Start here (owner, Dec 12, round 24): three plain steps for a first-timer, each optional, and Skip
- *  hides it. Picked from the sign-up answers, so there's a real first workout right away. */
-function FirstPick({ d }: { d: Data }) {
-  const w = todaysPick(d, todayKey());
-  if (d.hints?.["start:skip"]) return null;
-  const toured = !!d.hints?.["tour:seen"];
-  const trained = Object.values(d.workouts).some((x) => x.status === "completed");
-  const why = [...(d.profile?.goals ?? []), ...(d.profile?.enjoys ?? [])].filter((x) => x !== "Not sure yet").slice(0, 2).join(" · ");
-  const skip = () => update((x) => { (x.hints ??= {})["start:skip"] = todayKey(); });
+/** New here (owner, Dec 15): one suggestion to put a workout on the calendar (gone once there is one), and one
+ *  optional meal plan (food on, no plan yet; × hides it). That's all. */
+function StartCards({ d, planned }: { d: Data; planned: boolean }) {
+  const meal = wants(d, "food") && !d.mealPlan && !d.hints?.["start:meal"];
+  if (planned && !meal) return null;
+  const hide = () => update((x) => { (x.hints ??= {})["start:meal"] = todayKey(); });
   return (
-    <section className="card start-here" aria-label="Start here">
-      <div className="between"><span className="sec-label">New here? Start here</span><button className="link small" onClick={skip}>Skip</button></div>
-      <Link href="/tour" className={`sh-row ${toured ? "done" : ""}`}>
-        <span className="sh-n">{toured ? "✓" : "1"}</span>
-        <span className="grow"><b>Look around</b><small>A quick picture tour of every screen. Optional.</small></span>
-        <ChevronRight />
-      </Link>
-      {w && (
-        <Link href={`/workout/browse/${w.key}`} className={`sh-row ${trained ? "done" : ""}`}>
-          <span className="sh-n">{trained ? "✓" : "2"}</span>
-          <span className="grow"><b>Your first workout: {w.name}</b><small>{why ? `Picked for you · ${why}` : w.focus}</small></span>
+    <section className="start-cards" aria-label="Get started">
+      {!planned && (
+        <Link href="/workout" className="card start-card">
+          <span className="sc-ic" aria-hidden>+</span>
+          <span className="grow"><b>Add a workout to your week</b><small>Pick one or build your own, then put it on a day.</small></span>
           <ChevronRight />
         </Link>
       )}
-      <Link href="/workout" className="sh-row">
-        <span className="sh-n">3</span>
-        <span className="grow"><b>Explore</b><small>10 styles, every body part, complete plans you can tailor. Nothing is locked.</small></span>
-        <ChevronRight />
-      </Link>
+      {meal && (
+        <div className="card start-card soft">
+          <Link href="/food?plan=1" className="sc-main">
+            <span className="sc-ic food" aria-hidden>🍽</span>
+            <span className="grow"><b>Make a meal plan</b><small>Optional. Takes a minute.</small></span>
+          </Link>
+          <button className="icon-btn sm" aria-label="Not now" onClick={hide}>✕</button>
+        </div>
+      )}
     </section>
   );
 }

@@ -226,7 +226,7 @@ export function ForYouToday({ d }: { d: Data }) {
           ))}
         </div>
       ) : (
-        <span className="small muted">Nothing that fits {times.map((t) => TIME_BUCKETS.find((b) => b[0] === t)![1]).join(" or ")}. Try another time, or <Link className="link" href="/workout/new">build one</Link>.</span>
+        <span className="small muted">Nothing that fits {times.map((t) => TIME_BUCKETS.find((b) => b[0] === t)![1]).join(" or ")}. Try another time, or <Link className="link" href="/workout/categories">build one</Link>.</span>
       )}
     </section>
   );

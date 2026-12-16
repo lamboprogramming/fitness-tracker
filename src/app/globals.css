@@ -3097,3 +3097,69 @@ html[data-livedock] body:has(.bottombar.over-dock:not(.empty)) :is(.undo-bar, .g
 /* Up to 4 starter asks (owner, Dec 15) in a 2 × 2 grid, so all four fit above the chat bar. */
 .ai-sugs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ai-sugs .ai-sug { padding: 12px 12px; min-height: 64px; display: flex; align-items: center; font-size: 14px; line-height: 1.25; border-radius: 16px; }
+
+/* New here (owner, Dec 15): two quiet suggestion cards under Shortcuts. */
+.start-cards{display:flex;flex-direction:column;gap:10px}
+.start-card{flex-direction:row!important;align-items:center;gap:12px;padding:14px 14px;text-decoration:none;color:inherit}
+.start-card .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.start-card small{color:var(--text-muted);font-size:13px}
+.start-card .sc-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.sc-ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent-fill);color:#111;font-size:22px;font-weight:700}
+.sc-ic.food{background:var(--accent-soft-bg);font-size:18px}
+.start-card.soft{padding-right:8px}
+
+/* Workouts find box (owner, Dec 15 cleanup): one box to type or talk, chips under it. */
+.find-box{display:flex;flex-direction:column;gap:10px}
+.fb-field{display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 14px;border-radius:16px;background:var(--surface);border:1.5px solid var(--border);color:var(--text-muted)}
+.fb-field input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;color:var(--text);outline:none}
+.fb-field .fb-x{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--text-muted);font-size:15px}
+.fb-chips{margin:0}
+.fb-chips .chip{text-decoration:none}
+.chip.fb-g{border-color:var(--accent-border)}
+.fb-results{display:flex;flex-direction:column;gap:8px}
+.fb-row{display:flex;align-items:center;gap:12px;padding:11px 2px;color:inherit;text-decoration:none;border-bottom:1px solid var(--divider)}
+.fb-row:last-child{border-bottom:0}
+.fb-row .grow{display:flex;flex-direction:column;min-width:0}
+.fb-row small{color:var(--text-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-dot{width:12px;height:12px;border-radius:50%;flex:none}
+.fb-open{color:var(--text-muted);font-size:20px}
+.fb-build{gap:6px}
+.fb-build small{color:var(--text-muted);font-size:12.5px;line-height:1.4}
+/* A plan, step 1 (owner, Dec 15 cleanup). */
+.ps-steps{display:flex;gap:6px}
+.ps-steps i{flex:1;height:4px;border-radius:4px;background:var(--border)}
+.ps-steps i.on{background:var(--accent-fill)}
+.plan-start{gap:8px}
+.ps-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:16px;border:0;background:var(--press);color:var(--text);text-align:left;font:inherit}
+.ps-row:disabled{opacity:.5}
+.ps-row .grow{display:flex;flex-direction:column;min-width:0}
+.ps-row small{color:var(--text-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-em{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface);flex:none;font-size:17px}
+.ps-chev{color:var(--text-muted);font-size:18px}
+.ps-gid{border:1.5px dashed var(--accent-border)}
+.ps-gid .ps-em{color:var(--accent)}
+.ps-pick{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px 9px 18px;border:0;background:transparent;color:var(--text);font:inherit;text-align:left}
+.ps-pick small{color:var(--text-muted)}
+.ps-tick{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--border);display:grid;place-items:center;font-size:13px;flex:none}
+.ps-pick.on .ps-tick{background:var(--accent-fill);border-color:var(--accent-fill);color:#111}
+
+/* Giddit's chat box (owner, Dec 15, from his screenshot): words on top, + left, outline mic + send right. */
+.ai-compose.ai-box { border-radius: 26px; padding: 12px 10px 10px 16px; gap: 6px; }
+.ai-box .ai-field { min-height: 26px; padding: 4px 0; line-height: 1.35; }
+.ai-box .ai-row { display: flex; align-items: center; gap: 8px; }
+.ai-box .ai-round { width: 42px; height: 42px; border: 0; background: var(--press); color: var(--text); }
+.ai-box .ai-round.on { background: var(--accent-fill); color: #111315; }
+.ai-box .ai-round.mic.on { background: #ef4444; color: #fff; }
+.ai-box .ai-round.send { background: var(--text); color: var(--bg); }
+.ai-box .ai-round.send:disabled { background: var(--press); color: var(--text-faint); }
+.ai-cats { display: flex; flex-direction: column; gap: 6px; }
+.ai-cat { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 0; background: var(--press); color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+/* Round outline mic (find box). */
+.mic-ic { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--press); color: var(--text); display: grid; place-items: center; flex: none; padding: 0; }
+.mic-ic.on { background: #ef4444; color: #fff; }
+/* + open: its short list takes the place of the chat (one thing at a time). */
+.ai-drawer.plus-open .ai-scroll { display: none; }
+.ai-drawer.plus-open .ai-plus { max-height: none; margin-top: 4px; }
+.ai-drawer.plus-open .ai-plus { border: 0; box-shadow: none; padding: 4px 0 0; background: none; overflow: visible; }
+.ai-cats { gap: 6px; }
+.ai-cat { padding: 10px 12px; }

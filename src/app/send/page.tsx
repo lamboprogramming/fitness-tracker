@@ -170,7 +170,7 @@ function Send({ d }: { d: Data }) {
             <span className="grow"><b>Let them mix pieces</b><span className="small muted" style={{ display: "block" }}>{mixing ? "They can take blocks from any option and build their own" : "They do the workouts as you built them"}</span></span>
           </label>
         )}
-        <Link className="btn dashed" href="/workout/new">+ Build a new one from scratch</Link>
+        <Link className="btn dashed" href="/workout/categories">+ Build a new one from scratch</Link>
       </Step>
 
       <Step n={4} title="Meals for the day">
