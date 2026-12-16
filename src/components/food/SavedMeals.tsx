@@ -2,6 +2,7 @@
 
 // Saved › Meals (owner, Dec 15): your meal plan, plans sent to you, and your named meals (made here or sent to you).
 // One ⋯ for the section: New meal, New meal plan. Each meal opens its page (ingredients, numbers, Share).
+import { Em } from "@/components/LineIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -52,7 +53,7 @@ export function MealsTab({ d }: { d: Data }) {
             const per = perServing(m);
             return (
               <Link key={m.id} className="fr-row" href={`/food/meal?id=${m.id}`}>
-                <span className="food-pic sm" aria-hidden>{foodEmoji(`${m.name} ${m.items}`)}</span>
+                <span className="food-pic sm" aria-hidden><Em e={foodEmoji(`${m.name} ${m.items}`)} /></span>
                 <span className="grow" style={{ minWidth: 0, textAlign: "left" }}>
                   <b className="food-name">{m.name}</b>
                   <span className="small muted">{[m.from ? `From ${m.from}` : "", m.kcal ? `${per.kcal} cal · ${per.protein} g protein${m.makes > 1 ? " a serving" : ""}` : m.items.trim() ? "Looking up numbers…" : "No foods yet"].filter(Boolean).join(" · ")}</span>

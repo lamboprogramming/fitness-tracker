@@ -1,6 +1,8 @@
 "use client";
 
-import { nowHM } from "@/lib/dates";
+import { useEffect, useState } from "react";
+import { nowHM, todayKey } from "@/lib/dates";
+import type { Data } from "@/lib/types";
 import { blankEntry } from "@/lib/journal";
 import { uid, update } from "@/lib/store";
 import { waterOz } from "./DayLog";
@@ -41,5 +43,31 @@ export function CountSheet({ title, value, step, unit, onChange, onClose }: { ti
         <button className="btn primary block" onClick={onClose}>Done</button>
       </div>
     </div>
+  );
+}
+
+/** Water (stone mockup, Dec 16): one small card. "Water: 48 / 64 oz", a "+ 8 oz" pill (Undo) and a green bar. Tap the
+ *  numbers to fix the total. */
+export function WaterCard({ d, date = todayKey() }: { d: Data; date?: string }) {
+  const oz = waterOz(d.journal[date]);
+  const goal = d.waterGoal ?? 64;
+  const [fix, setFix] = useState(false);
+  const [undo, setUndo] = useState<number | null>(null);
+  useEffect(() => { if (undo === null) return; const t = setTimeout(() => setUndo(null), 4000); return () => clearTimeout(t); }, [undo]);
+  return (
+    <section className="card water-card" aria-label="Water">
+      <div className="wc-row">
+        <button className="wc-txt num" onClick={() => setFix(true)} aria-label={`Water: ${oz} of ${goal} ounces. Tap to fix it`}>Water: {oz} / {goal} oz</button>
+        <button className="pill-btn sm" onClick={() => { setUndo(oz); addWater(date, 8); }} aria-label="Add 8 ounces of water">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg> 8 oz
+        </button>
+      </div>
+      <span className="wc-bar" aria-hidden><i style={{ width: `${Math.min(100, (oz / Math.max(1, goal)) * 100)}%` }} /></span>
+      {undo !== null && (
+        <div className="undo-bar" role="status"><span className="grow">+8 oz water · {oz} oz today</span>
+          <button className="link" onClick={() => { setWaterTo(date, undo); setUndo(null); }}>Undo</button></div>
+      )}
+      {fix && <CountSheet title="Water today" value={oz} step={8} unit="oz" onChange={(v) => setWaterTo(date, v)} onClose={() => setFix(false)} />}
+    </section>
   );
 }

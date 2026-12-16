@@ -31,6 +31,7 @@ export type Exercise = {
   steps: string[];
   notes?: string;
   mine?: boolean; // a custom exercise only this person sees
+  kind?: "reps" | "timed"; // your own exercise: done for reps or for time (owner, Dec 16)
 };
 
 export type SetEntry = {

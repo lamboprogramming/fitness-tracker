@@ -15,7 +15,7 @@ import { MoveRow } from "@/components/PartShelf";
 import { RoutineRow, WorkoutRow, savedWorkoutRows } from "@/components/SavedRows";
 import { TrainAtSwitch } from "@/components/TrainAt";
 import { CURATED } from "@/lib/curated";
-import { CategoryIcon } from "@/components/CategoryIcons";
+import { CURATED_LOOK, Li } from "@/components/LineIcons";
 import { PlanRow, RoutineSongRow, SentPlanRow } from "@/components/WorkoutsHub";
 import { MembersShelf } from "@/components/MembersShelf";
 import { FindBox } from "@/components/FindBox";
@@ -162,7 +162,7 @@ function Body({ d }: { d: Data }) {
             your own stuff if you have any, and Build my own (body parts and muscle groups live there and in search). */}
         <TrainAtSwitch d={d} />
         {/* Build my own (Dec 16): one full-width dashed banner, then every Curated category in one glance. */}
-        <Link href="/workout/categories" className="build-banner"><span aria-hidden>+</span> Build my own</Link>
+        <Link href="/workout/categories" className="build-banner"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg> Build my own</Link>
         <CuratedCards />
         <MembersShelf />
         {/* No Made by me row (owner, Dec 15 cleanup): the ★ Mine chip up top opens it. */}
@@ -209,19 +209,20 @@ function Body({ d }: { d: Data }) {
   );
 }
 
-/** Curated by Giddit (owner, Dec 15; 2-column grid Dec 16): a gradient icon badge and the name, nothing else, so
- *  all seven fit on one screen. Each keeps its own colour, which carries into its workouts. */
+/** Curated by Giddit (mockup, Dec 16): soft pastel tiles, a thin line icon that looks like the category, its name
+ *  and one word on what it's for. */
 function CuratedCards() {
   return (
     <section className="stack-sm" aria-label="Curated by Giddit">
       <h2 className="cg-title">Curated by Giddit</h2>
       <div className="cg-tiles">
-        {CURATED.map((c) => (
-          <Link key={c.key} href={`/workout/curated/${c.key}`} className="cg-tile" style={{ "--c": c.color, "--from": c.from } as React.CSSProperties}>
-            <span className="cg-badge" aria-hidden><CategoryIcon k={c.icon} size={22} /></span>
-            <b>{c.name}</b>
+        {CURATED.map((c) => { const L = CURATED_LOOK[c.key]; return (
+          <Link key={c.key} href={`/workout/curated/${c.key}`} className={`cg-tile t-${L?.tint ?? "quick"}`}>
+            <Li k={L?.ic ?? "dumbbell"} size={22} />
+            <b>{L?.short ?? c.name}</b>
+            {L && <small>{L.sub}</small>}
           </Link>
-        ))}
+        ); })}
       </div>
     </section>
   );

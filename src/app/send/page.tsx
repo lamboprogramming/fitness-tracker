@@ -234,7 +234,7 @@ function SentList({ sent, reload }: { sent: Sent[]; reload: () => void }) {
           <b>{s.options.length > 1 ? `${s.options.length} workouts to choose from` : s.options[0]?.name}</b>
           {s.options.length > 1 && <span className="small muted">{s.options.map((o, i) => `${"ABCD"[i]} ${o.name}`).join(" · ")}{s.mixing ? " · mixing on" : ""}</span>}
           <span className="small muted">{shortDate(s.day)} · as {s.from_name}</span>
-          {s.meals.length > 0 && <span className="small faint">🍽 {s.meals.map((m) => `${m.cat}${m.time ? ` ${fmtTime(m.time)}` : ""}: ${m.text}`).join(" · ")}</span>}
+          {s.meals.length > 0 && <span className="small faint">{s.meals.map((m) => `${m.cat}${m.time ? ` ${fmtTime(m.time)}` : ""}: ${m.text}`).join(" · ")}</span>}
           {s.recipients.map((r) => {
             const st = STATUS[r.status] ?? STATUS.pending;
             const who = r.person ? fullName(r.person) : r.receiver_email ?? "Someone";

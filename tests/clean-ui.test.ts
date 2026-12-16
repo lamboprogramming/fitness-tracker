@@ -1,4 +1,6 @@
 // Clean look round (Luchainz, Dec 16): auto step-up, plate math, Busy week swap, meal ask, brand colour.
+import { guessMine } from "../src/lib/myExercise";
+import { makeCircuit, isCircuit } from "../src/lib/sections";
 import { autoStep } from "../src/lib/swap";
 import { platesPerSide } from "../src/components/workout/Plates";
 import { busyWeek } from "../src/lib/whisper";
@@ -36,9 +38,25 @@ ok(busyWeek(data(missed, { hints: { [w1!.key]: "2026-12-16" } } as Partial<Data>
 const ask = mealAsk(data([], { foodAvoid: ["peanuts"] } as Partial<Data>), 540, 42);
 ok(/under 500 cal|under 550 cal/.test(ask) && /42 g of protein/.test(ask) && /Leave out peanuts/.test(ask), `meal ask: ${ask}`);
 
-// Brand colour is the exact teal, light and dark.
-ok(themeVars(GREEN, "light")["--accent-fill"] === "#0f8a7b", "light brand teal");
-ok(themeVars(GREEN, "dark")["--accent-fill"] === "#14b8a6", "dark brand teal");
+// Stone look (Dec 16): ink buttons in light, warm white in dark; green for status.
+ok(themeVars(GREEN, "light")["--accent-fill"] === "#141518", "light buttons are ink");
+ok(themeVars(GREEN, "dark")["--accent-fill"] === "#f2efe9", "dark buttons are warm white");
+
+// Your own exercises (Dec 16): variations are guessed and kept apart.
+ok(guessMine("Diamond push-ups").muscles[0] === "Triceps", "diamond push-ups → triceps first");
+ok(guessMine("wide pushups").muscles[0] === "Chest", "wide push-ups → chest");
+ok(guessMine("Mike Tyson push-ups").muscles.includes("Shoulders"), "Mike Tyson push-ups → shoulders too");
+ok(guessMine("muscle ups").muscles[0] === "Back", "muscle-ups → back");
+ok(guessMine("plank hold").kind === "timed" && guessMine("diamond push-ups").kind === "reps", "timed vs reps guessed");
+
+// Make it a circuit: every exercise in one part, same rounds; undo gives the parts back.
+{
+  const ex = (id: string, n: number) => ({ uid: id, exerciseId: id, name: id, equipment: "Bodyweight", kind: "reps" as const, rest: 60, sets: Array.from({ length: n }, () => ({ done: false, target: 10, weight: "" })) });
+  const w = { blocks: [{ uid: "b1", part: "Chest", exercises: [ex("a", 3), ex("b", 2)] }, { uid: "b2", part: "Back", exercises: [ex("c", 3)] }] } as unknown as Workout;
+  makeCircuit(w);
+  ok(w.blocks.length === 1 && w.blocks[0].from === "Circuit" && w.blocks[0].exercises.every((e) => e.superset === "A" && e.sets.length === 3), "circuit: one part, 3 rounds each");
+  ok(isCircuit(w), "isCircuit");
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -3,6 +3,7 @@
 // Add food (owner, Dec 12: "a scanner that I can scan a box or item or insert it and calories, protein, etc is all
 // accounted for"). Search (your foods, everyday foods, packaged foods), Scan a barcode, snap a Photo, or Quick add the
 // numbers yourself. Picking a food opens its page: serving, servings, meal, several days, then Add.
+import { Em } from "@/components/LineIcons";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton, Screen } from "@/components/Chrome";
@@ -89,7 +90,7 @@ function Body({ d }: { d: Data }) {
       <div className="seg add-modes" role="tablist">
         <button role="tab" aria-selected={mode === "search"} className={mode === "search" ? "on" : ""} onClick={() => setMode("search")}><SearchIcon size={16} /> Search</button>
         <button role="tab" aria-selected={mode === "scan"} className={mode === "scan" ? "on" : ""} onClick={() => setMode("scan")}><BarcodeIcon size={16} /> Scan</button>
-        <button role="tab" aria-selected={false} onClick={() => file.current?.click()}>📷 Photo</button>
+        <button role="tab" aria-selected={false} onClick={() => file.current?.click()}><Em e="📷" size={16} /> Photo</button>
         <button role="tab" aria-selected={mode === "quick"} className={mode === "quick" ? "on" : ""} onClick={() => setMode("quick")}>Quick add</button>
       </div>
       <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} aria-label="Photo of your food" />
@@ -125,7 +126,7 @@ function FoodList({ title, list, onPick, empty }: { title: string; list: SavedFo
         <div className="card food-results">
           {list.map((f, i) => (
             <button key={`${f.code ?? f.name}-${i}`} className="fr-row" onClick={() => onPick(f)}>
-              <span className="food-pic sm" aria-hidden>{foodEmoji(f.name)}</span>
+              <span className="food-pic sm" aria-hidden><Em e={foodEmoji(f.name)} /></span>
               <span className="grow" style={{ minWidth: 0, textAlign: "left" }}>
                 <b className="food-name">{f.name}</b>
                 <span className="small muted">{[f.brand, f.serving, `${f.protein}g P`].filter(Boolean).join(" · ")}</span>

@@ -1,5 +1,7 @@
 "use client";
 
+import { Em } from "@/components/LineIcons";
+import { AppHeader } from "@/components/Brand";
 import { wants } from "@/lib/helpWith";
 import { blockTint } from "@/lib/parts";
 import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
@@ -21,7 +23,7 @@ import { ActionMenu, MI } from "@/components/ActionMenu";
 import { SwapSheet } from "@/components/workout/SwapSheet";
 import { WaterNudge } from "@/components/workout/FeelCheck";
 import { CameraButton } from "@/components/CameraButton";
-import { CARDIO, COOLDOWNS, autoCooldown, autoWarmup, addSection, setExtras, moveSection, placeSection, resetOrder, reordered, mergeSameParts, removeExtras, removeSection, sectionTitle, swapExtras, swapSection } from "@/lib/sections";
+import { CARDIO, COOLDOWNS, autoCooldown, autoWarmup, addSection, setExtras, moveSection, placeSection, resetOrder, reordered, mergeSameParts, removeExtras, removeSection, sectionTitle, swapExtras, swapSection, isCircuit, circuitable, makeCircuit, undoCircuit } from "@/lib/sections";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { ExerciseMedia, MediaStrip } from "@/components/MediaStrip";
 import { mediaWhere } from "@/lib/media";
@@ -76,6 +78,7 @@ function WorkoutView({ d }: { d: Data }) {
   const [confirm, setConfirm] = useState<null | "delete" | "incomplete" | "finish">(null);
   const [shared, setShared] = useState("");
   const [wrapOpen, setWrapOpen] = useState(false);
+  const [stAll, setStAll] = useState(false); // stone live view: the whole list open
   const [timer, setTimer] = useSharedTimer(id);
   const [timerPanel, setTimerPanel] = useState(false);
   const [panelMode, setPanelMode] = useState<"down" | "up">("down");
@@ -373,9 +376,11 @@ function WorkoutView({ d }: { d: Data }) {
           </div>
         </div>
   );
+  const stone = liveNow && !editing; // live set view (stone mockup, Dec 16)
   return (
     <>
-      <div className="head">
+      {stone && <AppHeader d={d} />}
+      {!stone && <div className="head">
         <BackButton />
         <div className="grow stack-sm" style={{ gap: 4 }}>
           <span className="row wrap" style={{ gap: 8 }}>
@@ -386,7 +391,7 @@ function WorkoutView({ d }: { d: Data }) {
         </div>
         {/* Music (owner, Dec 12): a small circle up top, always in reach mid-workout. */}
         {(status === "in_progress" || status === "paused") && <MusicButton d={d} className="music-btn top" />}
-      </div>
+      </div>}
 
       {(status === "in_progress" || status === "paused") ? (
         <div className={`live-bar ${status}`}>
@@ -416,8 +421,8 @@ function WorkoutView({ d }: { d: Data }) {
                   onLater={() => { pause(); router.push("/"); }}
                   onStop={() => setConfirm("incomplete")}
                   onEnd={() => (doneSets >= total ? finish() : setConfirm("finish"))} />
-                {total > 0 && <div className="live-prog" role="status" aria-label={`${Math.round(f * 100)}% done`}><span className="lp-bar"><span style={{ width: `${Math.round(f * 100)}%` }} /></span><span className="lp-cheer">{cheer}</span></div>}
-                {keys.length > 1 && (
+                {!stone && total > 0 && <div className="live-prog" role="status" aria-label={`${Math.round(f * 100)}% done`}><span className="lp-bar"><span style={{ width: `${Math.round(f * 100)}%` }} /></span><span className="lp-cheer">{cheer}</span></div>}
+                {!stone && keys.length > 1 && (
                   <div className="part-chips" role="group" aria-label="Parts">
                     {keys.map((k, i) => (
                       <button key={k} className={`pc ${pd[k] ? "done" : ""} ${k === shown ? "cur" : ""}`} aria-label={`${i + 1}: ${nameOf(k)}${pd[k] ? ", done" : ""}`} aria-current={k === shown ? "step" : undefined} onClick={() => jump(k)}>
@@ -443,6 +448,8 @@ function WorkoutView({ d }: { d: Data }) {
       </div>
       )}
 
+      {stone && timer && <RestCard timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} />}
+      {stone && doneSets > 0 && <SetsDone w={w} n={doneSets} />}
       {shared && <span className="small accent" role="status" style={{ wordBreak: "break-all" }}>{shared}</span>}
       {/* Actions row (v5): Pause / Resume, Mark incomplete, Delete… */}
       {/* Live: one ⋯ in the clock bar opens these as cards; no row of buttons above the workout (owner, Dec 10). */}
@@ -463,6 +470,10 @@ function WorkoutView({ d }: { d: Data }) {
               ...(w.status === "planned" || w.status === "completed" ? [{ icon: MI.extend, label: "Repeat", close: true, onClick: () => setRepeating("many") }] : []),
             ]} groups={[[
               ...(doneView ? [{ icon: MI.edit, label: "Edit workout", onClick: beginEdit }] : [{ icon: MI.list, label: allOpen ? "Close every part" : "Open every part", onClick: () => folds.setAll(keys, !allOpen) }]),
+              // Circuit (owner, Dec 16): every exercise one after another, then rest, for N rounds.
+              ...(!doneView && (isCircuit(w) || circuitable(w)) ? [isCircuit(w)
+                ? { icon: MI.superset, label: "Undo circuit", sub: "Back to one part per body part", onClick: () => mutate((x) => undoCircuit(d, x)) }
+                : { icon: MI.superset, label: "Make it a circuit", sub: "One after another, then rest", onClick: () => { keepUndo("Made it a circuit"); mutate((x) => makeCircuit(x)); return "Circuit ✓"; } }] : []),
               ...(reordered(w) ? [{ icon: MI.rounds, label: "Reset to recommended order", onClick: () => mutate((x) => resetOrder(x)) }] : []),
               { icon: MI.remove, label: w.status === "planned" ? "Delete plan" : "Delete workout", onClick: () => setConfirm("delete") },
             ]]} />; })()}
@@ -511,6 +522,8 @@ function WorkoutView({ d }: { d: Data }) {
       })()}
       {doneView && <DoneList w={w} />}
 
+      {/* Stone live view (Dec 16): only the set you're on shows; "All exercises" opens the whole list again. */}
+      <div className={stone ? `st-live ${stAll ? "" : "closed"}` : "st-plain"}>
       {!doneView && (() => {
         // One list (owner, Dec 10: no "One at a time / Whole list"): every section is a card you fold when done.
         const warm = w.extras.filter((x) => x.where === "warmup");
@@ -553,7 +566,7 @@ function WorkoutView({ d }: { d: Data }) {
                 onRemove={() => { keepUndo(`${sectionTitle(b)} removed`); mutate((x) => removeSection(x, b.uid)); }} />
             ) : (() => { const m = Math.max(0, ...b.exercises.map((e) => e.sets.length)); return <span className={`repeat-badge ${m > 1 ? "" : "one"}`}><RepeatTimes n={m} size={34} /><span className="repeat-word">{m === 1 ? "set" : "sets"}</span></span>; })()}
           </div>
-          {bOpen && <div className="sec-body">
+          {(bOpen || (stone && !stAll && curPart === b.uid)) && <div className="sec-body">
           {(b.partner || canEdit) && (
             <JoinBlock
               partner={b.partner}
@@ -665,7 +678,7 @@ function WorkoutView({ d }: { d: Data }) {
               {(["Chest", "Back", "Shoulders", "Arms", "Legs", "Glutes", "Core", "Full body"] as const).map((p) => (
                 <button key={p} className="chip" onClick={() => { mutate((x) => addSection(d, x, p)); setAddingSec(false); }}>{p}</button>
               ))}
-              {CARDIO.map((c) => <button key={c.name} className="chip" onClick={() => { mutate((x) => addSection(d, x, "Cardio", { cardio: c.name, at: "start" })); setAddingSec(false); }}>🏃 {c.label}</button>)}
+              {CARDIO.map((c) => <button key={c.name} className="chip" onClick={() => { mutate((x) => addSection(d, x, "Cardio", { cardio: c.name, at: "start" })); setAddingSec(false); }}>{c.label}</button>)}
             </div>
           )}
         </div>
@@ -674,8 +687,10 @@ function WorkoutView({ d }: { d: Data }) {
       <div data-part="after" className="part-anchor" />
       {!doneView && <ExtrasCard onAuto={() => onSugg("cooldown")} current={liveNow && curPart === "after"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
           onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
+      </div>
+      {stone && <button className="st-all" aria-expanded={stAll} onClick={() => setStAll(!stAll)}>{stAll ? "Show just this set" : "All exercises"}</button>}
       {/* Calmer while lifting (owner, Dec 9): the end-of-workout bits fold into one row until every set is done. */}
-      {(w.status === "in_progress" || w.status === "paused") && doneSets < total && !wrapOpen ? (
+      {stone && !stAll && doneSets < total ? null : (w.status === "in_progress" || w.status === "paused") && doneSets < total && !wrapOpen ? (
         <button className="card between" style={{ textAlign: "left", color: "inherit" }} onClick={() => setWrapOpen(true)} aria-expanded={false}>
           <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How it felt, photos · opens when your sets are done</span></span>
           <span className="link">Show</span>
@@ -716,8 +731,8 @@ function WorkoutView({ d }: { d: Data }) {
       )}
 
       {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
-      {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
-      <div className={`bottombar ${(doneView || (liveNow && !timer && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""}`}>
+      {best && <div className="best-toast" role="status" key={best}><Em e="🏆" size={16} /> {best}</div>}
+      <div className={`bottombar ${(doneView || (liveNow && (!timer || stone) && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""}`}>
         {restTip && (
           // One time only (owner, Dec 15): people should know auto-start exists, without being nagged about it.
           <div className="rest-tip" role="status">
@@ -758,7 +773,7 @@ function WorkoutView({ d }: { d: Data }) {
           <button className="btn primary block" onClick={start} disabled={!total}>Start workout</button>
         ) : w.status === "in_progress" || w.status === "paused" ? (
           // End lives in the dock's ⋯ now (owner, Dec 15); only the rest chip sits here, just above the dock.
-          timer ? <TimerStrip timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} /> : null
+          timer && !stone ? <TimerStrip timer={timer} setTimer={setTimer} tLeft={tLeft} timeUp={timeUp} /> : null
         ) : w.status === "completed" ? null : (
           <Link className="btn block" href="/progress">Back to calendar</Link>
         )}
@@ -804,6 +819,55 @@ function TimerStrip({ timer, setTimer, tLeft, timeUp }: { timer: Timer; setTimer
         </>
       )}
     </div>
+  );
+}
+
+/** Rest (stone mockup, Dec 16): one calm card at the top, "Rest · 01:15" and a ring that empties. Tap for −15 / +15 /
+ *  Skip. */
+function RestCard({ timer, setTimer, tLeft, timeUp }: { timer: Timer; setTimer: (t: Timer | null) => void; tLeft: number; timeUp: boolean }) {
+  const [more, setMore] = useState(false);
+  const [start] = useState(() => Math.max(1, Math.ceil(tLeft / 1000)));
+  const f = timeUp ? 1 : 1 - Math.ceil(tLeft / 1000) / start;
+  const r = 9, c = 2 * Math.PI * r;
+  return (
+    <section className={`st-rest ${timeUp ? "up" : ""}`} role="timer" aria-live="off">
+      <button className="st-rest-main" onClick={() => setMore(!more)} aria-expanded={more} aria-label={`${timer.label.replace(/^Rest · .*/, "Rest")}, ${clock(Math.ceil(tLeft / 1000))} left. Tap for options`}>
+        <b className="num">{timeUp ? "Rest's up · Go" : `${!timer.running ? "Paused" : timer.label.replace(/^Rest · .*/, "Rest")} · ${clock(Math.ceil(tLeft / 1000)).padStart(5, "0")}`}</b>
+        <svg className="st-ring" width="24" height="24" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeOpacity=".15" strokeWidth="2.4" /><circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * Math.min(1, Math.max(0, f))} transform="rotate(-90 12 12)" /></svg>
+      </button>
+      {(more || timeUp) && (
+        <div className="st-rest-more">
+          {timeUp ? <button className="btn tiny" onClick={() => setTimer(null)}>OK</button> : <>
+            <button className="btn tiny" onClick={() => setTimer(toggleTimer(timer, Date.now()))}>{timer.running ? "Pause" : "Go on"}</button>
+            {timer.mode === "down" && <button className="btn tiny" aria-label="15 seconds less" onClick={() => setTimer(nudge(timer, -15, Date.now()))}>−15</button>}
+            {timer.mode === "down" && <button className="btn tiny" aria-label="15 seconds more" onClick={() => setTimer(nudge(timer, 15, Date.now()))}>+15</button>}
+            <button className="btn tiny" onClick={() => setTimer(null)}>Skip</button>
+          </>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** "Sets 1-7 completed ✓" (stone mockup, Dec 16): everything you've done, folded into one line; open it to see each
+ *  exercise. */
+function SetsDone({ w, n }: { w: Workout; n: number }) {
+  const [open, setOpen] = useState(false);
+  const rows = w.blocks.flatMap((b) => b.exercises).map((e) => ({ id: e.uid, name: e.name, done: e.sets.filter((x) => x.done).length, all: e.sets.length })).filter((r) => r.done > 0);
+  return (
+    <section className="st-done">
+      <button className="st-done-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>{n === 1 ? "Set 1 completed" : `Sets 1-${n} completed`}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        <span className="grow" />
+        <svg className={`st-chev ${open ? "open" : ""}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open && (
+        <ul className="st-done-list">
+          {rows.map((r) => <li key={r.id}><span className="grow">{r.name}</span><span className="num muted">{r.done === r.all ? `${r.all} sets ✓` : `${r.done} of ${r.all}`}</span></li>)}
+        </ul>
+      )}
+    </section>
   );
 }
 

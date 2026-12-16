@@ -213,7 +213,7 @@ function AboutCard({ a, title, why, read }: { a?: About; title: string; why?: st
           <dt>Good for</dt><dd>{a.good}</dd>
         </dl>
       )}
-      {open && reads.map((l) => <Link key={l.id} className="link small" href={`/learn?open=${l.id}`}>{l.emoji} Read: {l.title} ›</Link>)}
+      {open && reads.map((l) => <Link key={l.id} className="link small" href={`/learn?open=${l.id}`}>Read: {l.title} ›</Link>)}
     </section>
   );
 }

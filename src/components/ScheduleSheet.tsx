@@ -2,6 +2,7 @@
 
 // Put it on the calendar (owner, Dec 15). One day by default; "Several days" lets you tap any number of days and
 // repeat them every week for 2 weeks up to 3 months (Extend's quick picks, in the same sheet).
+import { Em } from "@/components/LineIcons";
 import { createPortal } from "react-dom";
 import { useState } from "react";
 import { addDays, shortDate, todayKey } from "@/lib/dates";
@@ -60,7 +61,7 @@ export function ScheduleSheet({ name, onPick, onClose, startMany, repeat, stepUp
         </div>
         {many && (
           <div className="chip-row sched-weeks" role="radiogroup" aria-label="Repeat every week">
-            <span className="small muted">🔁</span>
+            <span className="small muted"><Em e="🔁" size={16} /></span>
             {WEEKS.map(([n, l]) => <button key={n} role="radio" aria-checked={weeks === n} className={`chip ${weeks === n ? "on" : ""}`} onClick={() => setWeeks(n)}>{l}</button>)}
           </div>
         )}

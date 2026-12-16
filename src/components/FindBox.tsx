@@ -14,6 +14,10 @@ import { update } from "@/lib/store";
 import { MicButton } from "./MicButton";
 import { SearchIcon } from "./Icons";
 import { PlanStart } from "./PlanStart";
+import { AddMine } from "./AddMine";
+import { inQueue, toggleQueue } from "@/lib/queue";
+import { mainMuscle } from "@/lib/muscles";
+import { Li } from "./LineIcons";
 
 const CHIPS: [string, string][] = [
   ["Upper body", "/workout/categories?g=Upper%20body"],
@@ -66,14 +70,29 @@ function readyFor(d: Data, text: string) {
   }).filter((x) => x.score > 0.4).sort((a, b) => b.score - a.score).slice(0, 3);
 }
 
+/** Exercises whose name has every word typed ("diamond push" finds Diamond push-ups), yours first, up to 5. */
+function byName(d: Data, q: string): Exercise[] {
+  const words = q.toLowerCase().replace(/[-]/g, " ").split(/\s+/).filter((w) => w.length > 1).map((w) => w.replace(/s$/, ""));
+  if (!words.length) return [];
+  const hay = (e: Exercise) => e.name.toLowerCase().replace(/[-]/g, " ");
+  return allExercises(d).filter((e) => words.every((w) => hay(e).includes(w))).sort((a, b) => Number(!!b.mine) - Number(!!a.mine)).slice(0, 5);
+}
+
 export function FindBox({ d }: { d: Data }) {
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [planning, setPlanning] = useState(false);
   const [added, setAdded] = useState(false);
-  const go = (v = text) => { setQ(v.trim()); setAdded(false); };
+  const [making, setMaking] = useState(false);
+  const go = (v = text) => { setQ(v.trim()); setAdded(false); setMaking(false); };
   const ready = q ? readyFor(d, q) : [];
-  const picks = q ? picksFor(d, q) : [];
+  // One exercise typed ("diamond push-ups", "muscle-ups"): show exercises, not a whole picked list.
+  const oneMove = /\b(push|pull|chin|muscle)[- ]?ups?\b|\b(squat|lunge|plank|dip|curl|row|burpee|press|raise|fly|crunch|sit[- ]?up)s?\b/i.test(q) && areasIn(q.replace(/\b(push|pull)[- ]?ups?\b/gi, "")).length === 0;
+  const picks = q && !oneMove ? picksFor(d, q) : [];
+  // Exercises by name (owner, Dec 16: "type in different variations of push-ups"): tap + to put one in your bag.
+  // Not there? Add it as your own: it's its own exercise from then on.
+  const named = q ? byName(d, q) : [];
+  const exact = named.some((e) => e.name.toLowerCase() === q.toLowerCase());
   const toBag = () => {
     update((x) => { for (const e of picks) if (!x.picks.includes(e.id)) x.picks = [...x.picks, e.id]; });
     setAdded(true);
@@ -82,7 +101,7 @@ export function FindBox({ d }: { d: Data }) {
     <section className="find-box" aria-label="Find or build a workout">
       <form className="fb-field" onSubmit={(e) => { e.preventDefault(); go(); (document.activeElement as HTMLElement | null)?.blur(); }}>
         <SearchIcon size={18} />
-        <input value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setQ(""); }} placeholder="“Chest & triceps, 30 min”"
+        <input value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setQ(""); }} placeholder="Search exercises, programs..."
           aria-label="Type or say what you want to train" enterKeyHint="search" />
         {text ? <button type="button" className="fb-x" aria-label="Clear" onClick={() => { setText(""); setQ(""); }}>✕</button>
           : <MicButton icon label="Say it" onText={(t) => { setText(t); go(t); }} />}
@@ -90,8 +109,8 @@ export function FindBox({ d }: { d: Data }) {
       {!q && (
         <div className="chips fb-chips">
           {CHIPS.map(([n, href]) => <Link key={n} className="chip" href={href}>{n}</Link>)}
-          <button className="chip fb-g" onClick={() => setPlanning(true)}>📅 A plan</button>
-          <Link className="chip fb-g" href="/saved?tab=mine">★ Mine</Link>
+          <button className="chip fb-g" onClick={() => setPlanning(true)}><Li k="calendar" size={15} /> A plan</button>
+          <Link className="chip fb-g" href="/saved?tab=mine"><Li k="pencil" size={15} /> Mine</Link>
         </div>
       )}
       {q && (
@@ -117,7 +136,21 @@ export function FindBox({ d }: { d: Data }) {
                 : <button className="btn block" onClick={toBag}>Put them in my bag</button>}
             </div>
           </>}
-          {!ready.length && !picks.length && <span className="small muted">Nothing for “{q}” yet. Try a body part, like chest or legs, and a time.</span>}
+          {named.length > 0 && <>
+            <span className="label">Exercises</span>
+            <div className="card song-list">
+              {named.map((e) => { const on = inQueue(d, e.id); return (
+                <button key={e.id} className="fb-row" onClick={() => toggleQueue(e.id)} aria-pressed={on}>
+                  <span className="grow"><b>{e.name}</b><small>{[mainMuscle(e), e.mine ? "Mine" : e.equipment].filter(Boolean).join(" · ")}</small></span>
+                  <span className={`fb-add ${on ? "on" : ""}`} aria-label={on ? `${e.name} is in your bag` : `Add ${e.name}`}>{on ? "✓" : <Li k="plus" size={18} />}</span>
+                </button>
+              ); })}
+            </div>
+          </>}
+          {!exact && !making && (
+            <button className="add-own" onClick={() => setMaking(true)}><Li k="plus" size={18} /> <span>Add “{q}” as my own exercise</span></button>
+          )}
+          {making && <AddMine name={q} onCancel={() => setMaking(false)} onAdd={(e) => { toggleQueue(e.id); setMaking(false); setText(""); setQ(""); }} />}
         </div>
       )}
       {planning && <PlanStart d={d} onClose={() => setPlanning(false)} />}

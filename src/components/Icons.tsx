@@ -50,7 +50,8 @@ export const BagIcon = ({ size }: P) => (
 export function OpenClose({ open, size = 18 }: { open: boolean; size?: number }) {
   return (
     <span className={`oc ${open ? "is-open" : ""}`} aria-hidden>
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 12h12" />{!open && <path d="M12 6v12" />}</svg>
+      {/* Stone look (owner's mockups, Dec 16): a quiet chevron, › when shut, turned down when open. */}
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 6l6 6-6 6" /></svg>
     </span>
   );
 }

@@ -3,6 +3,7 @@
 // Log food and drinks with their numbers (owner, Dec 10): type it, snap a photo or scan a barcode. GIDDIT fills in
 // calories, protein, carbs and fat; you can change any number before saving. Today's totals sit on top, against an
 // optional daily goal ("2,200 goal − 1,240 food = 960 left").
+import { Em } from "@/components/LineIcons";
 import { useEffect, useRef, useState } from "react";
 import { validCode } from "@/lib/nutrition";
 import { lookupBarcode, macroLine, photoToBase64, recognize, sumFoods, totals, type Food } from "@/lib/food";
@@ -85,7 +86,7 @@ export function AddFood({ cat, time, set, onSaved }: { cat: MealCategory; time: 
     <div className="stack-sm">
       <div className="food-modes" role="tablist" aria-label="How to add">
         {([["type", "✍️", "Type"], ["photo", "📷", "Photo"], ["scan", "▦", "Scan"]] as const).map(([k, ic, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={mode === k} className={mode === k ? "on" : ""} onClick={() => { setMode(k); setMsg(""); if (k === "photo") file.current?.click(); }}><span aria-hidden>{ic}</span> {l}</button>
+          <button key={k} type="button" role="tab" aria-selected={mode === k} className={mode === k ? "on" : ""} onClick={() => { setMode(k); setMsg(""); if (k === "photo") file.current?.click(); }}><span aria-hidden><Em e={ic} size={16} /></span> {l}</button>
         ))}
       </div>
 
@@ -109,7 +110,7 @@ export function AddFood({ cat, time, set, onSaved }: { cat: MealCategory; time: 
       <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={(ev) => { void photo(ev.target.files?.[0]); ev.target.value = ""; }} aria-label="Photo of your food" />
       {mode === "photo" && !items.length && (
         <button type="button" className="food-drop" onClick={() => file.current?.click()} disabled={busy}>
-          <span aria-hidden style={{ fontSize: 28 }}>📷</span><b>{busy ? "Looking…" : "Take or choose a photo"}</b><span className="small muted">A plate, a drink, or a nutrition label</span>
+          <span aria-hidden><Em e="📷" size={28} /></span><b>{busy ? "Looking…" : "Take or choose a photo"}</b><span className="small muted">A plate, a drink, or a nutrition label</span>
         </button>
       )}
       {mode === "scan" && !items.length && <BarcodeScan onCode={scanned} busy={busy} />}
