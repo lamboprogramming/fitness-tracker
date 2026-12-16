@@ -24,6 +24,8 @@ import { addDays, duration, shortDate, todayKey } from "@/lib/dates";
 import { materialize, occurrences } from "@/lib/routines";
 import type { Data, Workout } from "@/lib/types";
 import { DoneMenu } from "@/components/DoneMenu";
+import { busyWeek, hideWhisper, swapToQuick } from "@/lib/whisper";
+import { XIcon } from "@/components/Icons";
 import { ActionMenu, MI } from "@/components/ActionMenu";
 import { update } from "@/lib/store";
 import { countExercises, elapsedSeconds, estimateSeconds, sortedWorkouts } from "@/lib/workouts";
@@ -147,9 +149,11 @@ function HomeBody({ d }: { d: Data }) {
 
       {view === "today" && (
         <>
+          {/* Shortcuts (owner, Dec 15; a pill strip under the week, Dec 16): a fixed set, only things not already one
+              tap away. Water drops out when it's docked in Today's food. Optional: Edit Home shows 6, 3 or none. */}
+          {quickShow(d) > 0 && <QuickRow d={d} docked={show("meals") && wants(d, "food") && wants(d, "water")} />}
+          <BusyWeek d={d} />
           {show("today") && <TodayHero d={d} />}
-          {/* Shortcuts (owner, Dec 15): a fixed 6, only things not already one tap away. Optional: Edit Home shows 6, 3 or none. */}
-          {quickShow(d) > 0 && <QuickRow d={d} />}
           {newcomer && <StartCards d={d} planned={!emptyAhead || all.some((w) => w.date === today && w.status !== "completed")} />}
           {/* No big Find / Build buttons (owner, Dec 15): the Build icon goes straight to the builder, and Workouts
               has Find a workout and Build your own. */}
@@ -198,6 +202,29 @@ function StartCards({ d, planned }: { d: Data; planned: boolean }) {
           <button className="icon-btn sm" aria-label="Not now" onClick={hide}>✕</button>
         </div>
       )}
+    </section>
+  );
+}
+
+/** "Busy week? Swap" (Luchainz, Dec 16): one quiet line when 2+ planned days slipped. Swap = a short Quick Workout
+ *  for the same area on the same day (Undo for a few seconds); × hides it until next week. */
+function BusyWeek({ d }: { d: Data }) {
+  const today = todayKey();
+  const w = busyWeek(d, today);
+  const [undo, setUndo] = useState<null | (() => void)>(null);
+  if (undo) return (
+    <div className="whisper done" role="status">
+      <span className="grow">Swapped. A shorter one is on your week.</span>
+      <button className="link" onClick={() => { undo(); setUndo(null); }}>Undo</button>
+    </div>
+  );
+  if (!w) return null;
+  const day = w.target.date === today ? "" : w.target.date === addDays(today, 1) ? " tomorrow" : ` on ${WEEKDAY[new Date(`${w.target.date}T12:00:00`).getDay()]}`;
+  return (
+    <section className="whisper" aria-label="Busy week?">
+      <span className="grow">Busy week? Swap{day} to a {w.mins}-min {w.area}</span>
+      <button className="pill-btn solid" onClick={() => { const back = swapToQuick(d, w); setUndo(() => back); setTimeout(() => setUndo(null), 6000); }} aria-label={`Swap ${w.target.name} for ${w.name}`}>Swap</button>
+      <button className="wh-x" aria-label="Not this week" onClick={() => hideWhisper(w.key, today)}><XIcon size={16} /></button>
     </section>
   );
 }

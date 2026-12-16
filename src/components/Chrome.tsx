@@ -7,7 +7,7 @@ import { useAccount } from "@/lib/account";
 import { loadSimilar, shareLearning } from "@/lib/learn";
 import { useData } from "@/lib/store";
 import type { Data, Workout } from "@/lib/types";
-import { YouIcon, ActivityIcon, ChevronLeft, DumbbellIcon, HomeIcon, PlayIcon } from "./Icons";
+import { YouIcon, ActivityIcon, ChevronLeft, DumbbellIcon, HomeIcon, MicIcon, PlayIcon } from "./Icons";
 import { Assistant, Sparkle, openAssistant } from "./Assistant";
 import { giddOn } from "@/lib/helpWith";
 import { update } from "@/lib/store";
@@ -71,7 +71,7 @@ export function TabBar({ d }: { d: Data }) {
         // Giddit is the middle button when he's on (owner, Dec 15): tap and talk. The workout in progress lives in the
         // Live pill at the top instead. With Giddit off, the middle button stays Train / Live as before.
         <button className="train-tab gidd-tab" aria-label="Talk to Giddit" aria-haspopup="dialog" onClick={() => openAssistant(undefined, true)}>
-          <span className="train-ic"><Sparkle size={26} /></span><span className="train-label">Giddit</span>
+          <span className="train-ic"><MicIcon size={24} /></span><span className="train-label">Giddit</span>
         </button>
       ) : (
       <Link href={t.href} className={`train-tab ${onTrain ? "on" : ""} ${t.live ? (t.w?.status === "paused" ? "live paused" : "live") : ""}`} aria-label={t.live ? "Back to your workout in progress" : "Train: your next workout"}>

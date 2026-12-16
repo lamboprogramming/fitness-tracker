@@ -77,9 +77,14 @@ export function TodayHero({ d }: { d: Data }) {
     return (
       <section className={`hero-card ${curatedOf(planned.libraryId) ? "hero-cu" : ""}`} style={cuStyle(planned.libraryId)} aria-label="Today's workout">
         <div className="between" style={{ alignItems: "flex-start" }}><span className="hero-label">Today&apos;s workout</span>{mins > 28 && xBtn}</div>
-        <Link href={`/workout/${planned.id}`} className="hero-title">{planned.name || "Workout"}</Link>
-        <span className="hero-tags">{partsOf(planned).join(" · ")} · ~{express ? Math.min(25, mins) : mins} min</span>
-        <button className="hero-cta" onClick={() => { if (express) shortenWorkout(planned.id); startNow(planned.id); router.push(`/workout/${planned.id}`); }}><PlayIcon size={18} /> Start Workout</button>
+        {/* One row (Dec 16): name and parts on the left, a Start pill on the right, so the card stays short. */}
+        <div className="hero-row">
+          <span className="hero-txt">
+            <Link href={`/workout/${planned.id}`} className="hero-title">{planned.name || "Workout"}</Link>
+            <span className="hero-tags">{partsOf(planned).join(" · ")} · ~{express ? Math.min(25, mins) : mins} min</span>
+          </span>
+          <button className="hero-cta pill" onClick={() => { if (express) shortenWorkout(planned.id); startNow(planned.id); router.push(`/workout/${planned.id}`); }}>Start</button>
+        </div>
       </section>
     );
   }
@@ -87,9 +92,13 @@ export function TodayHero({ d }: { d: Data }) {
     return (
       <section className="hero-card" aria-label="Today's workout">
         <span className="hero-label">Today&apos;s workout</span>
-        <h2 className="hero-title">{routine.routine.name}</h2>
-        <span className="hero-tags">{partsOf(routine.routine).join(" · ")}</span>
-        <button className="hero-cta" onClick={() => { const id = materialize(routine); startNow(id); router.push(`/workout/${id}`); }}><PlayIcon size={18} /> Start Workout</button>
+        <div className="hero-row">
+          <span className="hero-txt">
+            <h2 className="hero-title">{routine.routine.name}</h2>
+            <span className="hero-tags">{partsOf(routine.routine).join(" · ")}</span>
+          </span>
+          <button className="hero-cta pill" onClick={() => { const id = materialize(routine); startNow(id); router.push(`/workout/${id}`); }}>Start</button>
+        </div>
       </section>
     );
   }
@@ -350,13 +359,13 @@ const QUICK_START = ["journal", "water", "build", "meals", "awards"]; // Luchain
  *  Optional: Edit Home › Shortcuts shows all 6, the first 3, or none. */
 export const QUICK_MAX = 6;
 export const quickShow = (d: Data) => d.quickShow ?? QUICK_MAX;
-export function QuickRow({ d }: { d: Data }) {
+export function QuickRow({ d, docked = false }: { d: Data; /** water already sits in Today's food: leave its pill out */ docked?: boolean }) {
   const today = todayKey();
   const e = d.journal[today];
   const oz = waterOz(e);
   const [timerOpen, setTimerOpen] = useState(false);
   const ok = (q: (typeof QUICK)[number]) => !q.needs || (q.needs === "giddit" ? giddOn(d) : wants(d, q.needs));
-  const keys = QUICK_START.filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); }).slice(0, quickShow(d));
+  const keys = QUICK_START.filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q) && !(docked && k === "water"); }).slice(0, quickShow(d));
   const addWater = () => update((x) => {
     const j = (x.journal[today] ??= blankEntry(today));
     j.waterOz = waterOz(j) + 8;
@@ -375,33 +384,29 @@ export function QuickRow({ d }: { d: Data }) {
   const [undoOz, setUndoOz] = useState<number | null>(null);
   const [fixing, setFixing] = useState(false);
   useEffect(() => { if (undoOz === null) return; const t = setTimeout(() => setUndoOz(null), 4000); return () => clearTimeout(t); }, [undoOz]);
-  const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "+8 oz") : k === "journal" && e?.notes?.trim() ? "Today ✓" : "");
-  const icon = (q: (typeof QUICK)[number], withSub = true) => (
-    <><span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>{withSub && sub(q.k) && <small className="num">{sub(q.k)}</small>}</>
+  const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "") : k === "journal" && e?.notes?.trim() ? "✓" : "");
+  // A slim strip of pills under the week (Dec 16), so Coming up and Today's food stay above the fold on small phones.
+  const pill = (q: (typeof QUICK)[number]) => (
+    <><span className={`ps-ic ${q.tone ?? ""}`} aria-hidden>{q.ic}</span>{q.name}{sub(q.k) && <small className="num">{sub(q.k)}</small>}</>
   );
   return (
-    <section className="card quick" aria-label="Shortcuts">
-      <div className="quick-top">
-        <b>Shortcuts</b>
-      </div>
-      <div className="quick-grid">
-        {keys.map((k) => {
-          const q = QUICK.find((x) => x.k === k)!;
-          if (q.href) return <Link key={k} href={q.href} className="quick-ic">{icon(q)}</Link>;
-          if (k === "water") return (
-            <button key={k} className="quick-ic" aria-label={`Add 8 ounces of water. ${oz} ounces today`}
-              onClick={(ev) => { if ((ev.target as HTMLElement).closest("small") && oz) { setFixing(true); return; } setUndoOz(oz); addWater(); }}>{icon(q)}</button>
-          );
-          return <button key={k} className="quick-ic" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{icon(q)}</button>;
-        })}
-      </div>
+    <nav className="pill-strip" aria-label="Shortcuts">
+      {keys.map((k) => {
+        const q = QUICK.find((x) => x.k === k)!;
+        if (q.href) return <Link key={k} href={q.href} className="ps-pill">{pill(q)}</Link>;
+        if (k === "water") return (
+          <button key={k} className="ps-pill" aria-label={`Add 8 ounces of water. ${oz} ounces today`}
+            onClick={(ev) => { if ((ev.target as HTMLElement).closest("small") && oz) { setFixing(true); return; } setUndoOz(oz); addWater(); }}>{pill(q)}</button>
+        );
+        return <button key={k} className="ps-pill" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{pill(q)}</button>;
+      })}
       {timerOpen && <RestTimerSheet onClose={() => setTimerOpen(false)} />}
       {undoOz !== null && !fixing && (
         <div className="undo-bar" role="status"><span className="grow">+8 oz water · {oz} oz today</span>
           <button className="link" onClick={() => { setWater(undoOz); setUndoOz(null); }}>Undo</button></div>
       )}
       {fixing && <CountSheet title="Water today" value={oz} step={8} unit="oz" onChange={setWater} onClose={() => setFixing(false)} />}
-    </section>
+    </nav>
   );
 }
 
@@ -457,18 +462,6 @@ function endStale(id: string) {
 }
 
 /** One way to fix any tap counter (owner, Dec 15): − / + in steps, the total in the middle, Done. */
-export function CountSheet({ title, value, step, unit, onChange, onClose }: { title: string; value: number; step: number; unit: string; onChange: (v: number) => void; onClose: () => void }) {
-  return (
-    <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(ev) => ev.stopPropagation()}>
-        <div className="between"><h2 className="h2" style={{ margin: 0 }}>{title}</h2><button className="icon-btn sm" aria-label="Close" onClick={onClose}><XIcon size={18} /></button></div>
-        <div className="count-row">
-          <button className="count-btn" aria-label={`${step} ${unit} less`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - step))}>−</button>
-          <b className="num count-val">{value} <small>{unit}</small></b>
-          <button className="count-btn" aria-label={`${step} ${unit} more`} onClick={() => onChange(value + step)}>+</button>
-        </div>
-        <button className="btn primary block" onClick={onClose}>Done</button>
-      </div>
-    </div>
-  );
-}
+
+import { CountSheet } from "./Water";
+export { CountSheet };

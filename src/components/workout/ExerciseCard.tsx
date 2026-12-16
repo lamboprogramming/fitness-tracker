@@ -10,11 +10,12 @@ import { ExerciseControls, REST_OPTIONS, restText, weightRange } from "../Exerci
 import { ExerciseThumb } from "../ExerciseFigure";
 import { CheckIcon, PlayIcon } from "../Icons";
 import { TimerIcon } from "./ExtrasCard";
-import { isBarbell, Plates } from "./Plates";
+import { isBarbell, Plates, platesPerSide } from "./Plates";
 import { ActionMenu, MI } from "../ActionMenu";
 import { editLabel, saveShareTops } from "../RowMenus";
 import { useData } from "@/lib/store";
 import { videoUrl } from "@/lib/content/howto";
+import { NumPad } from "./NumPad";
 
 const IDEAS = ["Push-up", "Bodyweight squat", "Glute bridge", "Band row", "Mountain climber"];
 
@@ -23,11 +24,15 @@ export type SetRun = { euid: string; idx: number; endsAt: number };
 /** One exercise in a workout (3.10): set rows with checks, timed sets, + Add set, and the ⋯ menu. */
 export function ExerciseCard({
   e, hiit, others, last, canCheck, canEdit, run, now, suggestion,
-  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media, live = false, onUp, onDown, upTo, downTo, focus, onFocus,
+  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media, live = false, onUp, onDown, upTo, downTo, focus, onFocus, nextUp, stepUp,
 }: {
   /** Focus list (owner, Dec 16): mid-workout only the exercise you're on is open, showing just the set you're on.
    *  "now" = that exercise, "next" = the one after it; the rest are one line. Tap a line to make it the one you're on. */
   focus?: "now" | "next" | null;
+  /** "Next: Cable Flyes · 3 sets" under Log set (Dec 16), so you know what's coming without opening the list. */
+  nextUp?: string | null;
+  /** Felt easy twice in a row → the next sets start a little heavier (lib/swap autoStep). */
+  stepUp?: string | null;
   onFocus?: () => void;
   /** Move one slot within its part (owner, Dec 15), with the exercise it lands above / below. */
   onUp?: () => void; onDown?: () => void; upTo?: string; downTo?: string;
@@ -58,6 +63,7 @@ export function ExerciseCard({
   const [why, setWhy] = useState(false); // ⓘ on the last-time line shows the full sentence
   const [justTick, setJustTick] = useState<number | null>(null); // the plate drop plays only on the set you just ticked
   const [allSets, setAllSets] = useState(false); // Focus list: "All sets" opens every row again
+  const [pad, setPad] = useState<null | "weight" | "reps">(null); // tap the big number → a number pad (Dec 16)
   const done = e.sets.filter((s) => s.done).length;
   const allDone = done === e.sets.length && e.sets.length > 0;
   const first = e.sets[0];
@@ -79,8 +85,8 @@ export function ExerciseCard({
   const setView = (k: number) => {
     const s = e.sets[k];
     const lastW = (lastDone[k] ?? lastDone[lastDone.length - 1])?.weight ?? "";
-    const shown = s.weight || lastW || (k > 0 ? e.sets[k - 1]?.weight ?? "" : "");
-    const body = !s.weight && !lastW && /bodyweight|band/i.test(e.equipment);
+    const shown = s.weight || stepUp || lastW || (k > 0 ? e.sets[k - 1]?.weight ?? "" : "");
+    const body = !s.weight && !lastW && !stepUp && /bodyweight|band/i.test(e.equipment);
     const upd = (fn: (x: WorkoutExercise["sets"][number]) => void) => onChange((x) => ({ ...x, sets: x.sets.map((ss, j) => { if (j !== k) return ss; const c = { ...ss }; fn(c); return c; }) }));
     return { s, shown, body, upd };
   };
@@ -101,7 +107,7 @@ export function ExerciseCard({
           <span className="grow">
             <b>{e.name}</b>
             <span className="small muted" style={{ display: "block" }}>
-              {allDone ? <>✓ {e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {doneLine}</> : <>{focus === "next" ? "Up next · " : ""}{done ? `${done} of ${e.sets.length} sets` : `${e.sets.length} ${e.sets.length === 1 ? "set" : "sets"}`}</>}
+              {allDone ? <>✓ {e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {doneLine}</> : <>{done ? `${done} of ${e.sets.length} sets` : `${e.sets.length} ${e.sets.length === 1 ? "set" : "sets"}`}</>}
             </span>
           </span>
           <span className="fx-go" aria-hidden>›</span>
@@ -160,7 +166,7 @@ export function ExerciseCard({
         )}
       </div>
 
-      {suggestion && (
+      {suggestion && !(focusMode && focus === "now") && (
         // One slim line (owner, Dec 10): "Last 3 × 12 · 30 lb ✓  ⓘ  [↑ 35 lb]". ⓘ shows the full reason.
         <div className="suggest slim">
           <span className="grow sg-short">{suggestion.short}</span>
@@ -218,33 +224,70 @@ export function ExerciseCard({
         if (at < 0) return <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setAllSets(true)}>✓ {doneLine || "All sets done"} · All sets</button>;
         const { s, shown, body, upd } = setView(at);
         const running = run && run.euid === e.uid && run.idx === at;
+        // "Last: 50 lb × 10" (Dec 16): what you did last time on this set, so you know what to beat. Giddit's
+        // step up, when there is one, sits on the same line as one small chip.
+        const prev = lastDone[at] ?? lastDone[lastDone.length - 1];
+        const lastTxt = prev ? `Last: ${prev.weight ? `${weightText(prev.weight, last?.equipment ?? e.equipment)} × ` : ""}${last?.kind === "timed" ? clock(prev.target) : prev.target}` : null;
+        const up = !stepUp && canEdit && suggestion?.weight && Number(suggestion.weight) > (Number(shown) || 0) ? suggestion.weight : null;
+        const step = (n: number) => upd((x) => { x.weight = String(Math.max(0, (Number(x.weight || shown) || 0) + n)); });
+        const rstep = (n: number) => upd((x) => { x.target = Math.max(1, x.target + n); });
         return (
           <div className="fx-set">
             <div className="between">
               <span className="small muted">Set {at + 1} of {e.sets.length}{done ? <> · ✓ {doneLine}</> : null}</span>
               <button className="link small" onClick={() => setAllSets(true)}>All sets</button>
             </div>
-            <div className="fx-big">
-              {body ? <span className="fx-step"><b className="num">Body</b><small>weight</small></span> : (
-                <span className="fx-step">
-                  <button aria-label="5 lb less" onClick={() => upd((x) => { x.weight = String(Math.max(0, (Number(x.weight || shown) || 0) - 5)); })}>−</button>
-                  {isBarbell(e)
-                    ? <button className="fx-val" onClick={() => setPlateFor(plateFor === at ? null : at)} aria-label={`Plates for ${shown || 0} lb`}><b className="num u">{shown || 0}</b><small>lb</small></button>
-                    : <span className="fx-val"><b className="num">{shown || 0}</b><small>lb</small></span>}
-                  <button aria-label="5 lb more" onClick={() => upd((x) => { x.weight = String((Number(x.weight || shown) || 0) + 5); })}>+</button>
-                </span>
+            {(lastTxt || up) && (
+              <div className="fx-last">
+                {lastTxt && <span className="num">{lastTxt}</span>}
+                {stepUp && !s.weight && <span className="fx-auto" title="It felt easy the last two times">Up +{Number(stepUp) - (Number(prev?.weight) || 0)} lb from last time</span>}
+                {up && <button className="fx-up" onClick={() => onChange((x) => ({ ...x, sets: x.sets.map((ss) => (ss.done ? ss : { ...ss, weight: up })) }))} aria-label={`Use ${up} lb, Giddit's step up`}>Try {up} lb ↑</button>}
+              </div>
+            )}
+            <div className="fx-rows">
+              {body ? (
+                <div className="fx-r"><span className="fx-k">Weight</span><b className="fx-n num">Body<small>weight</small></b></div>
+              ) : (
+                <div className="fx-r">
+                  <span className="fx-k">Weight</span>
+                  <span className="fx-nw">
+                    <button className="fx-n num" onClick={() => setPad("weight")} aria-label={`${shown || 0} pounds. Tap to type a weight`}>{shown || 0}<small>lb</small></button>
+                    {/* Plate math (Dec 16): what goes on each side of a 45 lb bar, right under the number. */}
+                    {isBarbell(e) && Number(shown) >= 45 && <span className="fx-plates num">{platesPerSide(Number(shown)).join(" + ") || "Empty bar"}{platesPerSide(Number(shown)).length ? " per side" : ""}</span>}
+                  </span>
+                  <span className="fx-pm">
+                    <button aria-label="5 lb less" onClick={() => step(-5)}>−</button>
+                    <button aria-label="5 lb more" onClick={() => step(5)}>+</button>
+                  </span>
+                </div>
               )}
-              <span className="fx-step">
-                <button aria-label={`One ${timed ? "second" : "rep"} less`} onClick={() => upd((x) => { x.target = Math.max(1, x.target - (timed ? 5 : 1)); })}>−</button>
-                <span className="fx-val">{running ? <b className="num accent">{clock(Math.max(0, Math.ceil((run.endsAt - now) / 1000)))}</b> : <b className="num">{timed ? clock(s.target) : s.target}</b>}<small>{timed ? "time" : "reps"}</small></span>
-                <button aria-label={`One ${timed ? "second" : "rep"} more`} onClick={() => upd((x) => { x.target += timed ? 5 : 1; })}>+</button>
-              </span>
+              <div className="fx-r">
+                <span className="fx-k">{timed ? "Time" : "Reps"}</span>
+                {running ? <b className="fx-n num accent">{clock(Math.max(0, Math.ceil((run.endsAt - now) / 1000)))}</b>
+                  : <button className="fx-n num" onClick={() => setPad("reps")} aria-label={`${timed ? clock(s.target) : `${s.target} reps`}. Tap to type it`}>{timed ? clock(s.target) : s.target}</button>}
+                <span className="fx-pm">
+                  <button aria-label={`One ${timed ? "second" : "rep"} less`} onClick={() => rstep(timed ? -5 : -1)}>−</button>
+                  <button aria-label={`One ${timed ? "second" : "rep"} more`} onClick={() => rstep(timed ? 5 : 1)}>+</button>
+                </span>
+              </div>
             </div>
             {plateFor === at && <div className="ck-plates"><Plates total={Number(shown) || 45} /></div>}
             {timed && !running ? (
               <button className="fx-log" onClick={() => onRunSet(at)}><PlayIcon size={18} /> Start set</button>
             ) : (
-              <button className="fx-log" disabled={!canCheck} onClick={() => { if (!s.weight && shown) upd((x) => { x.weight = shown; }); onToggleSet(at); }}>Log set <CheckIcon size={18} /></button>
+              <button className="fx-log" disabled={!canCheck} onClick={() => { if (!s.weight && shown) upd((x) => { x.weight = shown; }); onToggleSet(at); }}>Log set</button>
+            )}
+            {nextUp && <span className="fx-next">Next: {nextUp}</span>}
+            {pad && (
+              <NumPad
+                title={pad === "weight" ? "Weight" : timed ? "Time" : "Reps"}
+                unit={pad === "weight" ? "lb" : timed ? "sec" : "reps"}
+                value={pad === "weight" ? Number(shown) || 0 : s.target}
+                steps={pad === "weight" ? [-5, 5, 10] : timed ? [-15, 15, 30] : [-1, 1, 5]}
+                barbell={pad === "weight" && isBarbell(e)}
+                onDone={(v) => { if (pad === "weight") upd((x) => { x.weight = String(Math.max(0, v)); }); else upd((x) => { x.target = Math.max(1, Math.round(v)); }); setPad(null); }}
+                onClose={() => setPad(null)}
+              />
             )}
           </div>
         );
@@ -254,8 +297,8 @@ export function ExerciseCard({
           <div className="ck-sets">
             {e.sets.map((s, k) => {
               const lastW = ((ls) => (ls[k] ?? ls[ls.length - 1])?.weight ?? "")(last?.sets.filter((x) => x.done) ?? []);
-              const shown = s.weight || lastW || (k > 0 ? e.sets[k - 1]?.weight ?? "" : "");
-              const body = !s.weight && !lastW && /bodyweight|band/i.test(e.equipment);
+              const shown = s.weight || (s.done ? "" : stepUp) || lastW || (k > 0 ? e.sets[k - 1]?.weight ?? "" : "");
+              const body = !s.weight && !lastW && !stepUp && /bodyweight|band/i.test(e.equipment);
               const upd = (fn: (x: WorkoutExercise["sets"][number]) => void) => onChange((x) => ({ ...x, sets: x.sets.map((ss, j) => { if (j !== k) return ss; const c = { ...ss }; fn(c); return c; }) }));
               const running = run && run.euid === e.uid && run.idx === k;
               return (

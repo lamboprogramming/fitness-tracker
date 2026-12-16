@@ -23,6 +23,12 @@ import { blankEntry } from "@/lib/journal";
 import { update } from "@/lib/store";
 import { helpList, wants } from "@/lib/helpWith";
 import { C_CARB, C_FAT, C_PRO } from "./FoodBits";
+import { giddOn } from "@/lib/helpWith";
+import { mealAsk } from "@/lib/mealPicks";
+import { openAssistant } from "../Assistant";
+import { CountSheet, addWater, setWaterTo } from "../Water";
+import { DropIcon, SearchIcon } from "../Icons";
+
 
 // On Nutrition (owner, Dec 16: "1 thing that matters… build it and around it easily") the same card is the whole page:
 // ‹ › days above it, a water line inside it, and two buttons: + Log food and ⚒ Plan. Goals, the water goal and What to
@@ -47,10 +53,13 @@ export function TodayFood({ d, date = todayKey(), full = false, startPlan = fals
   // Your meal plan's meals for today, until they're logged.
   // (Not the one you logged and then added to the plan.)
   const plan = date === today ? (d.mealPlan?.meals ?? []).filter((m) => m.items.trim() && !(d.journal[date]?.meals ?? []).some((x) => x.said === m.items || x.text === m.label) && !groups.some((g) => g.items === m.items)) : [];
-  const showWater = full && wants(d, "water");
+  // Water (Dec 16): one line at the bottom of this card, on Home and on Nutrition. Tap +8 oz (Undo), tap the number to fix it.
+  const showWater = wants(d, "water") && !future;
+  const [fixWater, setFixWater] = useState(false);
   const oz = waterOz(d.journal[date]);
   const wGoal = d.waterGoal ?? 100;
-  const drink = (n: number) => update((x) => { const j = (x.journal[date] ??= blankEntry(date)); j.waterOz = Math.max(0, waterOz(j) + n); j.updatedAt = Date.now(); });
+  const setOz = (to: number) => setWaterTo(date, to);
+  const findMeal = () => { if (giddOn(d)) openAssistant(mealAsk(d, left, g.protein - t.eaten.protein), false, true); else router.push("/food/find"); };
   const waterSwitch = () => update((x) => { const l = helpList(x); x.helpWith = l.includes("water") ? l.filter((k) => k !== "water") : [...l, "water"]; });
   const title = date === today ? "Today's food" : date === addDays(today, 1) ? "Tomorrow's food" : `Food · ${shortDate(date)}`;
 
@@ -74,14 +83,16 @@ export function TodayFood({ d, date = todayKey(), full = false, startPlan = fals
           <span className="small muted num">of {g.kcal.toLocaleString()}</span>
         </div>
         <span className="ft-bar" aria-hidden><i style={{ width: `${pct(t.eaten.kcal)}%` }} /><i className="pl" style={{ width: `${Math.min(100 - pct(t.eaten.kcal), pct(t.planned.kcal))}%` }} /></span>
-        <div className="ft-macros num">
+        {/* Home keeps the card short (Dec 16: everything above the fold): calories left only; the macro bars and
+            micros live on Nutrition, one tap away. */}
+        {full && <div className="ft-macros num">
           {([["Protein", future ? t.planned.protein : t.eaten.protein, g.protein, C_PRO], ["Carbs", future ? t.planned.carbs : t.eaten.carbs, g.carbs, C_CARB], ["Fat", future ? t.planned.fat : t.eaten.fat, g.fat, C_FAT]] as const).map(([l, v, goal, c]) => (
             <span key={l}><b>{Math.round(v)}<small>/{goal} g</small></b><i style={{ background: c, width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%` }} /><small className="muted">{l}</small></span>
           ))}
-        </div>
+        </div>}
         {!future && t.planned.kcal > 0 && <span className="small muted num">+ {t.planned.kcal.toLocaleString()} cal planned · tap ○ when you eat it</span>}
       </div>}
-      {!future && <MicrosFold m={t.micros.m} />}
+      {!future && full && <MicrosFold m={t.micros.m} />}
 
       {(groups.length > 0 || plan.length > 0) && (
         <div className="ft-rows">
@@ -115,20 +126,20 @@ export function TodayFood({ d, date = todayKey(), full = false, startPlan = fals
         </div>
       )}
 
+      <div className="ft-btns">
+        <button className="btn ft-add" onClick={() => setLogging(true)}>+ {future ? "Plan food" : groups.length ? "Log more" : "Log food"}</button>
+        {!future && <button className="btn ft-find" onClick={findMeal}><SearchIcon size={16} /> Find a meal</button>}
+        {full && <button className="btn ft-plan" onClick={() => setPlanning(true)} aria-label="Plan meals">⚒ Plan</button>}
+      </div>
+
       {showWater && (
         <div className="ft-water">
-          <span aria-hidden>💧</span>
-          <span className="ft-wbar" aria-hidden><i style={{ width: `${Math.min(100, (oz / Math.max(1, wGoal)) * 100)}%` }} /></span>
-          <span className="small num">{oz} / {wGoal} oz</span>
-          {oz > 0 && <button className="btn small" onClick={() => drink(-8)} aria-label="Take off 8 ounces">−</button>}
-          <button className="btn small primary" onClick={() => drink(8)} aria-label="Add 8 ounces of water">+8 oz</button>
+          <DropIcon size={17} />
+          <button className="ft-wtxt num" onClick={() => setFixWater(true)} aria-label={`Water: ${oz} of ${wGoal} ounces. Tap to fix it`}>Water: <b>{oz}</b> / {wGoal} oz</button>
+          <button className="pill-btn" onClick={() => { const before = oz; addWater(date, 8); setUndo({ text: `+8 oz water · ${before + 8} oz today`, fn: () => setOz(before) }); }} aria-label="Add 8 ounces of water">+ 8 oz</button>
         </div>
       )}
-
-      <div className="ft-btns">
-        <button className="btn primary grow ft-add" onClick={() => setLogging(true)}>+ {future ? "Plan food" : groups.length ? "Log more" : "Log food"}</button>
-        {full && <button className="btn ft-plan" onClick={() => setPlanning(true)}>⚒ Plan</button>}
-      </div>
+      {fixWater && <CountSheet title="Water today" value={oz} step={8} unit="oz" onChange={setOz} onClose={() => setFixWater(false)} />}
 
       {planning && <PlanStart d={d} onClose={() => setPlanning(false)} />}
       {logging && <QuickLog scan={scanFirst} date={date} meal={logging === true ? undefined : logging} onClose={() => { setLogging(null); setScanFirst(false); }} />}

@@ -7,6 +7,9 @@ import { giddOn, wants } from "@/lib/helpWith";
 import { findHits } from "@/lib/search";
 import { shareLink, shareUrl, workoutPayload } from "@/lib/share";
 import { todayKey } from "@/lib/dates";
+import { mealAsk } from "@/lib/mealPicks";
+import { dayTotals } from "@/lib/dayMeals";
+import { targets } from "@/lib/nutrition";
 import { QuickLog } from "./food/QuickLog";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -25,8 +28,8 @@ import { ProgramCard } from "./ProgramCard";
 
 export const Sparkle = ({ size = 22 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-    <path d="M10 2.5c.5 4.6 2.4 6.5 7 7-4.6.5-6.5 2.4-7 7-.5-4.6-2.4-6.5-7-7 4.6-.5 6.5-2.4 7-7z" fill="#B8F227" />
-    <path d="M18.5 13.5c.25 2.2 1.1 3.05 3.3 3.3-2.2.25-3.05 1.1-3.3 3.3-.25-2.2-1.1-3.05-3.3-3.3 2.2-.25 3.05-1.1 3.3-3.3z" fill="#B8F227" />
+    <path d="M10 2.5c.5 4.6 2.4 6.5 7 7-4.6.5-6.5 2.4-7 7-.5-4.6-2.4-6.5-7-7 4.6-.5 6.5-2.4 7-7z" fill="currentColor" />
+    <path d="M18.5 13.5c.25 2.2 1.1 3.05 3.3 3.3-2.2.25-3.05 1.1-3.3 3.3-.25-2.2-1.1-3.05-3.3-3.3 2.2-.25 3.05-1.1 3.3-3.3z" fill="currentColor" />
   </svg>
 );
 
@@ -256,7 +259,7 @@ function Drawer({ d, first, draft, setDraft, onClose, autoListen, auto, onAuto }
                   chat just asks how it can help, with up to 4 starter asks for this screen. */}
               <b>{d.profile?.firstName ? `Hey ${d.profile.firstName}, how can I help?` : "How can I help?"}</b>
               {/* Ready-made asks for this screen (owner, Dec 12: not everyone wants the mic). */}
-              <div className="ai-sugs">{suggestFor(d).map((t) => <button key={t} className="ai-sug" onClick={() => void send(t)}>{t}</button>)}</div>
+              <div className="ai-sugs">{suggestFor(d).map((t) => <button key={t} className="ai-sug" onClick={() => void send(t === FIND_MEAL ? findMealAsk(d) : t)}>{t}</button>)}</div>
             </div>
           )}
           {msgs.map((m) => (
@@ -328,6 +331,14 @@ function logLine(l: { meals: { text: string; cat: string }[]; waterOz: number; w
   ].filter(Boolean).join(" · ");
 }
 
+const FIND_MEAL = "Find a meal for my goal";
+/** "Find a meal for my goal" carries what's left today, what you avoid and the time of day (same as the Find a meal button). */
+function findMealAsk(d: Data): string {
+  const g = targets(d);
+  const t = dayTotals(d, todayKey());
+  return mealAsk(d, g.kcal - t.eaten.kcal, g.protein - t.eaten.protein);
+}
+
 /** 3 asks that fit the screen you opened Giddit from. */
 export function suggestFor(d: Data, where = whereAmI()): string[] {
   // Up to 4 starter asks (owner, Dec 15): what you'd likely want next here. Food asks only when food is on.
@@ -338,7 +349,9 @@ export function suggestFor(d: Data, where = whereAmI()): string[] {
   if (part) return pick([`Build me a ${part.toLowerCase()} workout`, `${part} plus another body part`, `${part} with supersets`, `A quick ${part.toLowerCase()} workout`]);
   if (where.startsWith("workout page")) return pick(["Make this one shorter", "Make it easier for me", "Put this on my week", food && "What should I eat after?"]);
   if (where === "Workouts") return pick(["Build a workout by body part", "Build a workout by type (HIIT, yoga, strength…)", "Plan my whole week", "Something quick, 20 minutes"]);
-  if (where === "Nutrition") return pick(["Log a meal", "Plan my meals for the week", "How much should I eat?", "Ideas for a high-protein snack"]);
+  // Home and Nutrition (Dec 16): the two things people reach for most lead. "Find a meal for my goal" only with food on.
+  if (where === "Nutrition") return pick([food && FIND_MEAL, "Adjust today's workout", "Log a meal", "Plan my meals for the week"]);
+  if (where === "Home") return pick([food && FIND_MEAL, "Adjust today's workout", "Build me a workout", "Plan my week"]);
   if (where === "You") return pick(["How am I doing?", "Change my goals", "Plan my next month", food && "Help me find what to eat"]);
   if (where === "Train") return pick(["Build my workout for today", "Something quick, 20 minutes", "I don't have a machine, swap it", "Plan my whole week"]);
   if (where === "Running") return pick(["Plan a run for me", "Help me run a faster mile", "Build me a 5K plan", "A warm-up before I run"]);

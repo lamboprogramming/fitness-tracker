@@ -71,3 +71,14 @@ export function mealPicks(d: Data, date: string, cat: MealCategory, n = 2): Meal
   }
   return out.slice(0, n);
 }
+
+/** "Find a meal" (Dec 16): Giddit, already told what's left today, what you avoid and what time it is, so the answer
+ *  fits ("Quick high-protein dinner under 550 cal"). With Giddit off it opens What to eat & why instead. */
+export function mealAsk(d: Data, kcalLeft: number, proteinLeft: number): string {
+  const h = new Date().getHours();
+  const when = h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 17 ? "snack" : "dinner";
+  const cap = kcalLeft > 150 ? ` under ${Math.round(Math.min(kcalLeft, when === "snack" ? 350 : 900) / 50) * 50} cal` : "";
+  const protein = proteinLeft >= 20 ? " high-protein" : "";
+  const avoid = (d.foodAvoid ?? []).filter(Boolean);
+  return `Find me a quick${protein} ${when}${cap}.${proteinLeft > 0 ? ` I have ${Math.round(proteinLeft)} g of protein left today.` : ""}${avoid.length ? ` Leave out ${avoid.join(", ")}.` : ""}`;
+}
