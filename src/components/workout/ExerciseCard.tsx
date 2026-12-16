@@ -23,8 +23,12 @@ export type SetRun = { euid: string; idx: number; endsAt: number };
 /** One exercise in a workout (3.10): set rows with checks, timed sets, + Add set, and the ⋯ menu. */
 export function ExerciseCard({
   e, hiit, others, last, canCheck, canEdit, run, now, suggestion,
-  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media, live = false, onUp, onDown, upTo, downTo,
+  onToggleSet, onRunSet, onChange, onRemove, onAddAfter, onSwap, onTimer, media, live = false, onUp, onDown, upTo, downTo, focus, onFocus,
 }: {
+  /** Focus list (owner, Dec 16): mid-workout only the exercise you're on is open, showing just the set you're on.
+   *  "now" = that exercise, "next" = the one after it; the rest are one line. Tap a line to make it the one you're on. */
+  focus?: "now" | "next" | null;
+  onFocus?: () => void;
   /** Move one slot within its part (owner, Dec 15), with the exercise it lands above / below. */
   onUp?: () => void; onDown?: () => void; upTo?: string; downTo?: string;
   live?: boolean; // mid-workout (owner, Dec 15): steppers on every set, Remove Set / Add Set, ⏱ starts rest on a tap
@@ -53,6 +57,7 @@ export function ExerciseCard({
   const [afterText, setAfterText] = useState("");
   const [why, setWhy] = useState(false); // ⓘ on the last-time line shows the full sentence
   const [justTick, setJustTick] = useState<number | null>(null); // the plate drop plays only on the set you just ticked
+  const [allSets, setAllSets] = useState(false); // Focus list: "All sets" opens every row again
   const done = e.sets.filter((s) => s.done).length;
   const allDone = done === e.sets.length && e.sets.length > 0;
   const first = e.sets[0];
@@ -69,8 +74,44 @@ export function ExerciseCard({
     ? `Last time: ${last.sets.filter((s) => s.done).map((s) => `${last.kind === "timed" ? clock(s.target) : s.target}${s.weight ? ` × ${weightText(s.weight, last.equipment)}` : ""}`).join(", ")}`
     : null;
 
+  // One set's numbers mid-workout: what to show when it's blank (your last time, else the set before).
+  const lastDone = last?.sets.filter((x) => x.done) ?? [];
+  const setView = (k: number) => {
+    const s = e.sets[k];
+    const lastW = (lastDone[k] ?? lastDone[lastDone.length - 1])?.weight ?? "";
+    const shown = s.weight || lastW || (k > 0 ? e.sets[k - 1]?.weight ?? "" : "");
+    const body = !s.weight && !lastW && /bodyweight|band/i.test(e.equipment);
+    const upd = (fn: (x: WorkoutExercise["sets"][number]) => void) => onChange((x) => ({ ...x, sets: x.sets.map((ss, j) => { if (j !== k) return ss; const c = { ...ss }; fn(c); return c; }) }));
+    return { s, shown, body, upd };
+  };
+  const setLine = (k: number) => { const { s, shown, body } = setView(k); const t = timed ? clock(s.target) : String(s.target); return body || !shown ? t : `${shown} lb × ${t}`; };
+  const doneLine = e.sets.map((s, k) => (s.done ? setLine(k) : null)).filter(Boolean).join(" · ");
+  const focusMode = live && focus !== undefined && !allSets;
+  const at = e.sets.findIndex((s) => !s.done && !s.skipped);
+  const setMenuRows = live ? [
+    { icon: MI.add, label: "Add a set", onClick: () => onChange((x) => { if (x.sets.length >= 10) return x; const l = x.sets[x.sets.length - 1]; return { ...x, sets: [...x.sets, { done: false, target: l?.target ?? 10, weight: l?.weight ?? "" }] }; }) },
+    ...(e.sets.length > 1 && e.sets.some((x) => !x.done) ? [{ icon: MI.minus, label: "Remove a set", sub: "The last one you haven't done", onClick: () => onChange((x) => { let j = -1; x.sets.forEach((ss, k) => { if (!ss.done) j = k; }); return j >= 0 && x.sets.length > 1 ? { ...x, sets: x.sets.filter((_, k) => k !== j) } : x; }) }] : []),
+  ] : [];
+
+  // Focus list: everything but the exercise you're on is one line.
+  if (focusMode && focus !== "now") {
+    return (
+      <article className={`ex-card fx-line ${allDone ? "all-done" : ""}`}>
+        <button className="fx-row" onClick={() => (allDone ? setAllSets(true) : onFocus?.())} aria-label={allDone ? `${e.name}, done. Show its sets` : `Go to ${e.name}`}>
+          <span className="grow">
+            <b>{e.name}</b>
+            <span className="small muted" style={{ display: "block" }}>
+              {allDone ? <>✓ {e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {doneLine}</> : <>{focus === "next" ? "Up next · " : ""}{done ? `${done} of ${e.sets.length} sets` : `${e.sets.length} ${e.sets.length === 1 ? "set" : "sets"}`}</>}
+            </span>
+          </span>
+          <span className="fx-go" aria-hidden>›</span>
+        </button>
+      </article>
+    );
+  }
+
   return (
-    <article className={`ex-card ${allDone ? "all-done" : ""}`}>
+    <article className={`ex-card ${allDone ? "all-done" : ""} ${focusMode ? "fx-now" : ""}`}>
       <div className="between" style={{ alignItems: "flex-start" }}>
         {isLibrary && (
           <Link href={`/exercises/${encodeURIComponent(e.exerciseId)}`} aria-label={`How to do ${e.name}`} style={{ flex: "none" }}>
@@ -111,6 +152,7 @@ export function ExerciseCard({
             ], [
               // Watch it here (owner, Dec 15: everything in the one ⋯): a YouTube how-to in a new tab.
               { icon: MI.play, label: "Watch on YouTube", sub: "How to do it", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); } },
+              ...setMenuRows,
               { icon: MI.edit, label: editLabel(e), onClick: () => setMenu("edit") },
               ...(media ? [{ icon: MI.camera, label: "Add a photo", onClick: () => setShoot((n) => n + 1) }] : [{ icon: MI.add, label: "Add exercise after", onClick: () => setMenu("after") }]),
               { icon: MI.remove, label: "Remove exercise", onClick: onRemove },
@@ -172,8 +214,43 @@ export function ExerciseCard({
         </div>
       )}
 
-      {live ? (
+      {focusMode && focus === "now" ? (() => {
+        if (at < 0) return <button className="link small" style={{ alignSelf: "flex-start" }} onClick={() => setAllSets(true)}>✓ {doneLine || "All sets done"} · All sets</button>;
+        const { s, shown, body, upd } = setView(at);
+        const running = run && run.euid === e.uid && run.idx === at;
+        return (
+          <div className="fx-set">
+            <div className="between">
+              <span className="small muted">Set {at + 1} of {e.sets.length}{done ? <> · ✓ {doneLine}</> : null}</span>
+              <button className="link small" onClick={() => setAllSets(true)}>All sets</button>
+            </div>
+            <div className="fx-big">
+              {body ? <span className="fx-step"><b className="num">Body</b><small>weight</small></span> : (
+                <span className="fx-step">
+                  <button aria-label="5 lb less" onClick={() => upd((x) => { x.weight = String(Math.max(0, (Number(x.weight || shown) || 0) - 5)); })}>−</button>
+                  {isBarbell(e)
+                    ? <button className="fx-val" onClick={() => setPlateFor(plateFor === at ? null : at)} aria-label={`Plates for ${shown || 0} lb`}><b className="num u">{shown || 0}</b><small>lb</small></button>
+                    : <span className="fx-val"><b className="num">{shown || 0}</b><small>lb</small></span>}
+                  <button aria-label="5 lb more" onClick={() => upd((x) => { x.weight = String((Number(x.weight || shown) || 0) + 5); })}>+</button>
+                </span>
+              )}
+              <span className="fx-step">
+                <button aria-label={`One ${timed ? "second" : "rep"} less`} onClick={() => upd((x) => { x.target = Math.max(1, x.target - (timed ? 5 : 1)); })}>−</button>
+                <span className="fx-val">{running ? <b className="num accent">{clock(Math.max(0, Math.ceil((run.endsAt - now) / 1000)))}</b> : <b className="num">{timed ? clock(s.target) : s.target}</b>}<small>{timed ? "time" : "reps"}</small></span>
+                <button aria-label={`One ${timed ? "second" : "rep"} more`} onClick={() => upd((x) => { x.target += timed ? 5 : 1; })}>+</button>
+              </span>
+            </div>
+            {plateFor === at && <div className="ck-plates"><Plates total={Number(shown) || 45} /></div>}
+            {timed && !running ? (
+              <button className="fx-log" onClick={() => onRunSet(at)}><PlayIcon size={18} /> Start set</button>
+            ) : (
+              <button className="fx-log" disabled={!canCheck} onClick={() => { if (!s.weight && shown) upd((x) => { x.weight = shown; }); onToggleSet(at); }}>Log set <CheckIcon size={18} /></button>
+            )}
+          </div>
+        );
+      })() : live ? (
         <>
+          {focus !== undefined && <button className="link small" style={{ alignSelf: "flex-end" }} onClick={() => setAllSets(false)}>Show less</button>}
           <div className="ck-sets">
             {e.sets.map((s, k) => {
               const lastW = ((ls) => (ls[k] ?? ls[ls.length - 1])?.weight ?? "")(last?.sets.filter((x) => x.done) ?? []);
@@ -213,12 +290,13 @@ export function ExerciseCard({
               );
             })}
           </div>
-          {/* Sets you can take away too (owner, Dec 15): − drops the last set you haven't done, down to one. */}
+          {/* Add / Remove a set live in the ⋯ in the Focus list (owner, Dec 16); the old row stays only without it. */}
+          {focus === undefined && (
           <div className="ck-addrow">
             <button className="ck-add" disabled={e.sets.length <= 1 || !e.sets.some((x) => !x.done)} aria-label="Remove a set"
               onClick={() => onChange((x) => { let j = -1; x.sets.forEach((ss, k) => { if (!ss.done) j = k; }); return j >= 0 && x.sets.length > 1 ? { ...x, sets: x.sets.filter((_, k) => k !== j) } : x; })}>− Remove Set</button>
             <button className="ck-add" disabled={e.sets.length >= 10} onClick={() => onChange((x) => { const l = x.sets[x.sets.length - 1]; return { ...x, sets: [...x.sets, { done: false, target: l?.target ?? 10, weight: l?.weight ?? "" }] }; })}>+ Add Set</button>
-          </div>
+          </div>)}
         </>
       ) : (<>
       <div className="stack-sm" style={{ gap: 2 }}>

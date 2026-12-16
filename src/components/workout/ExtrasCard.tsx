@@ -38,8 +38,10 @@ export function TimerIcon({ size = 18 }: { size?: number }) {
 
 /** Warm-up and After the workout cards (3.10): add anything, check off, edit, move, remove. */
 export function ExtrasCard({
-  where, extras, canCheck, canEdit, onChange, skipped, onSkip, n, open = true, onToggle, canSkip = false, onSwapAll, onRemoveAll, onTimer, current = false,
+  where, extras, canCheck, canEdit, onChange, skipped, onSkip, n, open = true, onToggle, canSkip = false, onSwapAll, onRemoveAll, onTimer, current = false, onAuto,
 }: {
+  /** One tap fills the recommended warm-up / cool-down for these parts (owner, Dec 16), with Undo. */
+  onAuto?: () => void;
   /** The part you're on now (owner, Dec 15): marked even when it's folded. */
   current?: boolean;
   where: Extra["where"];
@@ -86,7 +88,7 @@ export function ExtrasCard({
 
   if (n !== undefined && mine.length === 0 && !adding) {
     if (!canEdit) return null;
-    return <button className="sec-add add-warm" onClick={() => setAdding(true)}>+ {where === "warmup" ? "Warm-up" : "Cool-down"} <span className="small muted">· {where === "warmup" ? "recommended" : "optional"}</span></button>;
+    return <button className="sec-add add-warm" onClick={() => { if (onAuto) { onAuto(); if (!open) onToggle?.(); } else { if (!open) onToggle?.(); setAdding(true); } }}>+ {where === "warmup" ? "Warm-up" : "Cool-down"} <span className="small muted">· recommended</span></button>;
   }
   if (n !== undefined) {
     const done = mine.filter((x) => x.done).length;

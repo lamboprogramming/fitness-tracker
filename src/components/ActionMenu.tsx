@@ -23,8 +23,7 @@ export function ActionMenu({ label, top, groups, lift = 6 }: { label: string; to
     const r = btn.current.getBoundingClientRect();
     const h = card.current?.offsetHeight ?? 420;
     // Mid-workout the live dock owns the bottom (owner, Dec 15: nothing overlaps), so menus stop above it.
-    const fromDock = !!btn.current.closest(".live-dock");
-    const vh = window.innerHeight - (document.documentElement.dataset.livedock && !fromDock ? 90 : 0);
+    const vh = window.innerHeight;
     const up = r.bottom + h + 12 > vh && r.top - h - 12 > 0;
     const right = Math.max(10, window.innerWidth - r.right - 4);
     setPos({ top: up ? Math.max(10, r.top - h - lift) : Math.min(r.bottom + 6, vh - h - 10), right, up });
@@ -88,6 +87,7 @@ const s = { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "
 export const MI = {
   addEx: <svg {...s}><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12" /></svg>,
   add: <svg {...s}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M12 8v8M8 12h8" stroke="var(--amenu-bg, #1a1d1a)" strokeWidth="2.2" /></svg>,
+  minus: <svg {...s}><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></svg>,
   added: <svg {...s}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M8 12.5l2.7 2.7L16 9.5" stroke="var(--amenu-bg, #1a1d1a)" strokeWidth="2.2" /></svg>,
   star: (on: boolean) => <svg {...s}><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill={on ? "currentColor" : "none"} /></svg>,
   bookmark: (on: boolean) => <svg {...s}><path d="M6 3.5h12v17l-6-4.2-6 4.2z" fill={on ? "currentColor" : "none"} /></svg>,

@@ -44,7 +44,6 @@ import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useShare
 import { clock, duration, labelDate, shortDate, todayKey } from "@/lib/dates";
 import { countRoutineUse, toggleSaved } from "@/lib/routines";
 import { LiveDock } from "@/components/workout/LiveDock";
-import { giddOn } from "@/lib/helpWith";
 import { update } from "@/lib/store";
 import type { Data, Workout, WorkoutExercise } from "@/lib/types";
 import {
@@ -206,12 +205,13 @@ function WorkoutView({ d }: { d: Data }) {
     if (new Set(keys).size !== keys.length) update((dd) => { const x = dd.workouts[id]; if (x) mergeSameParts(x.blocks); });
   }, [d.workouts, id]);
   const [best, setBest] = useState<string | null>(null);
+  const [focusEx, setFocusEx] = useState<string | null>(null); // Focus list: the exercise you tapped to do now
   const keepUndo = (text: string) => setUndo({ text, before: structuredClone(w) });
   // Giddit's ready suggestion for this workout (Dec 12): one at most, only when it makes sense.
   const sugg = ((x: Suggestion | null) => (x && wants(d, "tips") && !hidden(d, x.key) ? x : null))(w.status === "completed" ? afterWorkout(d, w) : w.status === "planned" ? ((x) => (x?.op === "warmup" ? null : x))(forWorkout(d, w)) : null); // the empty warm-up card already asks for one here
   const onSugg = (op: NonNullable<Suggestion["op"]>) => {
     if (op === "warmup") { keepUndo("Warm-up added"); mutate((x) => setExtras(x, "warmup", [autoWarmup(x.blocks.map((b) => b.part))])); }
-    if (op === "cooldown") { keepUndo("Stretch added at the end"); mutate((x) => setExtras(x, "after", [autoCooldown(x.blocks.map((b) => b.part))])); }
+    if (op === "cooldown") { keepUndo("Cool-down added"); mutate((x) => setExtras(x, "after", [autoCooldown(x.blocks.map((b) => b.part))])); }
     if (op === "bump") { keepUndo("Up 5 lb on every weighted set"); mutate((x) => x.blocks.forEach((b) => b.exercises.forEach((e) => e.sets.forEach((st) => { const n = Number(st.weight); if (n > 0 && !st.done) st.weight = String(n + 5); })))); }
   };
 
@@ -387,34 +387,45 @@ function WorkoutView({ d }: { d: Data }) {
       </div>
 
       {(status === "in_progress" || status === "paused") ? (
-        <div className={`live-bar ${status}`} role="status">
-          {/* The clock, pause and the one ⋯ moved to the live dock at the bottom (owner, Dec 15, Maps-style bar). */}
-          {/* A glance (owner, Dec 15): how far along, in one bar and a few words. */}
-          {total > 0 && (() => {
-            const left = total - doneSets - skippedSets; const f = (total - left) / total;
-            const cheer = left <= 0 ? "All done. End it when you're ready." : left === 1 ? "Last set!" : f >= 0.8 ? "Almost done" : f >= 0.5 ? "Halfway there" : f > 0 ? "Nice start" : "Let's get started";
-            return <div className="live-prog" aria-label={`${Math.round(f * 100)}% done`}><span className="lp-bar"><span style={{ width: `${Math.round(f * 100)}%` }} /></span><span className="lp-cheer">{cheer}</span></div>;
-          })()}
+        <div className={`live-bar ${status}`}>
           {(() => {
-            // Numbered parts on top (owner, Dec 15): fill in as you finish; tap one to jump straight to it.
+            // One bar at the top (owner, Dec 16): clock, ‹ › and ⋯, then how far along and the numbered parts.
             const pd = partsDone(w); const keys = Object.keys(pd); const cur = keys.find((k) => !pd[k]);
-            if (keys.length < 2) return null;
             const nameOf = (k: string) => (k === "warmup" ? "Warm-up" : k === "after" ? "Cool-down" : sectionTitle(w.blocks.find((b) => b.uid === k)!));
-            const shown = keys.find((k) => folds.isOpen(k)) ?? cur;
+            const shown = keys.find((k) => folds.isOpen(k)) ?? cur ?? keys[0];
             const jump = (k: string) => {
               folds.setAll(keys.filter((x) => x !== k), false); folds.setAll([k], true);
               if (k === "after") setWrapOpen(true);
               setTimeout(() => document.querySelector(`[data-part="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
             };
+            const at = shown ? keys.indexOf(shown) : -1;
+            const left = total - doneSets - skippedSets; const f = total ? (total - left) / total : 0;
+            const cheer = left <= 0 ? "All done. End it when you're ready." : left === 1 ? "Last set!" : f >= 0.8 ? "Almost done" : f >= 0.5 ? "Halfway there" : f > 0 ? "Nice start" : "Let's get started";
             return (
-              <div className="part-chips" role="group" aria-label="Parts">
-                {keys.map((k, i) => (
-                  <button key={k} className={`pc ${pd[k] ? "done" : ""} ${k === shown ? "cur" : ""}`} aria-label={`${i + 1}: ${nameOf(k)}${pd[k] ? ", done" : ""}`} aria-current={k === shown ? "step" : undefined} onClick={() => jump(k)}>
-                    {pd[k] ? <CheckIcon size={14} /> : i + 1}
-                  </button>
-                ))}
-                {shown && <span className="pc-name">{nameOf(shown)}</span>}
-              </div>
+              <>
+                <LiveDock paused={status === "paused"} waiting={!!w.waiting && status === "in_progress"} clock={clock(elapsed)}
+                  line={banner.line.replace(/ · about /, " · ~").replace(/ left$/, " left")} allDone={total > 0 && doneSets + skippedSets >= total}
+                  saved={d.saved.includes(saveKey)} name={w.name}
+                  onPrev={at > 0 ? () => jump(keys[at - 1]) : null} onNext={at >= 0 && at < keys.length - 1 ? () => jump(keys[at + 1]) : null}
+                  onToggle={status === "paused" ? resume : pause} onStartClock={startClock}
+                  onSave={() => { toggleSaved(saveKey); return d.saved.includes(saveKey) ? "Taken out of Saved" : "Saved ✓"; }}
+                  onTimer={() => setTimerPanel(true)}
+                  onAddPart={() => { setAddingSec(true); setTimeout(() => document.querySelector(".add-sec-row")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); }}
+                  onLater={() => { pause(); router.push("/"); }}
+                  onStop={() => setConfirm("incomplete")}
+                  onEnd={() => (doneSets >= total ? finish() : setConfirm("finish"))} />
+                {total > 0 && <div className="live-prog" role="status" aria-label={`${Math.round(f * 100)}% done`}><span className="lp-bar"><span style={{ width: `${Math.round(f * 100)}%` }} /></span><span className="lp-cheer">{cheer}</span></div>}
+                {keys.length > 1 && (
+                  <div className="part-chips" role="group" aria-label="Parts">
+                    {keys.map((k, i) => (
+                      <button key={k} className={`pc ${pd[k] ? "done" : ""} ${k === shown ? "cur" : ""}`} aria-label={`${i + 1}: ${nameOf(k)}${pd[k] ? ", done" : ""}`} aria-current={k === shown ? "step" : undefined} onClick={() => jump(k)}>
+                        {pd[k] ? <CheckIcon size={14} /> : i + 1}
+                      </button>
+                    ))}
+                    {shown && <span className="pc-name">{nameOf(shown)}</span>}
+                  </div>
+                )}
+              </>
             );
           })()}
         </div>
@@ -506,7 +517,7 @@ function WorkoutView({ d }: { d: Data }) {
         return (
           <>
             <div data-part="warmup" className="part-anchor" />
-            <ExtrasCard n={1} current={liveNow && curPart === "warmup"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
+            <ExtrasCard onAuto={() => onSugg("warmup")} n={1} current={liveNow && curPart === "warmup"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} open={isOpen} onToggle={flip} where="warmup" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); if (x.extras.some((e) => e.where === "warmup")) x.noWarmup = false; })}
               skipped={!!w.noWarmup} onSkip={(skip) => mutate((x) => { x.noWarmup = skip; })}
               onSwapAll={() => mutate((x) => swapExtras(x, "warmup"))} onRemoveAll={() => { keepUndo("Warm-up removed"); mutate((x) => removeExtras(x, "warmup")); }} />
           </>
@@ -550,7 +561,14 @@ function WorkoutView({ d }: { d: Data }) {
               onRemove={() => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) delete bb.partner; })}
             />
           )}
-          {b.exercises.map((e, ei) => (
+          {b.exercises.map((e, ei, list) => { const open = (x: typeof e) => x.sets.some((st) => !st.done && !st.skipped);
+            // Focus list (owner, Dec 16): the exercise you're on (your pick, else the first one not done) is open;
+            // the one after it says "Up next"; the rest are one line. Only while training, never in a superset or with a friend.
+            const fUid = liveNow && !b.partner && !b.exercises.some((x) => x.superset) ? ((list.find((x) => x.uid === focusEx && open(x)) ?? list.find(open))?.uid ?? null) : undefined;
+            const fAt = fUid ? list.findIndex((x) => x.uid === fUid) : -1;
+            const fNext = fAt >= 0 ? list.slice(fAt + 1).find(open)?.uid : undefined;
+            const focus = fUid === undefined ? undefined : e.uid === fUid ? "now" as const : e.uid === fNext ? "next" as const : null;
+            return (
             <div key={e.uid} className="stack-sm" style={b.partner ? { gap: 0, borderRadius: 18, border: "1px solid var(--friend-border)", padding: 0, background: "var(--surface)" } : { display: "contents" }}>
             <ExerciseCard
               e={e}
@@ -573,6 +591,7 @@ function WorkoutView({ d }: { d: Data }) {
               onTimer={canCheck ? () => { setTimer(countDown(e.rest > 0 && b.part !== "HIIT" ? e.rest : 60, "Rest")); if (!d.autoRest && !d.restTipSeen) { setRestTip(true); update((x) => { x.restTipSeen = true; }); } } : undefined}
               suggestion={canCheck || w.status === "planned" ? suggestWeight(d, w, e) : null}
               media={(tools, shoot) => <ExerciseMedia d={d} w={w} name={e.name} tools={tools} shoot={shoot} />}
+              focus={focus} onFocus={() => setFocusEx(e.uid)}
             />
             {b.partner && (
               <div style={{ padding: "0 14px 12px" }}>
@@ -581,7 +600,7 @@ function WorkoutView({ d }: { d: Data }) {
               </div>
             )}
             </div>
-          ))}
+          ); })}
           {canEdit && !w.together && (pickerFor === b.uid ? (
             <ExercisePicker d={d} part={b.part} context={b.exercises.map((x) => x.exerciseId)} onClose={() => setPickerFor(null)}
               onPick={(p) => mutate((x) => { const bb = x.blocks.find((y) => y.uid === b.uid); if (bb) bb.exercises.push(newWorkoutExercise(p, { hiit: b.part === "HIIT" })); })} />
@@ -645,17 +664,18 @@ function WorkoutView({ d }: { d: Data }) {
           )}
         </div>
       )}
+      {/* Cool-down is recommended like the warm-up (owner, Dec 16): it sits right after the last part, never folded away. */}
+      <div data-part="after" className="part-anchor" />
+      {!doneView && <ExtrasCard onAuto={() => onSugg("cooldown")} current={liveNow && curPart === "after"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
+          onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
       {/* Calmer while lifting (owner, Dec 9): the end-of-workout bits fold into one row until every set is done. */}
       {(w.status === "in_progress" || w.status === "paused") && doneSets < total && !wrapOpen ? (
         <button className="card between" style={{ textAlign: "left", color: "inherit" }} onClick={() => setWrapOpen(true)} aria-expanded={false}>
-          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How it felt, stretching, photos · opens when your sets are done</span></span>
+          <span><b>After the workout</b><span className="small muted" style={{ display: "block" }}>How it felt, photos · opens when your sets are done</span></span>
           <span className="link">Show</span>
         </button>
       ) : (
         <>
-        <div data-part="after" className="part-anchor" />
-        {!doneView && <ExtrasCard current={liveNow && curPart === "after"} canSkip={canCheck} onTimer={status === "in_progress" || status === "paused" ? (secs, name) => setTimer(countDown(secs, `Go · ${name}`)) : undefined} n={w.blocks.length + (w.extras.some((x) => x.where === "warmup") ? 2 : 1)} open={folds.isOpen("after")} onToggle={() => folds.toggle("after")} where="after" extras={w.extras} canCheck={status !== "completed"} canEdit={canEdit} onChange={(fn) => mutate((x) => { x.extras = fn(x.extras); })}
-          onSwapAll={() => mutate((x) => swapExtras(x, "after"))} onRemoveAll={() => { keepUndo("Cool-down removed"); mutate((x) => removeExtras(x, "after")); }} />}
 
         {(() => {
           // Photos (owner, Dec 12): just the 📷 icon (top row and this card); what you took shows here as small
@@ -691,7 +711,7 @@ function WorkoutView({ d }: { d: Data }) {
 
       {watchB && <WatchMoves title={watchB.title} lines={watchB.lines} onClose={() => setWatchB(null)} />}
       {best && <div className="best-toast" role="status" key={best}>🏆 {best}</div>}
-      <div className={`bottombar ${(doneView || (liveNow && !timer && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""} ${liveNow ? "over-dock" : ""}`}>
+      <div className={`bottombar ${(doneView || (liveNow && !timer && !timerPanel && confirm !== "finish" && confirm !== "incomplete")) && !restTip ? "empty" : ""}`}>
         {restTip && (
           // One time only (owner, Dec 15): people should know auto-start exists, without being nagged about it.
           <div className="rest-tip" role="status">
@@ -737,18 +757,6 @@ function WorkoutView({ d }: { d: Data }) {
           <Link className="btn block" href="/progress">Back to calendar</Link>
         )}
       </div>
-      {liveNow && (
-        <LiveDock giddit={giddOn(d)} paused={status === "paused"} waiting={!!w.waiting && status === "in_progress"} clock={clock(elapsed)}
-          line={banner.line.replace(/ · about /, " · ~").replace(/ left$/, " left")} allDone={total > 0 && doneSets + skippedSets >= total}
-          saved={d.saved.includes(saveKey)} name={w.name}
-          onToggle={status === "paused" ? resume : pause} onStartClock={startClock}
-          onSave={() => { toggleSaved(saveKey); return d.saved.includes(saveKey) ? "Taken out of Saved" : "Saved ✓"; }}
-          onTimer={() => setTimerPanel(true)}
-          onAddPart={() => { setAddingSec(true); setTimeout(() => document.querySelector(".add-sec-row")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); }}
-          onLater={() => { pause(); router.push("/"); }}
-          onStop={() => setConfirm("incomplete")}
-          onEnd={() => (doneSets >= total ? finish() : setConfirm("finish"))} />
-      )}
     </>
   );
 }
