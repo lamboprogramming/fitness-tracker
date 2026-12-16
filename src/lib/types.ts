@@ -116,6 +116,8 @@ export type Profile = {
   goals: string[];
   enjoys: string[];
   createdAt: number;
+  heightIn?: number; // optional (owner, Dec 15): asked at sign-up, changeable in Settings
+  age?: number; // optional, a plain number (no birthday needed)
 };
 
 export type Routine = {
@@ -297,6 +299,9 @@ export type Data = {
   giddFacts?: { text: string; at: string }[]; // what the person told Giddit (round 24), shown and forgettable on /gidd
   giddCheck?: number; // completed workouts when Giddit last asked "keep going or switch it up?"
   hints?: Record<string, string>; // Giddit's suggestions put off with "Not now": key → the day (hidden 7 days)
+  gidPhrases?: Record<string, string>; // what this person means by their own words, learned when they pick after "Which one?"
+  sugTally?: Record<string, { pick: number; skip: number; asked?: boolean; off?: boolean }>; // Giddit's suggestions by kind: picked vs Not now
+  prefer?: string[]; // what they told Giddit they'd like more of, after skipping his suggestions
   giddOn?: boolean; // Giddit Trainer switched on (unset) or off (false): free, do-it-yourself mode
   journalRows?: string[]; // Journal page rows that are off (Dec 15 notebook): "workout", "water", "breakfast"…
   helpWith?: ("food" | "water" | "photos" | "tips")[]; // what this person wants help with (everything optional, Dec 12); unset = all

@@ -167,6 +167,10 @@ async function community(): Promise<string> {
 }
 
 export async function POST(req: Request) {
+  // Optional AI boost (owner, Dec 15): no key, or GIDDIT_AI=off, and Giddit's free brain answers on the phone instead.
+  // Cap the spend in the Anthropic Console (Settings → Limits): once the monthly limit is hit, calls fail and the app
+  // falls back to the free brain on its own.
+  if (process.env.GIDDIT_AI === "off") return json({ error: "setup", message: "Free mode." }, 503);
   if (!process.env.ANTHROPIC_API_KEY) return json({ error: "setup", message: "The assistant isn't switched on yet." }, 503);
   if (sql() && !(await caller(req))) return json({ error: "signin", message: "Sign in to use the assistant." }, 401);
 

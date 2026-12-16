@@ -6,6 +6,9 @@ import { giddOn, helpList } from "@/lib/helpWith";
 import { HelpWithPicker } from "@/components/HelpWith";
 import { GiddSwitch } from "@/components/GiddSwitch";
 import { LimitsPicker } from "@/components/LimitsPicker";
+import { BodyFields, bodyVals, readBody } from "@/components/BodyFields";
+import { setWeight } from "@/components/ProfileSheet";
+import { latestLb } from "@/lib/nutrition";
 
 import Link from "next/link";
 import { PickField } from "@/components/FilterSheet";
@@ -130,7 +133,7 @@ function Profile({ d }: { d: Data }) {
         </Link>
       )}
 
-      <SettingsGroup k="training" title="Training" sub="Giddit, level, rest, injuries">
+      <SettingsGroup k="training" title="Training" sub="Giddit, level, about you, injuries">
       {/* Giddit Trainer on or off (owner, Dec 12). */}
       <section className="card stack-sm">
         <GiddSwitch on={giddOn(d)} onChange={(v) => update((x) => { x.giddOn = v; })} />
@@ -180,6 +183,9 @@ function Profile({ d }: { d: Data }) {
           </div>
         </div>
       </section>
+
+      {/* About you (owner, Dec 15): height, weight and age, optional, so Giddit can tailor things. */}
+      <AboutYou d={d} />
 
       {/* Injuries & limits (owner, Dec 12). */}
       <section className="card stack-sm">
@@ -365,6 +371,25 @@ function SettingsGroup({ k, title, sub, children }: { k: string; title: string; 
         <FoldChevron open={open} />
       </button>
       {open && <div className="set-group-body">{children}</div>}
+    </section>
+  );
+}
+
+function AboutYou({ d }: { d: Data }) {
+  const p = d.profile!;
+  const start = bodyVals(p.heightIn ?? d.foodGoal?.heightIn, latestLb(d), p.age);
+  const [v, setV] = useState(start);
+  const changed = JSON.stringify(v) !== JSON.stringify(start);
+  const save = () => {
+    const b = readBody(v);
+    if (b.lb && b.lb !== latestLb(d)) setWeight(b.lb);
+    update((x) => { if (!x.profile) return; if (b.heightIn) x.profile.heightIn = b.heightIn; else delete x.profile.heightIn; if (b.age) x.profile.age = b.age; else delete x.profile.age; });
+  };
+  return (
+    <section className="card stack-sm">
+      <span><b>About you</b><span className="small muted" style={{ display: "block" }}>Optional. Helps Giddit pick starting weights, meal sizes and workouts. Only you see it.</span></span>
+      <BodyFields v={v} onChange={setV} />
+      {changed && <button className="btn small primary" style={{ alignSelf: "flex-start" }} onClick={save}>Save</button>}
     </section>
   );
 }

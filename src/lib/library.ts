@@ -38,6 +38,7 @@ export function inCategory(c: CategoryKey | string) {
 export const fitsCategory = (w: LibWorkout, c: string) => { const cat = normCat(c); return !!cat && (w.cat === cat || !!w.also?.includes(cat)); };
 
 export function ageOf(p: Profile | null): number | null {
+  if (p?.age && p.age > 0) return p.age; // asked as a plain number (Dec 15)
   if (!p?.birthday) return null;
   const b = new Date(`${p.birthday}T12:00:00`);
   if (Number.isNaN(b.getTime())) return null;
