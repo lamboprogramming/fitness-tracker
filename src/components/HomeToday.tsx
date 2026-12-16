@@ -330,33 +330,26 @@ export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: strin
   { k: "journal", name: "Journal", href: "/journal", ic: I("M5 4.5A1.5 1.5 0 016.5 3H19v16H6.5A1.5 1.5 0 005 20.5v-16zM5 20.5A1.5 1.5 0 016.5 22H19M9 7.5h6M9 11h4") },
   { k: "water", name: "Water", tone: "water", needs: "water", ic: I("M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z") },
   { k: "build", name: "Build", href: "/workout/new", tone: "build", ic: I("M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11") },
-  { k: "friends", name: "Friends", href: "/friends", ic: I("M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 11a3 3 0 100-6M18 14c2 .6 3.5 2.6 3.5 5") },
   { k: "awards", name: "Achievements", href: "/achievements", ic: I("M8 3h8v5a4 4 0 01-8 0zM8 5H5a3 3 0 003 4M16 5h3a3 3 0 01-3 4M12 12v4M8 21h8M9.5 21l.5-5h4l.5 5") },
   { k: "meals", name: "Nutrition", href: "/food", needs: "food", ic: I("M7 3v8M5 3v4a2 2 0 004 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8") },
-  { k: "run", name: "Run", href: "/run", ic: I("M13 4.5a1.5 1.5 0 100 .01M9 20l2.5-5 3 2.5V21M7 11l3-3 3 1 2 3 3 1") },
-  { k: "weight", name: "Weight", href: "/goals/weight", ic: I("M5 7h14l-1.5 13h-11zM9 7a3 3 0 016 0M12 12l2-2") },
-  { k: "photos", name: "Photos", href: "/photos", needs: "photos", ic: I("M4 7h3l2-3h6l2 3h3v13H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z") },
-  { k: "learn", name: "Learn", href: "/learn", ic: I("M3 6l9-3 9 3-9 3zM7 8v6c3 2 7 2 10 0V8") },
 ];
 // Only what's NOT already one tap away (owner, Dec 15): no Workouts / Giddit / Activity (bottom bar), Saved (top
 // bookmark) or Calendar (the week card on Home). Old picks of those simply drop out.
-const QUICK_START = ["journal", "water", "build", "meals"]; // Luchainz, Dec 15: Journal, Water, Build, Nutrition
+// Weight left (owner, Dec 15): weight, height and age live together in Settings › About you. Sixth spot: his pick.
+const QUICK_START = ["journal", "water", "build", "meals", "awards"]; // Luchainz, Dec 15: fixed 6, no swapping
 
-/** Shortcuts (owner, Dec 15): their own card, 6 at most. Press and hold the card to edit it, like Control Center:
- *  each icon gets a − to take it out, the rest show underneath with a + to put in. Tap Done to finish. */
-export const QUICK_MAX = 6; // 6 shortcuts (owner, Dec 15), the rest swap in and out
+/** Shortcuts (owner, Dec 15): their own card, a fixed 6 (no edit mode, no extras): Journal, Water, Build, Nutrition,
+ *  Achievements (+ one more). Only what isn't already one tap away; a feature switched off simply leaves its slot out.
+ *  Optional: Edit Home › Shortcuts shows all 6, the first 3, or none. */
+export const QUICK_MAX = 6;
+export const quickShow = (d: Data) => d.quickShow ?? QUICK_MAX;
 export function QuickRow({ d }: { d: Data }) {
   const today = todayKey();
   const e = d.journal[today];
   const oz = waterOz(e);
   const [timerOpen, setTimerOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
   const ok = (q: (typeof QUICK)[number]) => !q.needs || (q.needs === "giddit" ? giddOn(d) : wants(d, q.needs));
-  const keys = (d.quick ?? QUICK_START).filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); }).slice(0, QUICK_MAX);
-  const rest = QUICK.filter((q) => ok(q) && !keys.includes(q.k));
-  const full = keys.length >= QUICK_MAX;
-  const take = (k: string) => update((x) => { x.quick = keys.filter((y) => y !== k); });
-  const put = (k: string) => update((x) => { if (keys.length < QUICK_MAX) x.quick = [...keys, k]; });
+  const keys = QUICK_START.filter((k) => { const q = QUICK.find((x) => x.k === k); return q && ok(q); }).slice(0, quickShow(d));
   const addWater = () => update((x) => {
     const j = (x.journal[today] ??= blankEntry(today));
     j.waterOz = waterOz(j) + 8;
@@ -375,43 +368,18 @@ export function QuickRow({ d }: { d: Data }) {
   const [undoOz, setUndoOz] = useState<number | null>(null);
   const [fixing, setFixing] = useState(false);
   useEffect(() => { if (undoOz === null) return; const t = setTimeout(() => setUndoOz(null), 4000); return () => clearTimeout(t); }, [undoOz]);
-  // Press and hold anywhere on the card (about half a second, finger still) = edit.
-  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const held = useRef(false);
-  const start = useRef<[number, number]>([0, 0]);
-  const stop = () => { if (hold.current) { clearTimeout(hold.current); hold.current = null; } };
-  const holdProps = editing ? {} : {
-    onPointerDown: (ev: React.PointerEvent) => {
-      held.current = false; start.current = [ev.clientX, ev.clientY]; stop();
-      if ((ev.target as HTMLElement).closest(".sheet-back, .undo-bar")) return;
-      hold.current = setTimeout(() => { held.current = true; setEditing(true); try { navigator.vibrate?.(10); } catch { /* no buzz */ } }, 500);
-    },
-    onPointerMove: (ev: React.PointerEvent) => { if (Math.abs(ev.clientX - start.current[0]) + Math.abs(ev.clientY - start.current[1]) > 10) stop(); },
-    onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
-    onContextMenu: (ev: React.MouseEvent) => ev.preventDefault(),
-    onClickCapture: (ev: React.MouseEvent) => { if (held.current) { ev.preventDefault(); ev.stopPropagation(); held.current = false; } },
-  };
   const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "+8 oz") : k === "journal" && e?.notes?.trim() ? "Today ✓" : "");
   const icon = (q: (typeof QUICK)[number], withSub = true) => (
     <><span className={`qi-circle ${q.tone ?? ""}`} aria-hidden>{q.ic}</span><b>{q.name}</b>{withSub && sub(q.k) && <small className="num">{sub(q.k)}</small>}</>
   );
   return (
-    <section className={`card quick ${editing ? "editing" : ""}`} aria-label="Shortcuts" {...holdProps}>
+    <section className="card quick" aria-label="Shortcuts">
       <div className="quick-top">
         <b>Shortcuts</b>
-        {editing
-          ? <button className="btn small primary" onClick={() => setEditing(false)}>Done</button>
-          : <button className="link small" onClick={() => setEditing(true)} aria-label="Edit shortcuts">Hold to edit</button>}
       </div>
       <div className="quick-grid">
         {keys.map((k) => {
           const q = QUICK.find((x) => x.k === k)!;
-          if (editing) return (
-            <div key={k} className="quick-ic jiggle">
-              <button className="qi-minus" aria-label={`Take ${q.name} out`} onClick={() => take(k)}>−</button>
-              {icon(q, false)}
-            </div>
-          );
           if (q.href) return <Link key={k} href={q.href} className="quick-ic">{icon(q)}</Link>;
           if (k === "water") return (
             <button key={k} className="quick-ic" aria-label={`Add 8 ounces of water. ${oz} ounces today`}
@@ -419,22 +387,7 @@ export function QuickRow({ d }: { d: Data }) {
           );
           return <button key={k} className="quick-ic" onClick={() => (k === "timer" ? setTimerOpen(true) : openAssistant())}>{icon(q)}</button>;
         })}
-        {editing && Array.from({ length: QUICK_MAX - keys.length }, (_, i) => (
-          <span key={`gap${i}`} className="quick-ic jiggle"><span className="qi-circle empty" aria-hidden /><b>&nbsp;</b></span>
-        ))}
       </div>
-      {editing && (
-        <>
-          <span className="sec-label">{full ? "Take one out to swap in another" : "Tap one to add it"}</span>
-          <div className="quick-grid more">
-            {rest.map((q) => (
-              <button key={q.k} className="quick-ic pick" disabled={full} aria-label={`Add ${q.name}`} onClick={() => put(q.k)}>
-                <span className="qi-plus" aria-hidden>+</span>{icon(q, false)}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
       {timerOpen && <RestTimerSheet onClose={() => setTimerOpen(false)} />}
       {undoOz !== null && !fixing && (
         <div className="undo-bar" role="status"><span className="grow">+8 oz water · {oz} oz today</span>

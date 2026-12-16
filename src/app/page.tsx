@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
-import { DayReceipt, FuelCard, FutureDay, MealPlanCard, QuickRow, TodayHero, WeighStrip } from "@/components/HomeToday";
+import { DayReceipt, FuelCard, FutureDay, MealPlanCard, QuickRow, quickShow, TodayHero, WeighStrip } from "@/components/HomeToday";
 import { GoalsCard, HomeEditSheet, JournalCard, LearnCard, RecordsCard, RunsCard, SavedCard, TryPlanCard, homeCards } from "@/components/HomeEdit";
 import { GidCoachCard, isNewcomer } from "@/components/GidCoach";
 import { ProgramTimeline } from "@/components/ProgramTimeline";
@@ -150,8 +150,8 @@ function HomeBody({ d }: { d: Data }) {
       {view === "today" && (
         <>
           {show("today") && <TodayHero d={d} />}
-          {/* Shortcuts (owner, Dec 15): their own card, 6 at most; hold it to edit. Only things not already one tap away. */}
-          {!newcomer && <QuickRow d={d} />}
+          {/* Shortcuts (owner, Dec 15): a fixed 6, only things not already one tap away. Optional: Edit Home shows 6, 3 or none. */}
+          {!newcomer && quickShow(d) > 0 && <QuickRow d={d} />}
           {/* No big Find / Build buttons (owner, Dec 15): the Build icon goes straight to the builder, and Workouts
               has Find a workout and Build your own. */}
           {show("goals") && (giddOn(d) ? <GoalsCard /> : <TryPlanCard d={d} />)}
