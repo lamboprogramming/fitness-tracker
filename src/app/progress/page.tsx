@@ -1,15 +1,12 @@
 "use client";
 
 import { wants } from "@/lib/helpWith";
-import { TourButton } from "@/components/Tour";
 
 import { gidRead } from "@/lib/gid";
 import { FoodCard } from "@/components/FoodCard";
 
 import { CalendarView } from "@/components/CalendarView";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ActionMenu, MI } from "@/components/ActionMenu";
 import { useState } from "react";
 import { Fold, useSections } from "@/components/FoldSection";
 import { latestLb } from "@/lib/nutrition";
@@ -39,7 +36,6 @@ export default function Progress() {
 }
 
 function Body({ d }: { d: Data }) {
-  const router = useRouter();
   const { open, toggle } = useSections("giddit:you-open");
   const today = todayKey();
   const month = today.slice(0, 7);
@@ -49,32 +45,16 @@ function Body({ d }: { d: Data }) {
   const anything = logged.length > 0 || setsPerPart(d, month).length > 0 || Object.values(d.workouts).some((w) => w.status === "completed");
   const lb = latestLb(d);
   const doneThisMonth = Object.values(d.workouts).filter((w) => w.status === "completed" && w.date.startsWith(month)).length;
-  const goals = d.goals.length + (d.weightGoal ? 1 : 0);
   const streak = streaks(d, today).now;
   return (
     <>
       <AppHeader d={d} />
-      <div className="stack-sm" style={{ gap: 2 }}>
-        <div className="between">
-          <h1 className="title">Activity <TourButton page="activity" /></h1>
-          {/* One ⋯ for the page (owner, Dec 15): calendar, goals, badges, journey and the monthly report. */}
-          <ActionMenu label="Activity" top={[
-            { icon: MI.calendar, label: "Calendar", close: true, onClick: () => router.push("/calendar") },
-            { icon: MI.star(false), label: "Goals", close: true, onClick: () => router.push("/goals") },
-            { icon: MI.history, label: "Badges", close: true, onClick: () => router.push("/achievements") },
-          ]} groups={[[
-            { icon: MI.list, label: "Journey", sub: "Your story so far", href: "/journey" },
-            { icon: MI.list, label: "Monthly report", sub: `${doneThisMonth} workout${doneThisMonth === 1 ? "" : "s"} this month`, href: "/report" },
-          ]]} />
-        </div>
-      </div>
+      <h1 className="title">Activity</h1>
       {/* Activity = the calm Journey view (Dec 16): the big picture first (how consistent you've been, what you
           worked this week), then everything else folded: strength PRs, food & water, body. Home stays about today. */}
       <Consistency d={d} done={doneThisMonth} streak={streak} />
       <BodyWeek d={d} />
-      <ProgramTimeline d={d} />
-      <GidRead d={d} />
-
+      <div className="act-folds">
       <Fold id="lifts" icon="💪" title="Strength PRs" open={!!open.lifts} onToggle={() => toggle("lifts")}
         summary={anything ? `${logged.length} lift${logged.length === 1 ? "" : "s"} tracked · ${recsThisMonth.length} record${recsThisMonth.length === 1 ? "" : "s"} this month` : "Fills in after your first workout"}>
         {anything ? (
@@ -105,6 +85,15 @@ function Body({ d }: { d: Data }) {
         <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />
         <ProgressPhotos d={d} />
       </Fold>
+      </div>
+      <ProgramTimeline d={d} />
+      <GidRead d={d} />
+      {/* What the old title ⋯ held (mockup has no ⋯ up top, Dec 16): one quiet list at the bottom. */}
+      <nav className="card act-more" aria-label="More">
+        {([["/calendar", "Calendar"], ["/goals", "Goals"], ["/achievements", "Badges"], ["/journey", "Journey"], ["/report", "Monthly report"]] as const).map(([h, n]) => (
+          <Link key={h} href={h} className="am-row">{n}<span aria-hidden>›</span></Link>
+        ))}
+      </nav>
 
 
 
@@ -175,11 +164,10 @@ function Consistency({ d, done, streak }: { d: Data; done: number; streak: numbe
     <section className="card consist" aria-label="Consistency">
       <div className="grow">
         <span className="card-title">Consistency</span>
-        <span className="small muted cs-line">{done} workout{done === 1 ? "" : "s"} this month{streak ? ` · ${streak}-day streak` : ""}</span>
-        <span className="small cs-cheer">{done ? "Showing up is the whole game. Keep going." : "Your first one this month lights up a square."}</span>
+        <span className="small muted cs-line">{done} workout{done === 1 ? "" : "s"} this month{streak ? <> ·<br />{streak}-day streak <svg className="cs-flame" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2.2 1.2-3.6 2.4-4.6.2 1.6 1 2.6 2.1 2.6 0-3 .5-5.6.5-8z" /></svg></> : ""}</span>
       </div>
       <div className="cs-grid" role="img" aria-label={`${trained.size} of ${n} days trained this month`}>
-        {Array.from({ length: n }, (_, i) => addDays(first, i)).map((k) => <i key={k} className={trained.has(k) ? "on" : k === today ? "today" : k > today ? "later" : ""} />)}
+        {Array.from({ length: n }, (_, i) => addDays(first, i)).map((k) => <i key={k} className={trained.has(k) ? "on" : k === today ? "today" : k > today ? "later" : ""}>{trained.has(k) && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</i>)}
       </div>
     </section>
   );
@@ -201,11 +189,10 @@ function BodyWeek({ d }: { d: Data }) {
   return (
     <section className="card act-body" aria-label="Weekly muscle heat-map">
       <div className="stack-sm" style={{ gap: 2, alignSelf: "stretch" }}>
-        <div className="between"><span className="card-title">Weekly muscle heat-map</span><span className="small muted num">{total} sets</span></div>
-        <span className="small muted">{total ? `Worked most: ${top.join(", ")}` : "Nothing in the last 7 days yet. Your next workout lights it up."}</span>
+        <span className="card-title">Weekly Muscle Heat-Map</span>
+        <span className="small muted">{total ? `Targeted: ${top.join(", ")}` : "Nothing in the last 7 days yet. Your next workout lights it up."}</span>
       </div>
       <BodyPair lit={lit} tone="heat" size="md" label={total ? `Worked in the last 7 days: ${[...m.keys()].join(", ")}` : "Nothing worked in the last 7 days yet"} />
-      {total > 0 && <div className="heat-key small muted" aria-hidden><span><b className="hk" style={{ opacity: .35 }} />A little</span><span><b className="hk" style={{ opacity: .65 }} />Some</span><span><b className="hk" />A lot</span></div>}
     </section>
   );
 }

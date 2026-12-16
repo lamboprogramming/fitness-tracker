@@ -14,7 +14,6 @@ import { useEffect, useRef, useState } from "react";
 import { mealCatOf, saveLog } from "@/lib/assistant";
 import { addDays, duration, shortDate, todayKey, nowHM } from "@/lib/dates";
 import { totals } from "@/lib/food";
-import { shortenWorkout } from "@/lib/improvise";
 import { MOODS, blankEntry } from "@/lib/journal";
 import { materialize, occurrences } from "@/lib/routines";
 import { uid, update } from "@/lib/store";
@@ -28,6 +27,9 @@ import { DoneMenu } from "./DoneMenu";
 import { PlayIcon, XIcon } from "./Icons";
 
 const partsOf = (w: { blocks: Workout["blocks"] }) => [...new Set(w.blocks.map((b) => b.part))];
+/** "Chest & Arms", "Chest, Back & Arms": how the mockup names a workout's parts in one short line. */
+const partLine = (w: { blocks: Workout["blocks"]; name?: string }) => { const p = partsOf(w); return p.length < 2 ? p.join("") : `${p.slice(0, -1).join(", ")} & ${p[p.length - 1]}`; };
+const DAY3 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const volumeOf = (w: Workout) => Math.round(w.blocks.reduce((t, b) => t + b.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).reduce((m, s) => m + (Number(s.weight) || 0) * s.target * (e.perSide ? 2 : 1), 0), 0), 0));
 const goals = (d: Data) => ({ kcal: d.foodGoal?.kcal ?? 0, protein: d.foodGoal?.protein ?? 0, water: d.waterGoal ?? 100 });
 
@@ -39,16 +41,12 @@ function startNow(id: string) {
 export function TodayHero({ d }: { d: Data }) {
   const router = useRouter();
   const today = todayKey();
-  const [express, setExpress] = useState(false);
   const ws = Object.values(d.workouts);
   const live = ws.find((w) => w.status === "in_progress" || w.status === "paused");
   const planned = ws.filter((w) => w.date === today && w.status === "planned").sort((a, b) => a.createdAt - b.createdAt)[0];
   const routine = occurrences(d, today, today)[0];
   const done = ws.filter((w) => w.date === today && w.status === "completed").sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))[0];
 
-  const xBtn = (
-    <button className={`hero-express ${express ? "on" : ""}`} aria-pressed={express} onClick={() => setExpress(!express)}>25-Min Express</button>
-  );
   if (live) {
     return (
       <section className={`hero-card ${curatedOf(live.libraryId) ? "hero-cu" : ""}`} style={cuStyle(live.libraryId)} aria-label="Today's workout">
@@ -72,33 +70,26 @@ export function TodayHero({ d }: { d: Data }) {
       </section>
     );
   }
+  // "Coming Up" (Luchainz's mockup, Dec 16): one white card, the workout's name, its parts and minutes, and Start.
   if (planned) {
     const mins = Math.round(estimateSeconds(planned.blocks, planned.extras) / 60);
     return (
-      <section className={`hero-card ${curatedOf(planned.libraryId) ? "hero-cu" : ""}`} style={cuStyle(planned.libraryId)} aria-label="Today's workout">
-        <div className="between" style={{ alignItems: "flex-start" }}><span className="hero-label">Today&apos;s workout</span>{mins > 28 && xBtn}</div>
-        {/* One row (Dec 16): name and parts on the left, a Start pill on the right, so the card stays short. */}
-        <div className="hero-row">
-          <span className="hero-txt">
-            <Link href={`/workout/${planned.id}`} className="hero-title">{planned.name || "Workout"}</Link>
-            <span className="hero-tags">{partsOf(planned).join(" · ")} · ~{express ? Math.min(25, mins) : mins} min</span>
-          </span>
-          <button className="hero-cta pill" onClick={() => { if (express) shortenWorkout(planned.id); startNow(planned.id); router.push(`/workout/${planned.id}`); }}>Start</button>
-        </div>
+      <section className="hero-card mk-up" aria-label="Coming up">
+        <span className="hero-label">Coming Up</span>
+        <Link href={`/workout/${planned.id}`} className="hero-title">{planned.name || "Workout"} · {mins} min</Link>
+        <span className="hero-tags">{partLine(planned)}</span>
+        <button className="hero-cta" onClick={() => { startNow(planned.id); router.push(`/workout/${planned.id}`); }}><PlayIcon size={15} /> Start</button>
       </section>
     );
   }
   if (routine) {
+    const mins = Math.round(estimateSeconds(routine.routine.blocks, []) / 60);
     return (
-      <section className="hero-card" aria-label="Today's workout">
-        <span className="hero-label">Today&apos;s workout</span>
-        <div className="hero-row">
-          <span className="hero-txt">
-            <h2 className="hero-title">{routine.routine.name}</h2>
-            <span className="hero-tags">{partsOf(routine.routine).join(" · ")}</span>
-          </span>
-          <button className="hero-cta pill" onClick={() => { const id = materialize(routine); startNow(id); router.push(`/workout/${id}`); }}>Start</button>
-        </div>
+      <section className="hero-card mk-up" aria-label="Coming up">
+        <span className="hero-label">Coming Up</span>
+        <h2 className="hero-title">{routine.routine.name}{mins ? ` · ${mins} min` : ""}</h2>
+        <span className="hero-tags">{partLine(routine.routine)}</span>
+        <button className="hero-cta" onClick={() => { const id = materialize(routine); startNow(id); router.push(`/workout/${id}`); }}><PlayIcon size={15} /> Start</button>
       </section>
     );
   }
@@ -114,7 +105,22 @@ export function TodayHero({ d }: { d: Data }) {
       </section>
     );
   }
-  // Nothing on today: no card (owner, Dec 12: "get rid of today's pick"). Giddit's card up top covers what to do.
+  // Nothing today: the next one this week, same card, with its day and Open (Dec 16).
+  const nextW = ws.filter((w) => w.status === "planned" && w.date > today && w.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const nextR = occurrences(d, addDays(today, 1), addDays(today, 7))[0];
+  const nx = nextW && (!nextR || nextW.date <= nextR.date) ? { date: nextW.date, name: `${nextW.name || "Workout"} · ${Math.round(estimateSeconds(nextW.blocks, nextW.extras) / 60)} min`, line: partLine(nextW), open: () => router.push(`/workout/${nextW.id}`) }
+    : nextR ? { date: nextR.date, name: nextR.routine.name, line: partLine(nextR.routine), open: () => router.push(`/workout/${materialize(nextR)}`) } : null;
+  if (nx) {
+    const when = nx.date === addDays(today, 1) ? "Tomorrow" : DAY3[new Date(`${nx.date}T12:00:00`).getDay()];
+    return (
+      <section className="hero-card mk-up" aria-label="Coming up">
+        <span className="hero-label">Coming Up · {when}</span>
+        <button className="hero-title" onClick={nx.open}>{nx.name}</button>
+        <span className="hero-tags">{nx.line}</span>
+        <button className="hero-cta" onClick={nx.open}>Open</button>
+      </section>
+    );
+  }
   return null;
 }
 
@@ -343,9 +349,9 @@ export const foodEmoji = (text: string) => FOOD_EMOJI.find(([re]) => re.test(tex
  *  default; Edit adds or takes away the rest. */
 const I = (d: string) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 export const QUICK: { k: string; name: string; ic: React.ReactNode; href?: string; tone?: string; needs?: "water" | "photos" | "food" | "giddit" }[] = [
-  { k: "journal", name: "Journal", href: "/journal", ic: I("M5 4.5A1.5 1.5 0 016.5 3H19v16H6.5A1.5 1.5 0 005 20.5v-16zM5 20.5A1.5 1.5 0 016.5 22H19M9 7.5h6M9 11h4") },
+  { k: "journal", name: "Journal", href: "/journal", ic: I("M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19zM14.5 6.5l3 3") },
   { k: "water", name: "Water", tone: "water", needs: "water", ic: I("M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z") },
-  { k: "build", name: "Build", href: "/workout/categories", tone: "build", ic: I("M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11") },
+  { k: "build", name: "Build", href: "/workout/categories", tone: "build", ic: I("M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10") },
   { k: "awards", name: "Achievements", href: "/achievements", ic: I("M8 3h8v5a4 4 0 01-8 0zM8 5H5a3 3 0 003 4M16 5h3a3 3 0 01-3 4M12 12v4M8 21h8M9.5 21l.5-5h4l.5 5") },
   { k: "meals", name: "Nutrition", href: "/food", needs: "food", ic: I("M7 3v8M5 3v4a2 2 0 004 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8") },
 ];
@@ -384,12 +390,14 @@ export function QuickRow({ d, docked = false }: { d: Data; /** water already sit
   const [undoOz, setUndoOz] = useState<number | null>(null);
   const [fixing, setFixing] = useState(false);
   useEffect(() => { if (undoOz === null) return; const t = setTimeout(() => setUndoOz(null), 4000); return () => clearTimeout(t); }, [undoOz]);
-  const sub = (k: string) => (k === "water" ? (oz ? `${oz} oz` : "") : k === "journal" && e?.notes?.trim() ? "✓" : "");
+  // Plain names only (mockup, Dec 16): the water count lives in Today's food.
+  const sub = (k: string) => (k === "journal" && e?.notes?.trim() && false ? "✓" : "");
   // A slim strip of pills under the week (Dec 16), so Coming up and Today's food stay above the fold on small phones.
   const pill = (q: (typeof QUICK)[number]) => (
     <><span className={`ps-ic ${q.tone ?? ""}`} aria-hidden>{q.ic}</span>{q.name}{sub(q.k) && <small className="num">{sub(q.k)}</small>}</>
   );
   return (
+    <section className="mk-short" aria-label="Shortcuts">
     <nav className="pill-strip" aria-label="Shortcuts">
       {keys.map((k) => {
         const q = QUICK.find((x) => x.k === k)!;
@@ -407,6 +415,7 @@ export function QuickRow({ d, docked = false }: { d: Data; /** water already sit
       )}
       {fixing && <CountSheet title="Water today" value={oz} step={8} unit="oz" onChange={setWater} onClose={() => setFixing(false)} />}
     </nav>
+    </section>
   );
 }
 

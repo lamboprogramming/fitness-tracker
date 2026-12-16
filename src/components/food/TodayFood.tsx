@@ -54,30 +54,47 @@ export function TodayFood({ d, date = todayKey(), full = false, startPlan = fals
   // (Not the one you logged and then added to the plan.)
   const plan = date === today ? (d.mealPlan?.meals ?? []).filter((m) => m.items.trim() && !(d.journal[date]?.meals ?? []).some((x) => x.said === m.items || x.text === m.label) && !groups.some((g) => g.items === m.items)) : [];
   // Water (Dec 16): one line at the bottom of this card, on Home and on Nutrition. Tap +8 oz (Undo), tap the number to fix it.
-  const showWater = wants(d, "water") && !future;
+  const showWater = false; // its own card under this one now (stone mockup, Dec 16)
   const [fixWater, setFixWater] = useState(false);
   const oz = waterOz(d.journal[date]);
   const wGoal = d.waterGoal ?? 100;
   const setOz = (to: number) => setWaterTo(date, to);
   const findMeal = () => { if (giddOn(d)) openAssistant(mealAsk(d, left, g.protein - t.eaten.protein), false, true); else router.push("/food/find"); };
   const waterSwitch = () => update((x) => { const l = helpList(x); x.helpWith = l.includes("water") ? l.filter((k) => k !== "water") : [...l, "water"]; });
-  const title = date === today ? "Today's food" : date === addDays(today, 1) ? "Tomorrow's food" : `Food · ${shortDate(date)}`;
+  const title = date === today ? (full ? "Today's food" : "Today's Food") : date === addDays(today, 1) ? "Tomorrow's food" : `Food · ${shortDate(date)}`;
 
+  const mealMenu = (m: MealGroup) => (
+      <ActionMenu label={m.label} top={[
+                { icon: MI.calendar, label: "Calendar", close: true, onClick: () => setCal(m) },
+                { icon: MI.list, label: "Meal plan", onClick: () => { groupToPlan(m); return "Added to your meal plan ✓"; } },
+                { icon: MI.share, label: "Send", onClick: () => { const n = nameOf(m); return shareLink(n, shareUrl(mealsPayload(n, [{ name: n, items: m.items }], undefined, d.profile?.firstName))); } },
+              ]} groups={[
+                [{ icon: MI.bookmark(false), label: "Save as a meal", sub: "Keep it in My meals to use again", onClick: () => { saveGroup(m); return "Saved to My meals ✓"; } },
+                  ...(date === today && !future ? [] : [{ icon: MI.add, label: "Eat it today too", onClick: () => { copyGroup(m, m.cat, [today], false); return "On today ✓"; } }])],
+                [{ icon: MI.remove, label: "Remove", onClick: () => setUndo({ text: `${m.label} removed`, fn: removeGroup(date, m.cat) }) }],
+              ]} />
+  );
   return (
-    <section className="card food-today" aria-label={title}>
+    <section className={`card food-today ${full ? "" : "mk-food"}`} aria-label={title}>
       <div className="between">
-        <span className="sec-label">{title}</span>
-        <ActionMenu label={title} top={[
+        {full ? <span className="sec-label">{title}</span> : <Link href="/food" className="card-title mk-ct">{title}</Link>}
+        {full && <ActionMenu label={title} top={[
           { icon: MI.list, label: "Meal plan", close: true, onClick: () => router.push(d.mealPlan ? "/food/plan" : "/food/plan?new=1") },
           { icon: MI.bookmark(false), label: "My meals", close: true, onClick: () => router.push("/saved?tab=meals") },
         ]} groups={full ? [[
           { icon: MI.edit, label: "Goals & targets", sub: "Calories, protein and your goal", href: "/food/goals" },
           { icon: MI.info, label: wants(d, "water") ? "Water goal: on" : "Water goal: off", sub: wants(d, "water") ? `${wGoal} oz a day · tap to turn off` : "Tap to track water here", onClick: () => { waterSwitch(); return wants(d, "water") ? "Water off" : "Water on ✓"; } },
           { icon: MI.info, label: "What to eat & why", sub: "Before and after workouts and more", href: "/food/find" },
-        ]] : [[{ icon: MI.info, label: "Nutrition", sub: "Every food, water and your goals", href: `/food${date !== today ? `?date=${date}` : ""}` }]]} />
+        ]] : [[{ icon: MI.info, label: "Nutrition", sub: "Every food, water and your goals", href: `/food${date !== today ? `?date=${date}` : ""}` }]]} />}
       </div>
 
-      {future && !groups.length ? <span className="muted">Nothing planned yet. Plan breakfast, lunch and dinner so the day is ready.</span> : <div className="ft-nums">
+      {!full && !future ? (
+        // Home (stone mockup): "2,680 cal left" big, then one line of macros left.
+        <div className="mk-cal">
+          <b className="num"><span>{Math.max(0, left).toLocaleString()}</span> cal {left >= 0 ? "left" : "over"}</b>
+          <span className="small muted num">P: {Math.max(0, Math.round(g.protein - t.eaten.protein))}g · C: {Math.max(0, Math.round(g.carbs - t.eaten.carbs))}g · F: {Math.max(0, Math.round(g.fat - t.eaten.fat))}g</span>
+        </div>
+      ) : future && !groups.length ? <span className="muted">Nothing planned yet. Plan breakfast, lunch and dinner so the day is ready.</span> : <div className="ft-nums">
         <div className="between" style={{ alignItems: "baseline" }}>
           <b className="num ft-left">{future ? `${t.planned.kcal.toLocaleString()} cal planned` : left >= 0 ? `${left.toLocaleString()} cal left` : `${(-left).toLocaleString()} cal over`}</b>
           <span className="small muted num">of {g.kcal.toLocaleString()}</span>
@@ -87,14 +104,34 @@ export function TodayFood({ d, date = todayKey(), full = false, startPlan = fals
             micros live on Nutrition, one tap away. */}
         {full && <div className="ft-macros num">
           {([["Protein", future ? t.planned.protein : t.eaten.protein, g.protein, C_PRO], ["Carbs", future ? t.planned.carbs : t.eaten.carbs, g.carbs, C_CARB], ["Fat", future ? t.planned.fat : t.eaten.fat, g.fat, C_FAT]] as const).map(([l, v, goal, c]) => (
-            <span key={l}><b>{Math.round(v)}<small>/{goal} g</small></b><i style={{ background: c, width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%` }} /><small className="muted">{l}</small></span>
+            <span key={l}><small className="muted">{l}</small><i className="mt"><i style={{ background: c, width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%` }} /></i><b>{Math.round(v)}<small> / {goal} g</small></b></span>
           ))}
         </div>}
         {!future && t.planned.kcal > 0 && <span className="small muted num">+ {t.planned.kcal.toLocaleString()} cal planned · tap ○ when you eat it</span>}
       </div>}
       {!future && full && <MicrosFold m={t.micros.m} />}
 
-      {(groups.length > 0 || plan.length > 0) && (
+      {!future && (groups.length > 0 || plan.length > 0) && (
+        // Home (mockup, Dec 16): one plain line per meal, a teal ✓ when eaten. Tap ✓/○ to flip it; ⋯ lives on Nutrition.
+        <ul className="mk-meals">
+          {groups.map((m) => (
+            <li key={m.cat} className={m.planned ? "planned" : ""}>
+              <button className="mk-tick" aria-pressed={!m.planned} aria-label={m.planned ? `Mark ${m.label} eaten` : `${m.label} eaten. Tap to mark it planned`} onClick={() => setEaten(date, m.cat, m.planned)}>
+                {m.planned ? <i aria-hidden /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+              </button>
+              <Link href="/food" className="mk-meal">{m.label}: {m.text}</Link>
+              {full && mealMenu(m)}
+            </li>
+          ))}
+          {plan.map((m, i) => (
+            <li key={`p${i}`} className="planned">
+              <button className="mk-tick" aria-label={`Log ${m.label} from your meal plan`} onClick={() => logWhole(date, catOfLabel(m.label), m.label, m, "Meal plan · USDA / Open Food Facts", m.items, false)}><i aria-hidden /></button>
+              <Link href="/food/plan" className="mk-meal">{m.label}: {m.items}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {future && (groups.length > 0 || plan.length > 0) && (
         <div className="ft-rows">
           {groups.map((m) => (
             <div key={m.cat} className={`ft-row ${m.planned ? "planned" : ""}`}>
@@ -105,15 +142,7 @@ export function TodayFood({ d, date = todayKey(), full = false, startPlan = fals
                 <b>{m.label}</b><small>{m.text}</small>
               </Link>
               <span className="ft-kcal num">{m.counted ? `${m.kcal}` : "…"}<small> cal</small></span>
-              <ActionMenu label={m.label} top={[
-                { icon: MI.calendar, label: "Calendar", close: true, onClick: () => setCal(m) },
-                { icon: MI.list, label: "Meal plan", onClick: () => { groupToPlan(m); return "Added to your meal plan ✓"; } },
-                { icon: MI.share, label: "Send", onClick: () => { const n = nameOf(m); return shareLink(n, shareUrl(mealsPayload(n, [{ name: n, items: m.items }], undefined, d.profile?.firstName))); } },
-              ]} groups={[
-                [{ icon: MI.bookmark(false), label: "Save as a meal", sub: "Keep it in My meals to use again", onClick: () => { saveGroup(m); return "Saved to My meals ✓"; } },
-                  ...(date === today && !future ? [] : [{ icon: MI.add, label: "Eat it today too", onClick: () => { copyGroup(m, m.cat, [today], false); return "On today ✓"; } }])],
-                [{ icon: MI.remove, label: "Remove", onClick: () => setUndo({ text: `${m.label} removed`, fn: removeGroup(date, m.cat) }) }],
-              ]} />
+              {mealMenu(m)}
             </div>
           ))}
           {plan.map((m, i) => (
@@ -127,9 +156,9 @@ export function TodayFood({ d, date = todayKey(), full = false, startPlan = fals
       )}
 
       <div className="ft-btns">
-        <button className="btn ft-add" onClick={() => setLogging(true)}>+ {future ? "Plan food" : groups.length ? "Log more" : "Log food"}</button>
-        {!future && <button className="btn ft-find" onClick={findMeal}><SearchIcon size={16} /> Find a meal</button>}
-        {full && <button className="btn ft-plan" onClick={() => setPlanning(true)} aria-label="Plan meals">⚒ Plan</button>}
+        <button className="btn ft-add" onClick={() => setLogging(true)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg> {future ? "Plan food" : "Log food"}</button>
+        {!future && <button className="btn ft-find" onClick={findMeal}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 3v7a2 2 0 002 2M11 3v7a2 2 0 01-2 2v9M9 3v6M17 21V3c-2 0-3 3-3 7 0 2 1 3 3 3" /></svg> Find a meal</button>}
+        {full && <button className="btn ft-plan" onClick={() => setPlanning(true)} aria-label="Plan meals"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg> Plan</button>}
       </div>
 
       {showWater && (

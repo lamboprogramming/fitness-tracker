@@ -2,6 +2,7 @@
 
 // A plan in 2 steps (owner, Dec 15 cleanup; same as a meal plan): 1 Start from, 2 Make it yours (the plan page:
 // days, how long, Start). One way in, from Workouts' "A plan" chip and My plans' + New plan.
+import { Em } from "@/components/LineIcons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Data } from "@/lib/types";
@@ -39,7 +40,7 @@ export function PlanStart({ d, onClose }: { d: Data; onClose: () => void }) {
   };
   const row = (k: Pick, em: string, title: string, sub: string, n: number) => (
     <button className={`ps-row ${open === k ? "on" : ""}`} aria-expanded={open === k} disabled={!n} onClick={() => { setOpen(open === k ? null : k); setSel([]); }}>
-      <span className="ps-em" aria-hidden>{em}</span>
+      <span className="ps-em" aria-hidden><Em e={em} /></span>
       <span className="grow"><b>{title}</b><small>{n ? sub : "Nothing yet"}</small></span>
       <span className="ps-chev" aria-hidden>{open === k ? "−" : "›"}</span>
     </button>

@@ -4,6 +4,7 @@
 // scratch? … super simple, one-liners". One sheet, one line each: from my meals, from one I have, Giddit's ready-made
 // pick for your goal (the rest folded under "More ready-made"), or from scratch. Also the plan switcher at the top of
 // the Meal plan page: your plans, one line each, tap to use one.
+import { Em } from "@/components/LineIcons";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,7 +20,7 @@ const planLine = (p: MealPlan) => [`${p.meals.length} meal${p.meals.length === 1
 function Row({ ic, title, sub, onClick, on }: { ic: string; title: string; sub?: string; onClick: () => void; on?: boolean }) {
   return (
     <button className={`ps-row ${on ? "on" : ""}`} onClick={onClick}>
-      <span className="ps-ic" aria-hidden>{ic}</span>
+      <span className="ps-ic" aria-hidden><Em e={ic} /></span>
       <span className="grow" style={{ minWidth: 0 }}><b>{title}</b>{sub && <small>{sub}</small>}</span>
       {on ? <span className="small accent">In use</span> : <ChevronRight size={18} />}
     </button>

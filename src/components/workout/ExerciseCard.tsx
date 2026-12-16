@@ -116,6 +116,101 @@ export function ExerciseCard({
     );
   }
 
+  // One exercise menu everywhere (owner, Dec 15): Swap, Save, Share on top; then edit, photo or add, remove.
+  const exMenu = (
+          <ActionMenu label={e.name}
+            top={[
+              ...(onSwap && !allDone ? [{ icon: MI.swap, label: "Swap", onClick: onSwap, close: true }] : []),
+              ...saveShareTops(dd, e.name, e.exerciseId),
+            ]}
+            groups={[[
+              ...(onUp ? [{ icon: MI.up, label: "Move up", sub: upTo ? `Above ${upTo}` : undefined, onClick: onUp }] : []),
+              ...(onDown ? [{ icon: MI.down, label: "Move down", sub: downTo ? `Below ${downTo}` : undefined, onClick: onDown }] : []),
+            ], [
+              // Watch it here (owner, Dec 15: everything in the one ⋯): a YouTube how-to in a new tab.
+              { icon: MI.play, label: "Watch on YouTube", sub: "How to do it", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); } },
+              ...setMenuRows,
+              { icon: MI.edit, label: editLabel(e), onClick: () => setMenu("edit") },
+              ...(media ? [{ icon: MI.camera, label: "Add a photo", onClick: () => setShoot((n) => n + 1) }] : [{ icon: MI.add, label: "Add exercise after", onClick: () => setMenu("after") }]),
+              { icon: MI.remove, label: "Remove exercise", onClick: onRemove },
+            ]]} />
+  );
+
+  // The set you're on (stone mockup, Dec 16): name, "Set 2 of 4 · Working set" with the target, last time and plate
+  // math in one quiet row, then weight and reps side by side with − and +, and one black Log set.
+  if (focusMode && focus === "now" && at >= 0) {
+    const { s, shown, body, upd } = setView(at);
+    const running = run && run.euid === e.uid && run.idx === at;
+    const prev = lastDone[at] ?? lastDone[lastDone.length - 1];
+    const lastTxt = prev ? `Last: ${prev.weight ? `${prev.weight} × ` : ""}${last?.kind === "timed" ? clock(prev.target) : prev.target}` : null;
+    const step = (n: number) => upd((x) => { x.weight = String(Math.max(0, (Number(x.weight || shown) || 0) + n)); });
+    const rstep = (n: number) => upd((x) => { x.target = Math.max(1, x.target + n); });
+    const plates = isBarbell(e) && Number(shown) >= 45 ? platesPerSide(Number(shown)) : null;
+    const upBy = stepUp && !s.weight ? Number(stepUp) - (Number(prev?.weight) || 0) : 0;
+    return (
+      <>
+      <article className="ex-card fx-now st-set">
+        <div className="st-top">
+          <Link href={isLibrary ? `/exercises/${encodeURIComponent(e.exerciseId)}` : howtoHref(e.name, e.exerciseId)} className="st-name">{e.name}</Link>
+          {canEdit && exMenu}
+        </div>
+        <div className="st-sub">
+          <span>Set {at + 1} of {e.sets.length} · {at === 0 && e.sets.length > 2 && /warm/i.test(e.name) ? "Warm-up set" : "Working set"}</span>
+          <span className="st-badge">{upBy > 0 ? `Up +${upBy} lb` : `Target: ${timed ? clock(s.target) : `${s.target} reps`}`}</span>
+        </div>
+        {(lastTxt || plates) && (
+          <div className="st-last">
+            <span className="num">{lastTxt ?? "First time. Pick a weight you can do with good form."}</span>
+            {plates && <span className="st-plates num">{plates.length ? `${plates.join(" + ")} per side` : "Empty bar"}</span>}
+          </div>
+        )}
+        <div className="st-cols">
+          <div className="st-col">
+            {body ? <><span className="st-n num">Body</span><span className="st-u">weight</span></> : <>
+              <button className="st-pm" aria-label="5 lb less" onClick={() => step(-5)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 12h12" /></svg></button>
+              <button className="st-n num" onClick={() => setPad("weight")} aria-label={`${shown || 0} pounds. Tap to type a weight`}>{shown || 0}</button>
+              <span className="st-u">lbs</span>
+              <button className="st-pm" aria-label="5 lb more" onClick={() => step(5)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 6v12M6 12h12" /></svg></button>
+            </>}
+          </div>
+          <span className="st-div" aria-hidden />
+          <div className="st-col">
+            <button className="st-pm" aria-label={`One ${timed ? "second" : "rep"} less`} onClick={() => rstep(timed ? -5 : -1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 12h12" /></svg></button>
+            {running ? <b className="st-n num accent">{clock(Math.max(0, Math.ceil((run.endsAt - now) / 1000)))}</b>
+              : <button className="st-n num" onClick={() => setPad("reps")} aria-label={`${timed ? clock(s.target) : `${s.target} reps`}. Tap to type it`}>{timed ? clock(s.target) : s.target}</button>}
+            <span className="st-u">{timed ? "time" : "reps"}</span>
+            <button className="st-pm" aria-label={`One ${timed ? "second" : "rep"} more`} onClick={() => rstep(timed ? 5 : 1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 6v12M6 12h12" /></svg></button>
+          </div>
+        </div>
+        {timed && !running ? (
+          <button className="fx-log st-log" onClick={() => onRunSet(at)}><PlayIcon size={16} /> Start set</button>
+        ) : (
+          <button className="fx-log st-log" disabled={!canCheck} onClick={() => { if (!s.weight && shown) upd((x) => { x.weight = shown; }); onToggleSet(at); }}>Log set</button>
+        )}
+        {media ? media([], shoot) : null}
+        {menu === "edit" && (
+          <div className="panel">
+            <ExerciseControls e={e} hiit={hiit} onChange={onChange} />
+            <button className="btn small primary" onClick={() => setMenu(null)}>Done</button>
+          </div>
+        )}
+        {pad && (
+          <NumPad
+            title={pad === "weight" ? "Weight" : timed ? "Time" : "Reps"}
+            unit={pad === "weight" ? "lb" : timed ? "sec" : "reps"}
+            value={pad === "weight" ? Number(shown) || 0 : s.target}
+            steps={pad === "weight" ? [-5, 5, 10] : timed ? [-15, 15, 30] : [-1, 1, 5]}
+            barbell={pad === "weight" && isBarbell(e)}
+            onDone={(v) => { if (pad === "weight") upd((x) => { x.weight = String(Math.max(0, v)); }); else upd((x) => { x.target = Math.max(1, Math.round(v)); }); setPad(null); }}
+            onClose={() => setPad(null)}
+          />
+        )}
+      </article>
+      {nextUp && <p className="st-next">Next: {nextUp}</p>}
+      </>
+    );
+  }
+
   return (
     <article className={`ex-card ${allDone ? "all-done" : ""} ${focusMode ? "fx-now" : ""}`}>
       <div className="between" style={{ alignItems: "flex-start" }}>
@@ -139,31 +234,15 @@ export function ExerciseCard({
               <button className="rest-chip" aria-label={`Start a ${clock(e.rest > 0 ? e.rest : 60)} rest timer`} onClick={onTimer}>Rest ~{clock(e.rest > 0 ? e.rest : 60)} <TimerIcon size={15} /></button>
             ) : e.rest > 0 && !hiit ? <span className="small muted">Rest ~{clock(e.rest)}</span> : null}
             {timed && <span className="tag blue">Timed</span>}
-            {e.superset && <span className="tag pink">Superset {e.superset}{partner ? ` · ${partner.name}` : ""}</span>}
+            {e.superset && (others.filter((o) => o.superset === e.superset).length >= 2
+              ? <span className="tag pink">Circuit</span>
+              : <span className="tag pink">Superset {e.superset}{partner ? ` · ${partner.name}` : ""}</span>)}
             {!onTimer && <span className="small muted">{summary}</span>}
           </div>
           {side && <span className="side-cue"><b>L</b><b>R</b>{SIDE_TEXT[side]}</span>}
           {lastLine && !suggestion && <span className="small faint">{lastLine}</span>}
         </div>
-        {canEdit && (
-          // One exercise menu everywhere (owner, Dec 15): Swap, Save, Share on top; then edit, photo or add, remove.
-          <ActionMenu label={e.name}
-            top={[
-              ...(onSwap && !allDone ? [{ icon: MI.swap, label: "Swap", onClick: onSwap, close: true }] : []),
-              ...saveShareTops(dd, e.name, e.exerciseId),
-            ]}
-            groups={[[
-              ...(onUp ? [{ icon: MI.up, label: "Move up", sub: upTo ? `Above ${upTo}` : undefined, onClick: onUp }] : []),
-              ...(onDown ? [{ icon: MI.down, label: "Move down", sub: downTo ? `Below ${downTo}` : undefined, onClick: onDown }] : []),
-            ], [
-              // Watch it here (owner, Dec 15: everything in the one ⋯): a YouTube how-to in a new tab.
-              { icon: MI.play, label: "Watch on YouTube", sub: "How to do it", onClick: () => { window.open(videoUrl(e.name), "_blank", "noopener"); } },
-              ...setMenuRows,
-              { icon: MI.edit, label: editLabel(e), onClick: () => setMenu("edit") },
-              ...(media ? [{ icon: MI.camera, label: "Add a photo", onClick: () => setShoot((n) => n + 1) }] : [{ icon: MI.add, label: "Add exercise after", onClick: () => setMenu("after") }]),
-              { icon: MI.remove, label: "Remove exercise", onClick: onRemove },
-            ]]} />
-        )}
+        {canEdit && exMenu}
       </div>
 
       {suggestion && !(focusMode && focus === "now") && (

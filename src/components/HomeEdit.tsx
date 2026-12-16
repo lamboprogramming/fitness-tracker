@@ -3,6 +3,7 @@
 // Customize Home (owner, Dec 12): "some people don't care about food, so they can take it off their screen". Home
 // shows This week, Today's workout and Fuel & water by default (plus the meal plan when there is one); Edit Home
 // switches any of them off and adds extras. Saved with your data, so it follows your account.
+import { Em } from "@/components/LineIcons";
 import { wants } from "@/lib/helpWith";
 import Link from "next/link";
 import { update } from "@/lib/store";
@@ -60,7 +61,7 @@ export function RunsCard({ d }: { d: Data }) {
   const last = runsOf(d)[0];
   return (
     <Link href={last ? `/run/${last.id}` : "/run"} className="card home-mini">
-      <span className="hm-ic" aria-hidden>🏃</span>
+      <span className="hm-ic" aria-hidden><Em e="🏃" /></span>
       <span className="grow"><b>{weekMiles(d).toFixed(1)} mi this week</b><span className="small muted">{last ? `Last: ${last.name} · ${last.miles.toFixed(2)} mi · ${clock(Math.round(last.ms / 1000))}` : "No runs yet. Tap to go for one."}</span></span>
       <span aria-hidden>›</span>
     </Link>
@@ -122,7 +123,7 @@ export function TryPlanCard({ d }: { d: Data }) {
   const [name, , days, , weeks] = PRESETS[i];
   return (
     <Link href={`/programs?p=${i}`} className="card home-mini">
-      <span className="hm-ic" aria-hidden>📅</span>
+      <span className="hm-ic" aria-hidden><Em e="📅" /></span>
       <span className="grow"><span className="small muted">Want to try a plan?</span><b>{name}</b><span className="small muted">{days} days a week · {weeks} {weeks === 1 ? "week" : "weeks"} · see every day before you start</span></span>
       <span aria-hidden>›</span>
     </Link>

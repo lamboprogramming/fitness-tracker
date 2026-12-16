@@ -13,6 +13,8 @@ import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { DateBar } from "@/components/JournalFuel";
 import { TodayFood } from "@/components/food/TodayFood";
+import { WaterCard } from "@/components/Water";
+import { wants } from "@/lib/helpWith";
 import { todayKey } from "@/lib/dates";
 import type { Data } from "@/lib/types";
 
@@ -29,6 +31,8 @@ function Body({ d }: { d: Data }) {
       <h1 className="title">Nutrition <TourButton page="nutrition" /></h1>
       <DateBar date={date} base="/food" ahead={14} />
       <TodayFood key={date} d={d} date={date} full startPlan={!!params.get("plan")} startScan={!!params.get("scan")} />
+      {/* Water under the food card (owner's mockup, Dec 16), the same one-line card as Home. */}
+      {wants(d, "water") && date === todayKey() && <WaterCard d={d} />}
     </>
   );
 }
