@@ -64,3 +64,5 @@ export function ActivityIcon({ size = 24 }: { size?: number }) {
 export function AddEx({ size = 16 }: { size?: number }) {
   void size; return <span className="addx">Add exercise</span>;
 }
+export const MicIcon = ({ size }: P) => (<svg {...base(size)}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" /></svg>);
+export const DropIcon = ({ size }: P) => (<svg {...base(size)}><path d="M12 3.5s6 6.4 6 10.6a6 6 0 01-12 0c0-4.2 6-10.6 6-10.6z" /></svg>);

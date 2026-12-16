@@ -161,6 +161,8 @@ function Body({ d }: { d: Data }) {
             muscle group and style rows are gone ("way too much happening"). One switch for where you train, 6 cards,
             your own stuff if you have any, and Build my own (body parts and muscle groups live there and in search). */}
         <TrainAtSwitch d={d} />
+        {/* Build my own (Dec 16): one full-width dashed banner, then every Curated category in one glance. */}
+        <Link href="/workout/categories" className="build-banner"><span aria-hidden>+</span> Build my own</Link>
         <CuratedCards />
         <MembersShelf />
         {/* No Made by me row (owner, Dec 15 cleanup): the ★ Mine chip up top opens it. */}
@@ -207,17 +209,17 @@ function Body({ d }: { d: Data }) {
   );
 }
 
-/** Curated by Giddit (owner, Dec 15): the colour cards with an icon. Building starts from the body chips above. */
+/** Curated by Giddit (owner, Dec 15; 2-column grid Dec 16): a gradient icon badge and the name, nothing else, so
+ *  all seven fit on one screen. Each keeps its own colour, which carries into its workouts. */
 function CuratedCards() {
   return (
     <section className="stack-sm" aria-label="Curated by Giddit">
-      <div className="cur-head"><span className="label">Curated by Giddit</span><h2 className="shelf-title">Find your starting point</h2></div>
-      <div className="cur-grid">
+      <h2 className="cg-title">Curated by Giddit</h2>
+      <div className="cg-tiles">
         {CURATED.map((c) => (
-          <Link key={c.key} href={`/workout/curated/${c.key}`} className="cur-card" style={{ "--from": c.from, "--to": c.to } as React.CSSProperties}>
-            <span className="cur-ic" aria-hidden><CategoryIcon k={c.icon} size={34} /></span>
+          <Link key={c.key} href={`/workout/curated/${c.key}`} className="cg-tile" style={{ "--c": c.color, "--from": c.from } as React.CSSProperties}>
+            <span className="cg-badge" aria-hidden><CategoryIcon k={c.icon} size={22} /></span>
             <b>{c.name}</b>
-            <span className="small">{c.line}</span>
           </Link>
         ))}
       </div>

@@ -37,10 +37,10 @@ import { RepeatIt } from "@/components/RepeatIt";
 import { RepeatAsk } from "@/components/WhenRow";
 import { RepeatIcon } from "@/components/Icons";
 import { defaultFit, libWorkout, placeOf, switchOptions, toWorkout } from "@/lib/library";
-import { suggestWeight } from "@/lib/swap";
+import { suggestWeight, autoStep } from "@/lib/swap";
 import { JoinBlock, PartnerSets } from "@/components/workout/Together";
 import { newPartner } from "@/lib/together";
-import { buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useSharedTimer, type Timer } from "@/components/workout/timer";
+import { askRestAlerts, buzz, countDown, countUp, nudge, timerMs, toggleTimer, useNow, useSharedTimer, useTabCountdown, type Timer } from "@/components/workout/timer";
 import { clock, duration, labelDate, shortDate, todayKey } from "@/lib/dates";
 import { countRoutineUse, toggleSaved } from "@/lib/routines";
 import { LiveDock } from "@/components/workout/LiveDock";
@@ -130,10 +130,12 @@ function WorkoutView({ d }: { d: Data }) {
   const running = !!w && (w.status === "in_progress" || !!timer?.running || !!run);
   const now = useNow(running || !!timer);
 
+  // Rest alerts (Dec 16): the countdown shows in the browser tab, and the end chimes, buzzes and (in the background) notifies.
+  useTabCountdown(timer, now);
   // Timer reaching zero: buzz once.
   useEffect(() => {
     if (timer && timer.mode === "down" && timer.running && !timer.fired && timerMs(timer, now) <= 0) {
-      buzz();
+      buzz(timer.label === "Rest" ? "Rest's over" : "Time's up", timer.label === "Rest" ? "Time for your next set" : timer.label);
       setTimer({ ...timer, fired: true });
     }
   }, [now, timer]);
@@ -142,7 +144,7 @@ function WorkoutView({ d }: { d: Data }) {
   useEffect(() => {
     if (run && now >= run.endsAt) {
       setRun(null);
-      buzz();
+      buzz("Set done", "Nice work. Rest up");
       toggleSet(run.euid, run.idx, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,7 +264,7 @@ function WorkoutView({ d }: { d: Data }) {
     });
     if (run && run.euid === euid && run.idx === idx) setRun(null);
     const r = restFor as { secs: number; next: string } | null;
-    if (r) setTimer(countDown(r.secs, "Rest"));
+    if (r) { setTimer(countDown(r.secs, "Rest")); askRestAlerts(); }
   }
 
   const changeEx = (euid: string, fn: (e: WorkoutExercise) => WorkoutExercise) =>
@@ -568,6 +570,10 @@ function WorkoutView({ d }: { d: Data }) {
             const fAt = fUid ? list.findIndex((x) => x.uid === fUid) : -1;
             const fNext = fAt >= 0 ? list.slice(fAt + 1).find(open)?.uid : undefined;
             const focus = fUid === undefined ? undefined : e.uid === fUid ? "now" as const : e.uid === fNext ? "next" as const : null;
+            // Next: the next exercise you haven't finished, in this part or the next one (Dec 16).
+            const nxt = focus === "now" ? ((fl) => { const i = fl.findIndex((x) => x.uid === e.uid); return fl.slice(i + 1).find(open); })(w.blocks.flatMap((bb) => bb.exercises)) : undefined;
+            const nLeft = nxt ? nxt.sets.filter((st) => !st.done).length : 0;
+            const nextUp = nxt ? `${nxt.name} · ${nLeft} ${nLeft === 1 ? "set" : "sets"}` : null;
             return (
             <div key={e.uid} className="stack-sm" style={b.partner ? { gap: 0, borderRadius: 18, border: "1px solid var(--friend-border)", padding: 0, background: "var(--surface)" } : { display: "contents" }}>
             <ExerciseCard
@@ -588,10 +594,10 @@ function WorkoutView({ d }: { d: Data }) {
               onSwap={() => setSwapFor(e.uid)}
               onUp={canEdit && ei > 0 ? () => moveEx(b.uid, ei, -1) : undefined} upTo={b.exercises[ei - 1]?.name}
               onDown={canEdit && ei < b.exercises.length - 1 ? () => moveEx(b.uid, ei, 1) : undefined} downTo={b.exercises[ei + 1]?.name}
-              onTimer={canCheck ? () => { setTimer(countDown(e.rest > 0 && b.part !== "HIIT" ? e.rest : 60, "Rest")); if (!d.autoRest && !d.restTipSeen) { setRestTip(true); update((x) => { x.restTipSeen = true; }); } } : undefined}
+              onTimer={canCheck ? () => { setTimer(countDown(e.rest > 0 && b.part !== "HIIT" ? e.rest : 60, "Rest")); askRestAlerts(); if (!d.autoRest && !d.restTipSeen) { setRestTip(true); update((x) => { x.restTipSeen = true; }); } } : undefined}
               suggestion={canCheck || w.status === "planned" ? suggestWeight(d, w, e) : null}
               media={(tools, shoot) => <ExerciseMedia d={d} w={w} name={e.name} tools={tools} shoot={shoot} />}
-              focus={focus} onFocus={() => setFocusEx(e.uid)}
+              focus={focus} onFocus={() => setFocusEx(e.uid)} nextUp={nextUp} stepUp={canCheck || w.status === "planned" ? autoStep(d, w, e) : null}
             />
             {b.partner && (
               <div style={{ padding: "0 14px 12px" }}>

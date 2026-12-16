@@ -17,7 +17,7 @@ import { Screen } from "@/components/Chrome";
 import { AppHeader } from "@/components/Brand";
 import { ProgramTimeline, UnifiedMetrics } from "@/components/ProgramTimeline";
 import { WeighStrip } from "@/components/HomeToday";
-import { StrengthSnapshot, WeekCard } from "@/components/ProgressCards";
+import { StrengthSnapshot } from "@/components/ProgressCards";
 import { BodyPair } from "@/components/BodyPair";
 import { MoveRow, StatCard, StatGrid } from "@/components/Blocks";
 import { TONES } from "@/components/BodyFigure";
@@ -68,24 +68,21 @@ function Body({ d }: { d: Data }) {
           ]]} />
         </div>
       </div>
-      {/* Activity (owner, Dec 12): 1) Giddit's read on how you're doing, 2) your week and plan, 3) the details, folded.
-          Then "want more? ask Giddit". */}
-      <GidRead d={d} />
-      <WeekCard d={d} />
+      {/* Activity = the calm Journey view (Dec 16): the big picture first (how consistent you've been, what you
+          worked this week), then everything else folded: strength PRs, food & water, body. Home stays about today. */}
+      <Consistency d={d} done={doneThisMonth} streak={streak} />
+      <BodyWeek d={d} />
       <ProgramTimeline d={d} />
+      <GidRead d={d} />
 
-      {anything && <BodyWeek d={d} />}
-      {anything && <MuscleGroups d={d} />}
-      {anything && <MainMoves d={d} />}
-
-      {wants(d, "food") && <FoodCard d={d} open={!!open.food} onToggle={() => toggle("food")} />}
-
-      <Fold id="lifts" icon="💪" title="Lifts & records" open={!!open.lifts} onToggle={() => toggle("lifts")}
+      <Fold id="lifts" icon="💪" title="Strength PRs" open={!!open.lifts} onToggle={() => toggle("lifts")}
         summary={anything ? `${logged.length} lift${logged.length === 1 ? "" : "s"} tracked · ${recsThisMonth.length} record${recsThisMonth.length === 1 ? "" : "s"} this month` : "Fills in after your first workout"}>
         {anything ? (
           <>
             <UnifiedMetrics d={d} />
             <StrengthSnapshot d={d} />
+            <MuscleGroups d={d} />
+            <MainMoves d={d} />
             <section className="card">
               <div className="between"><span className="card-title">New personal records</span><span className="small accent">{recsThisMonth.length} this month</span></div>
               {recsThisMonth.length === 0 && <span className="small muted">Lift more weight, or do more reps on a bodyweight exercise, than ever before and it shows here.</span>}
@@ -101,6 +98,8 @@ function Body({ d }: { d: Data }) {
           <span className="small muted">Finish a workout with weights or reps checked off. Your lifts, muscles and records fill in from there.</span>
         )}
       </Fold>
+
+      {wants(d, "food") && <FoodCard d={d} open={!!open.food} onToggle={() => toggle("food")} />}
 
       <Fold id="body" icon="⚖️" title="Body" open={!!open.body} onToggle={() => toggle("body")} summary={lb ? `${lb} lb${d.weightGoal ? ` · goal ${d.weightGoal.targetLb} lb` : ""}` : "Weight and progress photos"}>
         <WeighStrip d={d} href="/goals/weight" label="Weight goal ›" />
@@ -166,26 +165,47 @@ function GidRead({ d }: { d: Data }) {
   );
 }
 
-/** Last 7 days over a front-and-back body (one layout, Dec 15): more sets = stronger colour. */
+/** Consistency (Dec 16): workouts this month and your streak, with the month as a little grid of days. */
+function Consistency({ d, done, streak }: { d: Data; done: number; streak: number }) {
+  const today = todayKey();
+  const first = `${today.slice(0, 8)}01`;
+  const n = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate();
+  const trained = new Set(Object.values(d.workouts).filter((w) => w.status === "completed" && w.date.startsWith(today.slice(0, 7))).map((w) => w.date));
+  return (
+    <section className="card consist" aria-label="Consistency">
+      <div className="grow">
+        <span className="card-title">Consistency</span>
+        <span className="small muted cs-line">{done} workout{done === 1 ? "" : "s"} this month{streak ? ` · ${streak}-day streak` : ""}</span>
+        <span className="small cs-cheer">{done ? "Showing up is the whole game. Keep going." : "Your first one this month lights up a square."}</span>
+      </div>
+      <div className="cs-grid" role="img" aria-label={`${trained.size} of ${n} days trained this month`}>
+        {Array.from({ length: n }, (_, i) => addDays(first, i)).map((k) => <i key={k} className={trained.has(k) ? "on" : k === today ? "today" : k > today ? "later" : ""} />)}
+      </div>
+    </section>
+  );
+}
+
+/** Weekly muscle heat-map (Dec 16): sets per muscle over the last 7 days on the front-and-back body, in three
+ *  strengths of the brand teal (a little, a good amount, a lot). */
 function BodyWeek({ d }: { d: Data }) {
   const today = todayKey();
   const from = addDays(today, -6);
   const m = setsByArea(d, from, today);
   const max = Math.max(1, ...m.values());
   const lit: Record<string, number> = {};
-  for (const [a, n] of m) for (const g of AREA_LIT[a] ?? []) lit[g] = Math.max(lit[g] ?? 0, 0.35 + 0.65 * (n / max));
-  const trained = new Set(Object.values(d.workouts).filter((w) => w.status === "completed" && w.date >= from && w.date <= today).map((w) => w.date));
+  // Three steps, so it's easy to read at a glance.
+  const lvl = (n: number) => (n / max > 0.66 ? 1 : n / max > 0.33 ? 0.6 : 0.25);
+  for (const [a, n] of m) for (const g of AREA_LIT[a] ?? []) lit[g] = Math.max(lit[g] ?? 0, lvl(n));
   const total = [...m.values()].reduce((a, b) => a + b, 0);
+  const top = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a);
   return (
-    <section className="card act-body" aria-label="Last 7 days">
-      <div className="between" style={{ alignSelf: "stretch" }}><span className="card-title">Last 7 days</span><span className="small muted">{total} sets</span></div>
-      <div className="act-days">
-        {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((k) => (
-          <span key={k}><i className={trained.has(k) ? "on" : ""} />{new Date(`${k}T12:00:00`).toLocaleDateString("en-US", { weekday: "narrow" })}</span>
-        ))}
+    <section className="card act-body" aria-label="Weekly muscle heat-map">
+      <div className="stack-sm" style={{ gap: 2, alignSelf: "stretch" }}>
+        <div className="between"><span className="card-title">Weekly muscle heat-map</span><span className="small muted num">{total} sets</span></div>
+        <span className="small muted">{total ? `Worked most: ${top.join(", ")}` : "Nothing in the last 7 days yet. Your next workout lights it up."}</span>
       </div>
-      <BodyPair lit={lit} size="md" label={total ? `Worked in the last 7 days: ${[...m.keys()].join(", ")}` : "Nothing worked in the last 7 days yet"} />
-      {!total && <span className="small muted">Nothing in the last 7 days. Your next workout lights it up.</span>}
+      <BodyPair lit={lit} tone="heat" size="md" label={total ? `Worked in the last 7 days: ${[...m.keys()].join(", ")}` : "Nothing worked in the last 7 days yet"} />
+      {total > 0 && <div className="heat-key small muted" aria-hidden><span><b className="hk" style={{ opacity: .35 }} />A little</span><span><b className="hk" style={{ opacity: .65 }} />Some</span><span><b className="hk" />A lot</span></div>}
     </section>
   );
 }
